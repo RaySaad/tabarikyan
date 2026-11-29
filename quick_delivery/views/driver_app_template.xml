@@ -27,7 +27,7 @@
             <!-- بلا CDN: الملفان من هذا الخادم، فلا يتعطّل شكل التطبيق
                  بانقطاع نطاق خارجي. رقم النسخة لتجاوز ذاكرة المتصفح. -->
             <link rel="stylesheet"
-                  href="/quick_delivery/static/src/driver_app/app.css?v=12.0.0"/>
+                  t-attf-href="/quick_delivery/static/src/driver_app/app.css?v={{ asset_version }}"/>
         </head>
         <body>
             <!-- ================= شاشة الدخول ================= -->
@@ -258,7 +258,7 @@
             <div id="toast" class="qd-toast hidden"></div>
 
             <script type="text/javascript"
-                    src="/quick_delivery/static/src/driver_app/app.js?v=12.0.0"></script>
+                    t-attf-src="/quick_delivery/static/src/driver_app/app.js?v={{ asset_version }}"></script>
         </body>
         </html>
     </template>

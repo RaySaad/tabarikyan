@@ -9,11 +9,13 @@
  */
 'use strict';
 
-var CACHE = 'qd-driver-v14';
+// __QD_VERSION__ يُستبدل بإصدار الموديول في المتحكّم الذي
+// يخدم هذا الملف - فيتجدّد المخزون تلقائياً مع كل رفعة.
+var CACHE = 'qd-driver-__QD_VERSION__';
 var SHELL = [
     '/driver',
-    '/quick_delivery/static/src/driver_app/app.css',
-    '/quick_delivery/static/src/driver_app/app.js',
+    '/quick_delivery/static/src/driver_app/app.css?v=__QD_VERSION__',
+    '/quick_delivery/static/src/driver_app/app.js?v=__QD_VERSION__',
     '/quick_delivery/static/src/driver_app/icon-192.png',
     '/quick_delivery/static/src/driver_app/icon-512.png'
 ];

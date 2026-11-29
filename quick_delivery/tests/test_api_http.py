@@ -1022,3 +1022,61 @@ class TestOtpAttempts(HttpCase):
         order.invalidate_recordset()
         self.assertEqual(order.state, 'delivered')
         self.assertEqual(order.pod_method, 'photo')
+
+
+@tagged('post_install', '-at_install')
+class TestDriverAcceptHttp(TestDriverApi):
+    """ما يصل جوال المندوب فعلاً - لا ما يقوله النموذج.
+
+    زرّا القبول والردّ يظهران بشرطين من الحمولة: الحالة
+    driver_assigned و accepted = false. واختبار النموذج وحده لا يُثبت
+    أن الحمولة تحملهما - وهذا ما شكا منه التشغيل.
+    """
+
+    def test_the_payload_tells_the_app_it_is_not_accepted_yet(self):
+        token = self._token()
+        self._make_order('HTTP-ACC-1', self.driver)
+        response = self._post(STATE_URL, {}, token)
+        self.assertEqual(response.status_code, 200, response.text)
+        order = response.json()['order']
+        self.assertEqual(order['state'], 'driver_assigned')
+        self.assertIn('accepted', order, 'الحمولة بلا مفتاح accepted')
+        self.assertFalse(order['accepted'])
+        self.assertIn('accept_seconds_left', order)
+
+    def test_accepting_over_http_flips_the_payload(self):
+        token = self._token()
+        order = self._make_order('HTTP-ACC-2', self.driver)
+        response = self._post('/api/v1/driver/order/%d/accept' % order.id,
+                              {}, token)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertTrue(response.json()['order']['accepted'])
+        self.assertEqual(response.json()['order']['accept_seconds_left'], 0)
+
+    def test_declining_over_http_removes_the_order(self):
+        token = self._token()
+        order = self._make_order('HTTP-ACC-3', self.driver)
+        response = self._post('/api/v1/driver/order/%d/decline' % order.id,
+                              {'reason': 'مركبتي تعطّلت'}, token)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertFalse(response.json()['has_order'])
+        order.invalidate_recordset()
+        self.assertEqual(order.state, 'searching_driver')
+
+    def test_a_driver_cannot_accept_someone_elses_order(self):
+        token = self._token()
+        order = self._make_order('HTTP-ACC-4', self.other)
+        response = self._post('/api/v1/driver/order/%d/accept' % order.id,
+                              {}, token)
+        self.assertEqual(response.status_code, 403, response.text)
+
+    def test_accepting_without_a_session_is_refused(self):
+        order = self._make_order('HTTP-ACC-5', self.driver)
+        response = self._post('/api/v1/driver/order/%d/accept' % order.id, {})
+        self.assertEqual(response.status_code, 401)
+
+    def test_an_assignment_made_by_write_stamps_the_time(self):
+        """بلا وقت إسناد لا تعمل المهلة - والمجدول يتجاهل الطلب صامتاً."""
+        order = self._make_order('HTTP-ACC-6', self.driver)
+        self.assertTrue(order.assigned_at,
+                        'assigned_at فارغ: المهلة لن تسحب هذا الطلب أبداً')

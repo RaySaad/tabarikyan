@@ -559,6 +559,12 @@ class QuickDeliveryOrder(models.Model):
             # حدثان مرتَّبان (أُنشئ، ثم أُسند) بدل إبلاغين متطابقين.
             rec._queue_merchant_webhook()
             rec.auto_assign_nearest_driver()
+            # طلبٌ أُنشئ ومندوبُه معه (استيراد، أو إسناد يدوي مع
+            # الإنشاء) لا يمرّ بـwrite، فكان يصل بلا وقت إسناد: المهلة
+            # لا تسحبه أبداً ولا إشعار يصل مندوبه. الختم هنا يسدّ ذلك.
+            if rec.driver_id and rec.state == 'driver_assigned'                     and not rec.assigned_at:
+                rec._stamp_assignment()
+                rec._queue_driver_push()
             rec._notify_dashboard()
         return records
 

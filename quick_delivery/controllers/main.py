@@ -130,6 +130,21 @@ def _coordinate(value, label):
     return number
 
 
+def _driver_asset_version():
+    """إصدار الموديول، يُلحَق بعناوين ملفّات التطبيق لكسر التخزين.
+
+    كان الرقم مكتوباً بيدٍ في القالب (`?v=12.0.0`). غُيّر app.js ثلاث
+    مرات ولم يُحرَّك، فبقي العنوان نفسه وبقي المتصفح يُقدّم النسخة
+    القديمة: صفحةٌ جديدة فيها أزرار، وجافاسكربت قديم لا يعرف أن
+    يُظهرها. ربطُه بإصدار الموديول يُنهي هذا الصنف من الأعطال - من
+    يُعدّل الملف يرفع الإصدار على كل حال.
+    """
+    module = request.env['ir.module.module'].sudo().search(
+        [('name', '=', 'quick_delivery')], limit=1)
+    return (module.latest_version or module.installed_version
+            or 'dev').replace(' ', '')
+
+
 def _session_driver():
     """المندوب من رمز الجلسة في ترويسة Authorization.
 
@@ -570,7 +585,8 @@ class QuickCommerceController(http.Controller):
         اسماً ولا طلباً - الدخول ثم الـAPI يملآنها، فلا يُسرَّب شيء لمن
         يفتح الرابط.
         """
-        return request.render('quick_delivery.driver_app_template', {})
+        return request.render('quick_delivery.driver_app_template',
+                              {'asset_version': _driver_asset_version()})
 
     @http.route('/driver/manifest.json', type='http', auth='public',
                 methods=['GET'], readonly=True)
@@ -614,6 +630,9 @@ class QuickCommerceController(http.Controller):
         """
         with file_open('%s/sw.js' % DRIVER_APP_DIR, 'r') as handle:
             content = handle.read()
+        # اسم الذاكرة يحمل إصدار الموديول: فيُستبدل المخزون كلّه عند كل
+        # رفعة بلا أن يتذكّر أحد تحريك رقم بيده.
+        content = content.replace('__QD_VERSION__', _driver_asset_version())
         return Response(content, content_type='text/javascript;charset=utf-8',
                         headers=[('Service-Worker-Allowed', '/driver'),
                                  ('Cache-Control', 'no-cache')])
