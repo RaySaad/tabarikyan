@@ -121,7 +121,7 @@ class BankSettlementAdvance(models.Model):
                     line['credit'] = amount
         return vals
 
-    def _disburse(self, amount, date=False, reference=False):
+    def _disburse(self, amount, date=False, reference=False, journal=None):
         """يصرف دفعة واحدة بقيدها الخاص ويسجّلها سطراً تحت السلفة.
 
         الدفعة الأولى تمر بالمسار الأصلي (_ensure_settlement_move_posted)
@@ -130,6 +130,12 @@ class BankSettlementAdvance(models.Model):
         تغيير في الحالة الشائعة: صرف كامل بدفعة واحدة."""
         self.ensure_one()
         date = date or self.transfer_date or fields.Date.context_today(self)
+        # دفتر هذه الدفعة يُكتب على السلفة قبل بناء القيد:
+        # _get_settlement_move_vals تقرأ journal_id من السجل نفسه، فلا
+        # حاجة لمسار ثانٍ - والبطاقة تعرض دفتر آخر دفعة، بينما الحقيقة
+        # الكاملة محفوظة على سطر كل دفعة.
+        if journal and journal != self.journal_id:
+            self._write_state({'journal_id': journal.id})
         scoped = self.with_context(bank_settlement_disbursement_amount=amount)
         if not self.move_id:
             scoped._ensure_settlement_move_posted()
@@ -144,10 +150,12 @@ class BankSettlementAdvance(models.Model):
             'date': date,
             'amount': amount,
             'bank_reference': reference or self.bank_reference,
+            'journal_id': (journal or self.journal_id).id,
             'move_id': move.id,
         })
 
-    def action_disburse(self, amount, date=False, reference=False):
+    def action_disburse(self, amount, date=False, reference=False,
+                        journal=None, reason=None):
         """صرف دفعة - يستدعيه معالج "تم الصرف"."""
         self.ensure_one()
         if self.state != 'approved':
@@ -173,7 +181,17 @@ class BankSettlementAdvance(models.Model):
                 'amount': amount, 'left': self.undisbursed_amount,
                 'done': self.disbursed_amount, 'total': self.total_amount,
             })
-        self._disburse(amount, date=date, reference=reference)
+        # سبب السلفة مقفول على البطاقة بعد الاعتماد عمداً، ويحدّده
+        # المحاسب وقت الصرف - فالكتابة هنا تمرّ من نفس المسار الذي
+        # تمرّ منه بقية حقول السداد، ويُسجَّل التغيير في المحادثة.
+        if reason and reason != self.advance_reason_id:
+            previous = self.advance_reason_id.display_name or '-'
+            self._write_state({'advance_reason_id': reason.id})
+            self.message_post(body=_(
+                'غيّر المحاسب سبب السلفة وقت الصرف: %(old)s ← %(new)s.'
+            ) % {'old': previous, 'new': reason.display_name})
+        self._disburse(amount, date=date, reference=reference,
+                       journal=journal)
         if currency.is_zero(self.undisbursed_amount):
             self._write_state({'state': 'paid'})
             self._save_iban_to_employee()
@@ -294,8 +312,18 @@ class BankSettlementAdvance(models.Model):
 
     def _get_locked_fields_after_approval(self):
         return super()._get_locked_fields_after_approval() + [
-            'advance_reason_id', 'payment_method', 'employee_iban', 'stc_number',
+            'payment_method', 'employee_iban', 'stc_number',
         ]
+
+    def _get_locked_bank_fields(self):
+        """سبب السلفة من بيانات الصرف لا من بيانات الطلب.
+
+        كان مقفولاً بعد الاعتماد كاسم الموظف ومبلغه، فلا يستطيع
+        المحاسب تحديده وقت الصرف - وهو من يعرف طبيعة المبلغ فعلاً
+        (على حساب راتب هذا الشهر، أم سلفة تُخصم على أشهر). نقلُه إلى
+        عائلة حقول السداد يفتحه في نافذة الصرف وحدها ويُبقيه مقفولاً
+        قبلها وبعدها - بلا التفافٍ على الحارس."""
+        return super()._get_locked_bank_fields() + ('advance_reason_id',)
 
     # _get_editable_states غير مُجاوَزة هنا - القيمة الافتراضية بالـ mixin
     # ('draft' فقط) أصبحت مطابقة لما كان خاصاً بالسلف سابقاً (عُمِّم على

@@ -9,6 +9,7 @@
                 <form string="صرف السلفة">
                     <field name="advance_id" invisible="1"/>
                     <field name="currency_id" invisible="1"/>
+                    <field name="company_id" invisible="1"/>
                     <group>
                         <group string="السلفة">
                             <field name="total_amount"/>
@@ -21,6 +22,18 @@
                             <field name="amount" readonly="mode == 'full'"/>
                             <field name="date"/>
                             <field name="bank_reference"/>
+                        </group>
+                    </group>
+                    <group string="القيد والبنك">
+                        <group>
+                            <field name="journal_id"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                            <field name="bank_account_id"
+                                   options="{'no_create': True, 'no_open': True}"/>
+                        </group>
+                        <group>
+                            <field name="advance_reason_id"
+                                   options="{'no_create': True, 'no_open': True}"/>
                         </group>
                     </group>
                     <div class="alert alert-info" role="alert"

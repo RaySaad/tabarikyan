@@ -12,6 +12,10 @@
                     <field name="date"/>
                     <field name="amount" sum="المصروف"/>
                     <field name="bank_reference"/>
+                    <field name="journal_id" optional="show"
+                           options="{'no_create': True, 'no_open': True}"/>
+                    <field name="bank_account_id" optional="show"
+                           options="{'no_create': True, 'no_open': True}"/>
                     <field name="move_id" options="{'no_create': True}"/>
                     <field name="state" widget="badge"
                            decoration-success="state == 'posted'"
@@ -38,6 +42,10 @@
                                 <field name="date" readonly="1"/>
                                 <field name="amount" readonly="1"/>
                                 <field name="bank_reference" readonly="1"/>
+                                <field name="journal_id" readonly="1"
+                                       options="{'no_create': True, 'no_open': True}"/>
+                                <field name="bank_account_id" readonly="1"
+                                       options="{'no_create': True, 'no_open': True}"/>
                                 <field name="move_id" readonly="1"
                                        options="{'no_create': True}"/>
                                 <field name="state" readonly="1"/>

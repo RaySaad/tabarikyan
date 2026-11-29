@@ -154,8 +154,14 @@
                                 <field name="company_id" groups="base.group_multi_company" readonly="1" options="{'no_create': True, 'no_open': True}"/>
                             </group>
                             <group string="بيانات السلفة">
+                                <!-- مفتوح في "مسودة" لمن يرفع الطلب،
+                                     ثم في "تمت الموافقة" للمحاسب وقت
+                                     الصرف - فهو من يعرف طبيعة المبلغ
+                                     (على حساب راتب الشهر، أم سلفة
+                                     تُخصم على أشهر). ويُقفل بعد الصرف. -->
                                 <field name="advance_reason_id"
-                                       readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
+                                       readonly="state not in ('draft', 'approved') and not returned_for_correction"
+                                       options="{'no_create': True, 'no_open': True}"/>
                                 <field name="currency_id" invisible="1"/>
                                 <field name="amount" readonly="state != 'draft' and not returned_for_correction"/>
                                 <field name="disbursed_amount"

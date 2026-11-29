@@ -248,3 +248,113 @@ class TestAdvanceDisbursement(TransactionCase):
         self.assertTrue(advance.is_prepaid, 'افتراض الاختبار سقط')
         with self.assertRaises(UserError):
             advance.action_disburse(500.0)
+
+
+@tagged('post_install', '-at_install')
+class TestDisbursementJournalAndReason(TestAdvanceDisbursement):
+    """دفتر كل دفعة وسببها - يحدّدهما المحاسب في نافذة الصرف.
+
+    كان الدفتر على بطاقة السلفة وحدها، فكل دفعاتها تخرج من دفترٍ
+    واحد: التاريخ ورقم السداد يختلفان بين الدفعات والدفتر لا. ودفعةٌ
+    من بنكٍ وأخرى من غيره كانت تحتاج تعديل البطاقة بين الدفعتين -
+    فيُعاد كتابة ما مضى.
+    """
+
+    def _second_journal(self):
+        journal = self.env['account.journal'].search(
+            [('type', '=', 'bank'), ('company_id', '=', self.env.company.id)],
+            limit=2)
+        if len(journal) > 1:
+            return journal[1]
+        return self.env['account.journal'].create({
+            'name': 'بنك ثانٍ (اختبار)', 'type': 'bank',
+            'code': 'BNK2T', 'company_id': self.env.company.id,
+        })
+
+    def _pay_wizard(self, advance, **extra):
+        values = {'advance_id': advance.id, 'mode': 'partial'}
+        values.update(extra)
+        return self.env['bank.settlement.advance.disbursement.wizard'].create(
+            values)
+
+    def test_the_wizard_defaults_to_the_advance_values(self):
+        advance = self._approved_advance()
+        wizard = self.env[
+            'bank.settlement.advance.disbursement.wizard'
+        ].with_context(default_advance_id=advance.id).create({
+            'advance_id': advance.id})
+        self.assertEqual(wizard.journal_id, advance.journal_id)
+        self.assertEqual(wizard.advance_reason_id, advance.advance_reason_id)
+
+    def test_each_payment_keeps_its_own_journal(self):
+        advance = self._approved_advance()
+        other = self._second_journal()
+        first = self._pay_wizard(advance, amount=100.0,
+                             journal_id=advance.journal_id.id,
+                             advance_reason_id=advance.advance_reason_id.id)
+        first.action_confirm()
+        second = self._pay_wizard(advance, amount=100.0, journal_id=other.id,
+                              advance_reason_id=advance.advance_reason_id.id)
+        second.action_confirm()
+
+        payments = advance.disbursement_ids.sorted('id')
+        self.assertEqual(len(payments), 2)
+        self.assertNotEqual(payments[0].journal_id, payments[1].journal_id,
+                            'الدفعتان خرجتا من نفس الدفتر رغم اختلاف الاختيار')
+        self.assertEqual(payments[1].journal_id, other)
+
+    def test_the_move_follows_the_chosen_journal(self):
+        advance = self._approved_advance()
+        other = self._second_journal()
+        wizard = self._pay_wizard(advance, amount=100.0, journal_id=other.id,
+                              advance_reason_id=advance.advance_reason_id.id)
+        wizard.action_confirm()
+        payment = advance.disbursement_ids[:1]
+        self.assertTrue(payment.move_id, 'الدفعة بلا قيد')
+        self.assertEqual(payment.move_id.journal_id, other,
+                         'القيد سُجّل في دفترٍ غير الذي اختاره المحاسب')
+
+    def test_the_bank_account_follows_the_journal(self):
+        advance = self._approved_advance()
+        wizard = self._pay_wizard(advance, amount=100.0,
+                              journal_id=advance.journal_id.id,
+                              advance_reason_id=advance.advance_reason_id.id)
+        self.assertEqual(wizard.bank_account_id,
+                         advance.journal_id.bank_account_id)
+
+    def test_the_accountant_can_set_the_reason_at_payment_time(self):
+        """كان مقفولاً بعد الاعتماد، والمحاسب هو من يعرف طبيعة المبلغ."""
+        advance = self._approved_advance()
+        other_reason = self.env['bank.settlement.advance.reason'].create(
+            {'name': 'على حساب راتب الشهر (اختبار)'})
+        wizard = self._pay_wizard(advance, amount=100.0,
+                              journal_id=advance.journal_id.id,
+                              advance_reason_id=other_reason.id)
+        wizard.action_confirm()
+        self.assertEqual(advance.advance_reason_id, other_reason)
+
+    def test_the_reason_change_is_recorded_in_the_chatter(self):
+        advance = self._approved_advance()
+        other_reason = self.env['bank.settlement.advance.reason'].create(
+            {'name': 'سبب آخر (اختبار)'})
+        before = len(advance.message_ids)
+        wizard = self._pay_wizard(advance, amount=100.0,
+                              journal_id=advance.journal_id.id,
+                              advance_reason_id=other_reason.id)
+        wizard.action_confirm()
+        bodies = ' '.join(advance.message_ids.mapped('body'))
+        self.assertGreater(len(advance.message_ids), before)
+        self.assertIn('سبب السلفة', bodies)
+
+    def test_the_reason_stays_locked_outside_the_payment_window(self):
+        """مفتوحٌ في المسودة وعند الصرف - لا في كل حال."""
+        advance = self._approved_advance()
+        wizard = self._pay_wizard(advance, amount=advance.total_amount,
+                              journal_id=advance.journal_id.id,
+                              advance_reason_id=advance.advance_reason_id.id)
+        wizard.action_confirm()
+        self.assertEqual(advance.state, 'paid')
+        other_reason = self.env['bank.settlement.advance.reason'].create(
+            {'name': 'بعد الصرف (اختبار)'})
+        with self.assertRaises(UserError):
+            advance.advance_reason_id = other_reason

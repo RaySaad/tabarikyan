@@ -41,6 +41,13 @@ class BankSettlementAdvanceDisbursement(models.Model):
     )
     amount = fields.Monetary(string='المبلغ المصروف', required=True, tracking=True)
     bank_reference = fields.Char(string='رقم السداد البنكي', tracking=True)
+    # دفتر هذه الدفعة وحسابه البنكي - محفوظان هنا لا على السلفة: دفعةٌ
+    # من بنكٍ وأخرى من غيره تبقى كلٌّ بسجلّها، ولا يُعاد كتابة ما مضى.
+    journal_id = fields.Many2one(
+        'account.journal', string='دفتر اليومية', readonly=True)
+    bank_account_id = fields.Many2one(
+        'res.partner.bank', string='الحساب البنكي',
+        related='journal_id.bank_account_id', store=True, readonly=True)
 
     move_id = fields.Many2one(
         'account.move', string='القيد المحاسبي', readonly=True, copy=False,

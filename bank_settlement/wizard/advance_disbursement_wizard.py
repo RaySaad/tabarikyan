@@ -41,6 +41,26 @@ class BankSettlementAdvanceDisbursementWizard(models.TransientModel):
     )
     bank_reference = fields.Char(string='رقم السداد البنكي')
 
+    # الدفتر والحساب كانا على بطاقة السلفة وحدها، فكل دفعاتها تخرج من
+    # دفترٍ واحد: التاريخ ورقم السداد يختلفان بين الدفعات والدفتر لا.
+    # ودفعةٌ من بنكٍ وأخرى من غيره كانت تحتاج تعديل بطاقة السلفة بين
+    # الدفعتين - فيُعاد كتابة ما مضى.
+    journal_id = fields.Many2one(
+        'account.journal', string='دفتر اليومية', required=True,
+        domain="[('company_id', 'parent_of', company_id)]",
+        help='دفتر هذه الدفعة تحديداً - قد يختلف عن دفتر الدفعة السابقة.')
+    company_id = fields.Many2one(related='advance_id.company_id')
+    # من الدفتر لا باختيارٍ ثانٍ: لكل دفتر بنكي حسابٌ واحد في أودو،
+    # فإظهاره محسوباً يمنع أن يُختار حسابٌ لا يخصّ الدفتر.
+    bank_account_id = fields.Many2one(
+        'res.partner.bank', string='الحساب البنكي',
+        related='journal_id.bank_account_id', readonly=True)
+    advance_reason_id = fields.Many2one(
+        'bank.settlement.advance.reason', string='سبب السلفة',
+        required=True,
+        help='يحدّده المحاسب وقت الصرف - وهو مقفول على بطاقة السلفة '
+             'بعد الاعتماد.')
+
     @api.depends('mode', 'advance_id')
     def _compute_amount(self):
         """"كامل المتاح" يملأ المبلغ ويقفله - فلا يُترك للمحاسب أن يكتب
@@ -60,6 +80,8 @@ class BankSettlementAdvanceDisbursementWizard(models.TransientModel):
             values.setdefault('amount', advance.undisbursed_amount)
             values.setdefault('date', advance.transfer_date or fields.Date.context_today(self))
             values.setdefault('bank_reference', advance.bank_reference)
+            values.setdefault('journal_id', advance.journal_id.id)
+            values.setdefault('advance_reason_id', advance.advance_reason_id.id)
         return values
 
     def action_confirm(self):
@@ -71,5 +93,6 @@ class BankSettlementAdvanceDisbursementWizard(models.TransientModel):
             else self.amount
         )
         self.advance_id.action_disburse(
-            amount, date=self.date, reference=self.bank_reference)
+            amount, date=self.date, reference=self.bank_reference,
+            journal=self.journal_id, reason=self.advance_reason_id)
         return {'type': 'ir.actions.act_window_close'}
