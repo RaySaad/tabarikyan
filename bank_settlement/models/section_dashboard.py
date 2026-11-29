@@ -23,6 +23,7 @@ class BankSettlementSectionDashboard(models.AbstractModel):
     _SECTION_SPEC = {
         'advance': {
             'name': 'السلف',
+            'new_label': 'سلفة جديدة',
             'model': 'bank.settlement.advance',
             'action': 'bank_settlement.action_bank_settlement_advance',
             'icon': 'fa-handshake-o',
@@ -34,6 +35,7 @@ class BankSettlementSectionDashboard(models.AbstractModel):
         },
         'government_fee': {
             'name': 'الرسوم الحكومية',
+            'new_label': 'رسم حكومي جديد',
             'model': 'bank.settlement.government.fee',
             'action': 'bank_settlement.action_bank_settlement_government_fee',
             'icon': 'fa-building-o',
@@ -45,6 +47,7 @@ class BankSettlementSectionDashboard(models.AbstractModel):
         },
         'vehicle_transfer': {
             'name': 'تحويلات المركبات',
+            'new_label': 'تحويل مركبة جديد',
             'model': 'bank.settlement.vehicle.transfer',
             'action': 'bank_settlement.action_bank_settlement_vehicle_transfer',
             'icon': 'fa-car',
@@ -56,6 +59,7 @@ class BankSettlementSectionDashboard(models.AbstractModel):
         },
         'medical_insurance': {
             'name': 'التأمين الطبي',
+            'new_label': 'تأمين طبي جديد',
             'model': 'bank.settlement.medical.insurance',
             'action': 'bank_settlement.action_bank_settlement_medical_insurance',
             'icon': 'fa-heartbeat',
@@ -67,6 +71,7 @@ class BankSettlementSectionDashboard(models.AbstractModel):
         },
         'representative': {
             'name': 'تصفيات المناديب',
+            'new_label': 'تصفية مندوب جديدة',
             'model': 'bank.settlement.representative',
             'action': 'bank_settlement.action_bank_settlement_representative',
             'icon': 'fa-users',
@@ -207,6 +212,12 @@ class BankSettlementSectionDashboard(models.AbstractModel):
             'icon': spec['icon'],
             'tone': spec['tone'],
             'action': spec['action'],
+            'model': spec['model'],
+            # الزر يظهر بصلاحية الإنشاء الفعلية لا بالمجموعة: من يراه
+            # ولا يملكها يضغطه فيصطدم برسالة صلاحيات بعد ملء النموذج.
+            'can_create': model.has_access('create'),
+            'new_label': self._section_new_label(spec),
+            'new_context': spec.get('new_context') or {},
             'currency': self._currency_info(),
             'period': {'label': self._section_period_label(period), 'key': period},
             'kpi': {
@@ -253,6 +264,11 @@ class BankSettlementSectionDashboard(models.AbstractModel):
         return rows
 
     # ------------------------------------------------------------------
+    @api.model
+    def _section_new_label(self, spec):
+        """نصّ زر الإنشاء بصيغة المفرد - "سلفة جديدة" لا "السلف جديد"."""
+        return spec.get('new_label') or _('جديد')
+
     def _section_period(self, period):
         """حدود الفترة الحالية والسابقة - الفترة السابقة بنفس الطول."""
         today = fields.Date.context_today(self)

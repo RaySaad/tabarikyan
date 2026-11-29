@@ -194,13 +194,31 @@ export class BankSettlementSection extends Component {
     }
 
     openRecord(model, resId) {
+        // name يُكتب صراحةً: بدونه يظهر فتات المسار بلا عنوان لهذه
+        // الخطوة، فيبدو أن لا رجوع - والمستخدم يبحث عن القائمة من
+        // القائمة الجانبية بدل زر الرجوع.
         this.action.doAction({
             type: "ir.actions.act_window",
+            name: this.state.data.name || "سجل",
             res_model: model,
             res_id: resId,
             view_mode: "form",
             views: [[false, "form"]],
             target: "current",
+        });
+    }
+
+    newRecord() {
+        // الإنشاء من اللوحة مباشرةً: كان يلزم فتح "القائمة الكاملة"
+        // ثم الضغط على "جديد" - خطوتان لأكثر ما يُفعل في اليوم.
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            name: this.state.data.new_label || "جديد",
+            res_model: this.state.data.model,
+            view_mode: "form",
+            views: [[false, "form"]],
+            target: "current",
+            context: this.state.data.new_context || {},
         });
     }
 

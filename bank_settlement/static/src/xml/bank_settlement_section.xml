@@ -14,6 +14,15 @@
                 <div class="o_bs_hero mb-3">
                     <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                         <div class="d-flex align-items-center gap-3">
+                            <!-- الرجوع في أول الترويسة لا بين المرشِّحات:
+                                 في تخطيط من اليمين لليسار تُطلب العودة من
+                                 أعلى اليمين، وزرّ "الأقسام" كان في أقصى
+                                 اليسار بين أزرار الفلترة فلا يُقرأ رجوعاً. -->
+                            <button class="btn btn-light btn-sm rounded-circle o_bs_back"
+                                    title="رجوع إلى الأقسام"
+                                    t-on-click="backToHome">
+                                <i class="fa fa-arrow-right"/>
+                            </button>
                             <div class="o_bs_header_icon">
                                 <i t-attf-class="fa {{ state.data.icon }} fa-2x"/>
                             </div>
@@ -35,6 +44,12 @@
                                     <option value="all" t-att-selected="state.period === 'all' ? 'selected' : false">كل الأوقات</option>
                                 </select>
                             </label>
+                            <button class="btn btn-primary btn-sm rounded-pill px-3"
+                                    t-if="state.data.can_create"
+                                    t-on-click="newRecord">
+                                <i class="fa fa-plus me-1"/>
+                                <t t-esc="state.data.new_label"/>
+                            </button>
                             <button class="btn btn-outline-primary btn-sm rounded-pill px-3"
                                     t-on-click="openFullList">
                                 <i class="fa fa-list me-1"/> القائمة الكاملة

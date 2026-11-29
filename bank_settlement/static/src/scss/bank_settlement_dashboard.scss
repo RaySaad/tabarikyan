@@ -371,3 +371,21 @@
         i { font-size: 2rem; display: block; margin-bottom: 0.6rem; opacity: 0.5; }
     }
 }
+
+/* زر الرجوع في ترويسة القسم: دائري بحجم يُضغط بالإبهام على الجوال،
+   وبتباينٍ كافٍ فوق خلفية الترويسة الداكنة. */
+.o_bs_back {
+    width: 2.25rem;
+    height: 2.25rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    border: 0;
+    opacity: .92;
+
+    &:hover,
+    &:focus {
+        opacity: 1;
+    }
+}

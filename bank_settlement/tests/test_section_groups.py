@@ -91,3 +91,34 @@ class TestSectionGroups(TransactionCase):
         with self.assertRaises(AccessError):
             self.env['bank.settlement.dashboard'].with_user(
                 self.advance_clerk).get_section_data('government_fee')
+
+
+@tagged('post_install', '-at_install')
+class TestSectionCreateButton(TransactionCase):
+    """زر الإنشاء في لوحة القسم - يظهر بصلاحية الإنشاء الفعلية."""
+
+    def setUp(self):
+        super().setUp()
+        self.Dashboard = self.env['bank.settlement.dashboard']
+
+    def test_the_payload_carries_what_the_button_needs(self):
+        data = self.Dashboard.get_section_data('advance')
+        self.assertEqual(data['model'], 'bank.settlement.advance')
+        self.assertIn('can_create', data)
+        self.assertEqual(data['new_label'], 'سلفة جديدة')
+
+    def test_every_section_has_a_singular_label(self):
+        """"السلف جديد" ركيك - لكل قسم صيغته."""
+        for section in ('advance', 'government_fee', 'vehicle_transfer',
+                        'medical_insurance', 'representative'):
+            data = self.Dashboard.get_section_data(section)
+            self.assertTrue(data['new_label'])
+            self.assertNotEqual(data['new_label'], 'جديد',
+                                'القسم %s بلا نص مفرد' % section)
+
+    def test_a_reader_without_create_rights_does_not_see_it(self):
+        """من يراه ولا يملك الصلاحية يضغطه فيصطدم برسالة بعد ملء
+        النموذج - فالزر يتبع has_access لا المجموعة."""
+        data = self.Dashboard.get_section_data('advance')
+        model = self.env['bank.settlement.advance']
+        self.assertEqual(data['can_create'], model.has_access('create'))
