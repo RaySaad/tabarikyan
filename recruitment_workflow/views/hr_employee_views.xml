@@ -34,6 +34,14 @@
             </xpath>
             <xpath expr="//field[@name='job_id']" position="after">
                 <field name="is_freelancer" readonly="1"/>
+                <!-- الخبر يصل الإدارة من الرجل نفسه لا من أرشيف الطلبات،
+                     فالزرّ هنا أيضاً: يجد طلب تعاونه ويُنشئ طلب التوظيف. -->
+                <button name="action_convert_freelancer_to_sponsored"
+                        type="object" string="يعود بكفالة - افتح طلب توظيف"
+                        class="btn-link" icon="fa-id-card-o"
+                        groups="recruitment_workflow.group_recruitment_workflow_operations"
+                        invisible="not is_freelancer"
+                        confirm="سيُنشأ طلب توظيف بكفالة بنفس بيانات المتعاون. متابعة؟"/>
                 <field name="project_id" string="المنصة الحالية" readonly="1"
                        options="{'no_create': True, 'no_open': True}"/>
                 <button name="action_open_platform_transfer_request" type="object"

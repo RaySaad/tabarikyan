@@ -18,6 +18,25 @@ class HrEmployee(models.Model):
         string='متعاون (فريلانسر)', default=False, tracking=True,
     )
 
+    def action_convert_freelancer_to_sponsored(self):
+        """زرّ "يعود بكفالة" من ملف الموظف.
+
+        الخبر يصل الإدارة من الرجل نفسه لا من أرشيف الطلبات، فالزرّ
+        هنا أيضاً: يجد طلب تعاونه ويُنشئ طلب التوظيف منه.
+        """
+        self.ensure_one()
+        if not self.is_freelancer:
+            raise UserError(_('%s ليس متعاوناً.') % self.display_name)
+        Request = self.env['recruitment.request']
+        request = Request.search(
+            [('employee_id', '=', self.id), ('is_freelancer', '=', True)],
+            order='id desc', limit=1)
+        if not request:
+            raise UserError(_(
+                'لا طلب تعاون مرتبط بـ%s. أنشئ طلب توظيف جديداً يدوياً.'
+            ) % self.display_name)
+        return request.action_convert_freelancer_to_sponsored()
+
     def _check_payroll_eligible(self):
         """يرفض إدخال المتعاون في مسير الرواتب.
 

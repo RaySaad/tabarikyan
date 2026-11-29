@@ -1,4 +1,5 @@
 # -*- coding: utf-8 -*-
+import logging
 import re
 
 from odoo import models, fields, api, _
@@ -6,6 +7,8 @@ from odoo.exceptions import ValidationError, UserError
 from .internal_context import INTERNAL, is_internal
 
 from .saudi_iban import normalize_iban, saudi_iban_error
+
+_logger = logging.getLogger(__name__)
 
 
 class RecruitmentRequest(models.Model):
@@ -380,6 +383,19 @@ class RecruitmentRequest(models.Model):
         help='يُحسب تلقائياً: "متعاون" إن كان الطلب لمتعاون، و"استقدام" '
              'إن كان طلب استقدام، وإلا "توظيف عادي".',
     )
+    # المتعاون يعود كفالة: طلبٌ جديد بنفس البيانات، وطلب التعاون يبقى
+    # مغلقاً كما كان. لا نُعيد كتابة الأول: نوع الطلب حقل مخزَّن، ورفع
+    # العلَم عليه كان يُغيّر عدد المتعاونين في تقارير الأشهر الماضية
+    # بأثرٍ رجعي - ويُخفي من الأرشيف أنه عمل متعاوناً أصلاً.
+    origin_request_id = fields.Many2one(
+        'recruitment.request', string='محوَّل من طلب', readonly=True,
+        copy=False, index=True, ondelete='set null',
+        help='طلب التعاون الذي نشأ عنه هذا الطلب.')
+    converted_request_ids = fields.One2many(
+        'recruitment.request', 'origin_request_id',
+        string='طلبات نشأت عنه')
+    converted_count = fields.Integer(compute='_compute_converted_count')
+
     candidate_partner_id = fields.Many2one(
         'res.partner', string='جهة اتصال المرشّح', readonly=True, copy=False,
         help='جهة اتصال خفيفة تمثّل المرشّح قبل إنشاء سجل الموظف الرسمي - '
@@ -588,18 +604,76 @@ class RecruitmentRequest(models.Model):
                     '4 أحرف إنجليزية تليها 4 أرقام (مثال: RRRD2929).'
                 ))
 
-    # _sql_constraints (الصيغة القديمة) لم تعد فعّالة إطلاقاً في هذا
-    # الإصدار من Odoo (تحذير صامت عند التحميل: "no longer supported") -
-    # كان هذا القيد معطَّلاً بالكامل بلا أي رسالة خطأ واضحة، بمعنى أن
-    # التحقق الوحيد الفعلي من تكرار رقم الهوية كان _check_duplicate_employee
-    # (على مستوى Python، عند الخروج من مرحلة "طلب جديد" فقط) بلا أي حماية
-    # حقيقية من جهة قاعدة البيانات نفسها ضد سباق أو استدعاء RPC مباشر.
-    # models.Constraint هي الصيغة الحالية المدعومة فعلياً.
-    _identification_uniq = models.Constraint(
-        'unique(identification_id)',
-        'يوجد طلب توظيف آخر بنفس رقم الهوية! رقم الهوية يمثّل شخصاً '
-        'حقيقياً واحداً ولا يمكن أن يتكرر عبر أي شركة/منصة.',
-    )
+    # القيد كان unique(identification_id) مطلقاً: طلبٌ واحد لكل شخص
+    # **إلى الأبد**. وهو يمنع ما يجب منعه (توظيفان متوازيان لنفس الرجل)،
+    # لكنه يمنع معه ما لا معنى لمنعه: متعاونٌ يعود بكفالة، وموظفٌ انتهت
+    # خدمته ثم عاد بعد سنتين - كلاهما كان مستحيلاً بنيوياً، بلا سبب.
+    #
+    # صار الحرس على المفتوح وحده: **طلبٌ مفتوحٌ واحد لكل شخص**. فيبقى
+    # المنع الحقيقي قائماً، ويُسمح بسجلٍّ تاريخيّ مغلق بجانب طلبٍ جديد.
+    #
+    # فهرس جزئي لا models.Constraint: الأخيرة تُنتج قيد جدول لا يقبل
+    # شرط WHERE. والفهرس في قاعدة البيانات هو الحارس الحقيقي ضد
+    # السباق وضد نداء RPC مباشر؛ وقيد Python أدناه للرسالة المفهومة.
+    _OPEN_IDENTIFICATION_INDEX = 'recruitment_request_open_identification_uniq'
+
+    def init(self):
+        super().init()
+        self.env.cr.execute("""
+            CREATE UNIQUE INDEX IF NOT EXISTS %s
+            ON recruitment_request (identification_id)
+            WHERE state = 'in_progress'
+              AND active IS TRUE
+              AND identification_id IS NOT NULL
+        """ % self._OPEN_IDENTIFICATION_INDEX)
+
+    def _assert_identification_free(self, identification, ignore=None):
+        """يرفع رسالةً مفهومة قبل أن يرفعها PostgreSQL برسالةٍ خام.
+
+        الفهرس هو الحارس الحقيقي (السباق، نداء RPC مباشر)، لكنه يُطلق
+        UniqueViolation **قبل** أن يصل أودو إلى @api.constrains - فيرى
+        المستخدم خطأ قاعدة بيانات بالإنجليزية بدل سبب يُفهم. فالفحص
+        هنا، قبل الإدراج.
+
+        وللـsearch فائدة ثانية مقصودة: يُفرغ الكتابات المعلّقة على
+        هذه الحقول، فتُرى حالة الطلب المغلق في نفس المعاملة صحيحةً -
+        وبدونها كانت قاعدة البيانات ترى طلباً أُغلق للتوّ مفتوحاً.
+        """
+        if not identification:
+            return
+        domain = [('identification_id', '=', identification),
+                  ('state', '=', 'in_progress')]
+        if ignore:
+            domain.append(('id', 'not in', ignore.ids))
+        other = self.sudo().search(domain, limit=1)
+        if other:
+            raise ValidationError(_(
+                'يوجد طلب توظيف مفتوح بالفعل بنفس رقم الهوية '
+                '(%(id)s): %(ref)s.\n'
+                'رقم الهوية يمثّل شخصاً واحداً، ولا يُفتح له طلبان في '
+                'وقت واحد. أغلق الطلب القائم أو ألغه أولاً.'
+            ) % {'id': identification, 'ref': other.name})
+
+    @api.constrains('identification_id', 'state', 'active')
+    def _check_one_open_request_per_identification(self):
+        for rec in self:
+            if not rec.identification_id:
+                continue
+            if rec.state != 'in_progress' or not rec.active:
+                continue
+            # search يستثني المؤرشف افتراضياً - وهو نفس شرط الفهرس.
+            other = self.search([
+                ('id', '!=', rec.id),
+                ('identification_id', '=', rec.identification_id),
+                ('state', '=', 'in_progress'),
+            ], limit=1)
+            if other:
+                raise ValidationError(_(
+                    'يوجد طلب توظيف مفتوح بالفعل بنفس رقم الهوية '
+                    '(%(id)s): %(ref)s.\n'
+                    'رقم الهوية يمثّل شخصاً واحداً، ولا يُفتح له طلبان '
+                    'في وقت واحد. أغلق الطلب القائم أو ألغه أولاً.'
+                ) % {'id': rec.identification_id, 'ref': other.name})
 
     def _check_duplicate_employee(self):
         """فحص تكرار رقم الهوية ضد سجلات الموظفين الحالية.
@@ -623,6 +697,12 @@ class RecruitmentRequest(models.Model):
             # إزالة عامل OR الزائد إن لم يوجد الحقل الثاني
             domain = [('identification_id', '=', self.identification_id)]
         existing = Employee.search(domain, limit=1)
+        # موظف هذا الطلب نفسه ليس تكراراً: المتعاون الذي يعود كفالة له
+        # سجل موظف مُنشأ في مسار التعاون، ويحمل نفس رقم الهوية بالضرورة.
+        # بلا هذا الاستثناء يتوقّف الطلب المحوَّل عند أول خطوة برسالة
+        # "يوجد موظف مسجّل بالفعل" - فيصير الزر بلا فائدة.
+        if existing and self.employee_id and existing == self.employee_id:
+            return
         if existing:
             raise UserError(_(
                 'يوجد موظف مسجّل بالفعل بنفس رقم الهوية (%(id)s): %(emp)s.\n'
@@ -669,6 +749,8 @@ class RecruitmentRequest(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            if vals.get('active', True)                     and vals.get('state', 'in_progress') == 'in_progress':
+                self._assert_identification_free(vals.get('identification_id'))
             if not vals.get('name') or vals['name'] == _('جديد'):
                 vals['name'] = self.env['ir.sequence'].next_by_code(
                     'recruitment.request'
@@ -850,6 +932,15 @@ class RecruitmentRequest(models.Model):
     def write(self, vals):
         if vals.get('iban'):
             vals['iban'] = normalize_iban(vals['iban'])
+        if {'identification_id', 'state', 'active'} & set(vals):
+            for rec in self:
+                identification = vals.get('identification_id',
+                                          rec.identification_id)
+                state = vals.get('state', rec.state)
+                active = vals.get('active', rec.active)
+                if active and state == 'in_progress':
+                    rec._assert_identification_free(identification,
+                                                    ignore=rec)
         # ثغرة حقيقية اكتُشفت من بلاغ مستخدم مباشر: project_id (المنصة)
         # كان بلا أي حماية إطلاقاً - لا readonly بالواجهة في أي مرحلة، ولا
         # قيد من جهة الخادم - قابل للتعديل في أي وقت من أي مرحلة. وأخطر من
@@ -960,6 +1051,17 @@ class RecruitmentRequest(models.Model):
 
         code = self.stage_id.code or ''
         if code == 'sponsorship_done':
+            # متعاونٌ عاد بكفالة: الآن فقط يُرفع العلَم عن ملفه - لا
+            # لحظة فتح الطلب. قبل اكتمال النقل هو متعاونٌ حقيقةً.
+            # وبلا رفعه يتمّ النقل ويُوقَّع العقد، ثم يكتشف المحاسب في
+            # آخر الشهر أن الراتب لا يُحتسب له: _check_payroll_eligible
+            # ترفض كل من عليه هذا العلَم.
+            employee = self.employee_id.sudo()
+            if self.origin_request_id and employee                     and 'is_freelancer' in employee._fields                     and employee.is_freelancer:
+                employee.is_freelancer = False
+                self.message_post(body=_(
+                    'رُفعت صفة "متعاون" عن %s بعد اكتمال نقل الكفالة - '
+                    'صار يدخل مسير الرواتب.') % employee.display_name)
             # تم نقل الكفالة => إنشاء سجل الموظف الرسمي (hr.employee) فوراً،
             # بدل الانتظار حتى "مباشرة العمل" (طلب صريح): قد تحتاج الشركة
             # صرف سلفة للموظف قبل استلام السيارة حتى، والسلفة (bank_
@@ -1383,6 +1485,124 @@ class RecruitmentRequest(models.Model):
             })
             rec.message_post(body=_('تمت إعادة تفعيل الطلب من الأرشيف وإرجاعه للبداية.'))
         return True
+
+    # ------------------------------------------------------------------
+    # المتعاون يعود كفالة
+    # ------------------------------------------------------------------
+    # الحقول المنقولة: هوية الشخص وبياناته وحدها. لا رسوم ولا سيارة ولا
+    # عقد ولا مرحلة - تلك وقائع الطلب الأول، ونسخُها يجعل الطلب الجديد
+    # يبدو منفَّذاً قبل أن يبدأ.
+    _CONVERT_COPIED_FIELDS = (
+        'employee_name', 'identification_id', 'iqama_expiry_date',
+        'mobile', 'email', 'id_expiry_date', 'passport_no', 'country_id',
+        'gender', 'marital', 'iban', 'bank_id', 'short_national_address',
+        'compensation_type_id', 'main_application', 'job_id',
+        'department_id', 'project_manager_id', 'project_id', 'company_id',
+        'currency_id', 'candidate_partner_id', 'employee_id',
+    )
+
+    @api.depends('converted_request_ids')
+    def _compute_converted_count(self):
+        for rec in self:
+            rec.converted_count = len(rec.converted_request_ids)
+
+    def _convert_blocked_reason(self):
+        """لماذا لا يصلح هذا الطلب للتحويل - برسالة تُقرأ لا بصمت."""
+        self.ensure_one()
+        if not self.is_freelancer:
+            return _('هذا الطلب ليس طلب متعاون.')
+        if not self.employee_id:
+            return _('لا سجل موظف لهذا المتعاون بعد - أكمل مساره أولاً.')
+        open_children = self.converted_request_ids.filtered(
+            lambda req: req.state == 'in_progress')
+        if open_children:
+            return _('له طلب توظيف قائم بالفعل: %s.') % ', '.join(
+                open_children.mapped('name'))
+        return ''
+
+    def action_convert_freelancer_to_sponsored(self):
+        """ينشئ طلب توظيف بكفالة بنفس بيانات المتعاون.
+
+        طلب التعاون يبقى مغلقاً كما هو - هذا ما حدث فعلاً: تعاونٌ
+        انتهى، ثم توظيفٌ بدأ. والطلب الجديد يحمل **سجل الموظف نفسه**،
+        فلا يُنشأ موظفٌ ثانٍ: `_create_employee` تُعيد الموجود، فيُرقَّى
+        في مكانه عند "تم نقل الكفالة".
+        """
+        self.ensure_one()
+        self._check_group(
+            'recruitment_workflow.group_recruitment_workflow_operations')
+        blocked = self._convert_blocked_reason()
+        if blocked:
+            raise UserError(blocked)
+
+        values = {}
+        for field_name in self._CONVERT_COPIED_FIELDS:
+            field = self._fields.get(field_name)
+            if not field:
+                continue
+            value = self[field_name]
+            if field.type == 'many2one':
+                values[field_name] = value.id or False
+            else:
+                values[field_name] = value
+        values.update({
+            'is_freelancer': False,
+            'is_import_request': False,
+            'origin_request_id': self.id,
+        })
+
+        # إفراغ قبل الإنشاء: الفهرس الجزئي يحرس "طلبٌ مفتوحٌ واحد لكل
+        # شخص"، وPostgreSQL يفحصه لحظة الإدراج. فإن أُغلق طلب التعاون
+        # في نفس المعاملة ولم تُكتب حالته بعد، رأته قاعدة البيانات
+        # مفتوحاً فرفضت الطلب الجديد - والسبب توقيتٌ لا تكرار.
+        self.flush_recordset(['state', 'active', 'identification_id'])
+        new_request = self.with_context(
+            recruitment_skip_freelancer_lock=True).create(values)
+
+        # المرفقات المرفوعة تُنقل نسخاً: إعادة طلبها من الرجل مرة ثانية
+        # بلا سبب - وهي نفسها الهوية والجواز اللذان رُفعا قبل أشهر.
+        for line in self.attachment_line_ids.filtered('file'):
+            target = new_request.attachment_line_ids.filtered(
+                lambda rec, line=line:
+                    rec.attachment_type_id == line.attachment_type_id)
+            if target:
+                target[:1].write({'file': line.file,
+                                  'file_name': line.file_name})
+
+        body = _(
+            'المتعاون %(name)s يعود بكفالة: أُنشئ طلب التوظيف '
+            '<a href="#" data-oe-model="recruitment.request" '
+            'data-oe-id="%(id)d">%(ref)s</a> بنفس بياناته.'
+        ) % {'name': self.employee_name or '',
+             'id': new_request.id, 'ref': new_request.name}
+        self.message_post(body=body)
+        new_request.message_post(body=_(
+            'طلب توظيف بكفالة، محوَّل من طلب التعاون '
+            '<a href="#" data-oe-model="recruitment.request" '
+            'data-oe-id="%(id)d">%(ref)s</a>. سجل الموظف نفسه مرتبط به، '
+            'فلا يُنشأ سجل ثانٍ.'
+        ) % {'id': self.id, 'ref': self.name})
+        _logger.info('حُوّل المتعاون %s من الطلب %s إلى الطلب %s.',
+                     self.employee_name, self.name, new_request.name)
+
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('طلب التوظيف الجديد'),
+            'res_model': 'recruitment.request',
+            'res_id': new_request.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+    def action_view_converted_requests(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('طلبات نشأت عن هذا الطلب'),
+            'res_model': 'recruitment.request',
+            'view_mode': 'list,form',
+            'domain': [('origin_request_id', '=', self.id)],
+        }
 
     def action_unarchive_request(self):
         """إعادة تفعيل الطلب المؤرشف دون تغيير مرحلته."""

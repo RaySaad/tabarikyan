@@ -120,6 +120,18 @@
                             groups="recruitment_workflow.group_recruitment_workflow_operations"
                             invisible="active"/>
 
+                    <!-- المتعاون يعود بكفالة: لا يُعاد هذا الطلب للبداية -
+                         نوع الطلب حقل مخزَّن، وتغييره يُعيد كتابة تقارير
+                         الأشهر الماضية بأثر رجعي ويُخفي أنه عمل متعاوناً.
+                         بدلاً منه يُنشأ طلب توظيف بنفس البيانات وبنفس سجل
+                         الموظف، وطلب التعاون يبقى مغلقاً كما كان. -->
+                    <button name="action_convert_freelancer_to_sponsored"
+                            type="object" string="يعود بكفالة - طلب توظيف"
+                            class="btn-primary"
+                            groups="recruitment_workflow.group_recruitment_workflow_operations"
+                            confirm="سيُنشأ طلب توظيف جديد بنفس بيانات المتعاون ومرفقاته، وسيبقى طلب التعاون هذا مغلقاً كما هو. متابعة؟"
+                            invisible="not is_freelancer or not employee_id or state != 'done'"/>
+
                     <!-- غطاء أمان: طلبات قديمة تجاوزت "تم نقل الكفالة" قبل
                          إضافة الإنشاء التلقائي للموظف عند هذه المرحلة - يظهر
                          فقط إن لم يوجد سجل موظف بعد رغم تقدّم الطلب لهذه
@@ -140,7 +152,21 @@
                 <sheet>
                     <field name="active" invisible="1"/>
                     <field name="fee_move_id" invisible="1"/>
+                    <div class="alert alert-info" role="alert"
+                         invisible="not origin_request_id">
+                        هذا الطلب محوَّل من طلب تعاون:
+                        <field name="origin_request_id" readonly="1"
+                               class="oe_inline" options="{'no_open': False}"/>
+                        — سجل الموظف نفسه مرتبط به، فلا يُنشأ سجل ثانٍ.
+                    </div>
                     <div class="oe_button_box" name="button_box">
+                        <button name="action_view_converted_requests"
+                                type="object" class="oe_stat_button"
+                                icon="fa-share-square-o"
+                                invisible="converted_count == 0">
+                            <field name="converted_count" widget="statinfo"
+                                   string="طلبات نشأت عنه"/>
+                        </button>
                         <button name="action_view_contract" type="object"
                                 class="oe_stat_button" icon="fa-file-text-o"
                                 groups="recruitment_workflow.group_recruitment_workflow_operations"

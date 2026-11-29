@@ -30,7 +30,15 @@ class TestCarRequestQueue(TransactionCase):
                     'recruitment_workflow.group_recruitment_workflow_fleet').id),
             ],
         })
+        # لا اعتماد على البيانات التجريبية: قاعدة بلا demo تُفرغ
+        # fleet.vehicle.model تماماً، فيسقط التجهيز بـNotNullViolation
+        # على model_id - وهو عطل بيئة لا عطل ميزة.
         cls.model = cls.env['fleet.vehicle.model'].search([], limit=1)
+        if not cls.model:
+            brand = cls.env['fleet.vehicle.model.brand'].search([], limit=1)                 or cls.env['fleet.vehicle.model.brand'].create(
+                    {'name': 'ماركة الاختبار'})
+            cls.model = cls.env['fleet.vehicle.model'].create(
+                {'name': 'طراز الاختبار', 'brand_id': brand.id})
 
     # ------------------------------------------------------------------
     def _make_request(self, name_suffix, urgent=False):

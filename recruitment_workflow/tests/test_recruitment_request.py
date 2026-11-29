@@ -85,16 +85,44 @@ class TestRecruitmentRequest(TransactionCase):
             self.assertTrue(request)
 
     def test_identification_id_uniqueness(self):
+        """القاعدة تغيّرت بوعي: "طلبٌ مفتوحٌ واحد لكل شخص" بدل "طلبٌ
+        واحد إلى الأبد".
+
+        المطلقة كانت تمنع ما يجب منعه (توظيفان متوازيان لنفس الرجل)،
+        لكنها تمنع معه ما لا معنى لمنعه: متعاونٌ يعود بكفالة، وموظفٌ
+        انتهت خدمته ثم عاد بعد سنتين. والمنع الحقيقي باقٍ كما هو.
+
+        والرسالة صارت تُقرأ: ValidationError بالعربية تُسمّي الطلب
+        المانع، بدل IntegrityError خام من PostgreSQL."""
         self._create_request(identification_id='1234567890', email='a@example.com')
-        with mute_logger('odoo.sql_db'), self.assertRaises(IntegrityError):
+        with self.assertRaises(ValidationError):
             self._create_request(identification_id='1234567890', email='b@example.com')
 
+    def test_a_closed_request_frees_the_identification(self):
+        """العائد بعد سنتين كان مستحيلاً بنيوياً - بلا سبب."""
+        first = self._create_request(identification_id='1234567891',
+                                     email='c1@example.com')
+        first.state = 'done'
+        again = self._create_request(identification_id='1234567891',
+                                     email='c2@example.com')
+        self.assertTrue(again.id)
+
+    def test_the_database_guards_it_too(self):
+        """قيد Python وحده لا يصمد أمام سباق أو نداء RPC مباشر."""
+        self.env.cr.execute(
+            "SELECT indexdef FROM pg_indexes WHERE indexname = %s",
+            (self.env['recruitment.request']._OPEN_IDENTIFICATION_INDEX,))
+        row = self.env.cr.fetchone()
+        self.assertTrue(row, 'الفهرس الجزئي غير موجود في قاعدة البيانات')
+        self.assertIn('UNIQUE', row[0].upper())
+        self.assertIn('in_progress', row[0])
+
     def test_identification_id_uniqueness_across_companies(self):
-        """رقم الهوية يمثّل شخصاً حقيقياً واحداً - يجب أن يُمنع تكراره حتى
-        عبر شركات مختلفة، وليس فقط داخل نفس الشركة."""
+        """رقم الهوية يمثّل شخصاً حقيقياً واحداً - يُمنع طلبان مفتوحان
+        له حتى عبر شركات مختلفة، لا داخل الشركة الواحدة فقط."""
         other_company = self.env['res.company'].create({'name': 'شركة تجريبية للتكرار'})
         self._create_request(identification_id='1234567816', email='z1@example.com')
-        with mute_logger('odoo.sql_db'), self.assertRaises(IntegrityError):
+        with self.assertRaises(ValidationError):
             self._create_request(
                 identification_id='1234567816', email='z2@example.com',
                 company_id=other_company.id,
