@@ -121,7 +121,8 @@ class BankSettlementAdvance(models.Model):
                     line['credit'] = amount
         return vals
 
-    def _disburse(self, amount, date=False, reference=False, journal=None):
+    def _disburse(self, amount, date=False, reference=False, journal=None,
+                  account=None):
         """يصرف دفعة واحدة بقيدها الخاص ويسجّلها سطراً تحت السلفة.
 
         الدفعة الأولى تمر بالمسار الأصلي (_ensure_settlement_move_posted)
@@ -134,8 +135,13 @@ class BankSettlementAdvance(models.Model):
         # _get_settlement_move_vals تقرأ journal_id من السجل نفسه، فلا
         # حاجة لمسار ثانٍ - والبطاقة تعرض دفتر آخر دفعة، بينما الحقيقة
         # الكاملة محفوظة على سطر كل دفعة.
+        bank_vals = {}
         if journal and journal != self.journal_id:
-            self._write_state({'journal_id': journal.id})
+            bank_vals['journal_id'] = journal.id
+        if account and account != self.linked_account_id:
+            bank_vals['linked_account_id'] = account.id
+        if bank_vals:
+            self._write_state(bank_vals)
         scoped = self.with_context(bank_settlement_disbursement_amount=amount)
         if not self.move_id:
             scoped._ensure_settlement_move_posted()
@@ -151,11 +157,12 @@ class BankSettlementAdvance(models.Model):
             'amount': amount,
             'bank_reference': reference or self.bank_reference,
             'journal_id': (journal or self.journal_id).id,
+            'linked_account_id': (account or self.linked_account_id).id,
             'move_id': move.id,
         })
 
     def action_disburse(self, amount, date=False, reference=False,
-                        journal=None, reason=None):
+                        journal=None, reason=None, account=None):
         """صرف دفعة - يستدعيه معالج "تم الصرف"."""
         self.ensure_one()
         if self.state != 'approved':
@@ -191,7 +198,7 @@ class BankSettlementAdvance(models.Model):
                 'غيّر المحاسب سبب السلفة وقت الصرف: %(old)s ← %(new)s.'
             ) % {'old': previous, 'new': reason.display_name})
         self._disburse(amount, date=date, reference=reference,
-                       journal=journal)
+                       journal=journal, account=account)
         if currency.is_zero(self.undisbursed_amount):
             self._write_state({'state': 'paid'})
             self._save_iban_to_employee()
@@ -314,6 +321,23 @@ class BankSettlementAdvance(models.Model):
         return super()._get_locked_fields_after_approval() + [
             'payment_method', 'employee_iban', 'stc_number',
         ]
+
+    def _qd_default_dues_account(self):
+        """حساب ذمم الموظفين من إعداد الشركة - حساب السلفة دائماً.
+
+        رقمه إعداد لا ثابت في الكود (settlement_dues_account_code)،
+        ويُبحث عنه في كل الشركات فلكل فرع حسابه بالرقم نفسه.
+        """
+        self.ensure_one()
+        company = self.company_id or self.env.company
+        code = (company.settlement_dues_account_code or '').strip()
+        # نفس دالة كشف الحساب لا بحثٌ جديد: code في أودو 19 محسوب من
+        # حقل تابع للشركة، فبحثٌ مباشر يُسقط حساب الفرع الآخر وإن حمل
+        # الرقم نفسه - أسقط هذا اختباراً قبل أن يصل إلى كشف حقيقي.
+        accounts = self.env['hr.employee']._statement_dues_accounts(code)
+        own = accounts.filtered(
+            lambda acc: company in acc.company_ids)
+        return (own or accounts)[:1]
 
     def _get_locked_bank_fields(self):
         """سبب السلفة من بيانات الصرف لا من بيانات الطلب.

@@ -48,6 +48,8 @@ class BankSettlementAdvanceDisbursement(models.Model):
     bank_account_id = fields.Many2one(
         'res.partner.bank', string='الحساب البنكي',
         related='journal_id.bank_account_id', store=True, readonly=True)
+    linked_account_id = fields.Many2one(
+        'account.account', string='الحساب المرتبط', readonly=True)
 
     move_id = fields.Many2one(
         'account.move', string='القيد المحاسبي', readonly=True, copy=False,

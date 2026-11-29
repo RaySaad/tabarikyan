@@ -30,6 +30,8 @@
                                    options="{'no_create': True, 'no_open': True}"/>
                             <field name="bank_account_id"
                                    options="{'no_create': True, 'no_open': True}"/>
+                            <field name="linked_account_id"
+                                   options="{'no_create': True, 'no_open': True}"/>
                         </group>
                         <group>
                             <field name="advance_reason_id"

@@ -24,6 +24,9 @@ class TestAdvanceDisbursement(TransactionCase):
             'account_type': 'liability_payable', 'reconcile': True,
             'company_ids': [(6, 0, [cls.company.id])],
         })
+        # إعداد الشركة يشير إلى حساب التجهيز: الافتراضي '211201' لا
+        # وجود له في قاعدة الاختبار، وبدون هذا يُختبر الغياب لا الآلية.
+        cls.company.settlement_dues_account_code = 'DSB211201'
         cls.journal = cls.env['account.journal'].search(
             [('type', '=', 'bank'), ('company_id', '=', cls.company.id)], limit=1)
         if not cls.journal:
@@ -291,9 +294,11 @@ class TestDisbursementJournalAndReason(TestAdvanceDisbursement):
         other = self._second_journal()
         first = self._pay_wizard(advance, amount=100.0,
                              journal_id=advance.journal_id.id,
+                             linked_account_id=self.dues_account.id,
                              advance_reason_id=advance.advance_reason_id.id)
         first.action_confirm()
         second = self._pay_wizard(advance, amount=100.0, journal_id=other.id,
+                              linked_account_id=self.dues_account.id,
                               advance_reason_id=advance.advance_reason_id.id)
         second.action_confirm()
 
@@ -307,6 +312,7 @@ class TestDisbursementJournalAndReason(TestAdvanceDisbursement):
         advance = self._approved_advance()
         other = self._second_journal()
         wizard = self._pay_wizard(advance, amount=100.0, journal_id=other.id,
+                              linked_account_id=self.dues_account.id,
                               advance_reason_id=advance.advance_reason_id.id)
         wizard.action_confirm()
         payment = advance.disbursement_ids[:1]
@@ -318,6 +324,7 @@ class TestDisbursementJournalAndReason(TestAdvanceDisbursement):
         advance = self._approved_advance()
         wizard = self._pay_wizard(advance, amount=100.0,
                               journal_id=advance.journal_id.id,
+                              linked_account_id=self.dues_account.id,
                               advance_reason_id=advance.advance_reason_id.id)
         self.assertEqual(wizard.bank_account_id,
                          advance.journal_id.bank_account_id)
@@ -329,6 +336,7 @@ class TestDisbursementJournalAndReason(TestAdvanceDisbursement):
             {'name': 'على حساب راتب الشهر (اختبار)'})
         wizard = self._pay_wizard(advance, amount=100.0,
                               journal_id=advance.journal_id.id,
+                              linked_account_id=self.dues_account.id,
                               advance_reason_id=other_reason.id)
         wizard.action_confirm()
         self.assertEqual(advance.advance_reason_id, other_reason)
@@ -340,6 +348,7 @@ class TestDisbursementJournalAndReason(TestAdvanceDisbursement):
         before = len(advance.message_ids)
         wizard = self._pay_wizard(advance, amount=100.0,
                               journal_id=advance.journal_id.id,
+                              linked_account_id=self.dues_account.id,
                               advance_reason_id=other_reason.id)
         wizard.action_confirm()
         bodies = ' '.join(advance.message_ids.mapped('body'))
@@ -351,6 +360,7 @@ class TestDisbursementJournalAndReason(TestAdvanceDisbursement):
         advance = self._approved_advance()
         wizard = self._pay_wizard(advance, amount=advance.total_amount,
                               journal_id=advance.journal_id.id,
+                              linked_account_id=self.dues_account.id,
                               advance_reason_id=advance.advance_reason_id.id)
         wizard.action_confirm()
         self.assertEqual(advance.state, 'paid')
@@ -358,3 +368,44 @@ class TestDisbursementJournalAndReason(TestAdvanceDisbursement):
             {'name': 'بعد الصرف (اختبار)'})
         with self.assertRaises(UserError):
             advance.advance_reason_id = other_reason
+
+    def test_the_account_defaults_to_employee_dues(self):
+        """حساب السلفة ذمم الموظفين - لا يُكتب يدوياً في كل مرة."""
+        advance = self._approved_advance()
+        advance._write_state({'linked_account_id': False})
+        wizard = self.env[
+            'bank.settlement.advance.disbursement.wizard'
+        ].with_context(default_advance_id=advance.id).create(
+            {'advance_id': advance.id})
+        self.assertTrue(wizard.linked_account_id,
+                        'الحقل انتقل إلى النافذة وبقي فارغاً - الصرف متعذّر')
+        self.assertEqual(wizard.linked_account_id, self.dues_account)
+
+    def test_a_missing_dues_account_leaves_it_to_the_accountant(self):
+        """لا حساب مضبوط في الشركة: يبقى الحقل فارغاً ليملأه المحاسب،
+        ولا يُفترض حسابٌ عشوائي."""
+        self.company.settlement_dues_account_code = 'NO-SUCH-CODE'
+        advance = self._approved_advance()
+        advance._write_state({'linked_account_id': False})
+        self.assertFalse(advance._qd_default_dues_account())
+        self.company.settlement_dues_account_code = 'DSB211201'
+
+    def test_each_payment_keeps_its_own_account(self):
+        advance = self._approved_advance()
+        other = self.env['account.account'].create({
+            'name': 'حساب آخر (اختبار)', 'code': 'TST9001',
+            'account_type': 'liability_current',
+        })
+        self._pay_wizard(advance, amount=100.0,
+                         journal_id=advance.journal_id.id,
+                         linked_account_id=self.dues_account.id,
+                         advance_reason_id=advance.advance_reason_id.id
+                         ).action_confirm()
+        self._pay_wizard(advance, amount=100.0,
+                         journal_id=advance.journal_id.id,
+                         linked_account_id=other.id,
+                         advance_reason_id=advance.advance_reason_id.id
+                         ).action_confirm()
+        payments = advance.disbursement_ids.sorted('id')
+        self.assertEqual(payments[0].linked_account_id, self.dues_account)
+        self.assertEqual(payments[1].linked_account_id, other)

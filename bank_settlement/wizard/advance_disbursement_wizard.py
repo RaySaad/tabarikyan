@@ -55,6 +55,11 @@ class BankSettlementAdvanceDisbursementWizard(models.TransientModel):
     bank_account_id = fields.Many2one(
         'res.partner.bank', string='الحساب البنكي',
         related='journal_id.bank_account_id', readonly=True)
+    # بلا نطاق: account.account في أودو 19 بلا company_id - الشركات
+    # حقل متعدد (company_ids)، والحقل الأصلي على السلفة بلا نطاق كذلك.
+    linked_account_id = fields.Many2one(
+        'account.account', string='الحساب المرتبط', required=True,
+        help='حساب ذمم الموظفين - يُملأ تلقائياً ويبقى قابلاً للتغيير.')
     advance_reason_id = fields.Many2one(
         'bank.settlement.advance.reason', string='سبب السلفة',
         required=True,
@@ -82,6 +87,14 @@ class BankSettlementAdvanceDisbursementWizard(models.TransientModel):
             values.setdefault('bank_reference', advance.bank_reference)
             values.setdefault('journal_id', advance.journal_id.id)
             values.setdefault('advance_reason_id', advance.advance_reason_id.id)
+            # الحقل انتقل إلى هنا، فلو بقي فارغاً على سلفة قديمة لم
+            # يُملأ فيها لتعذّر الصرف ولا موضع لتصحيحه. وحساب السلفة
+            # هو ذمم الموظفين دائماً (settlement_dues_account_code)،
+            # فيُملأ منه عند غيابه.
+            values.setdefault(
+                'linked_account_id',
+                advance.linked_account_id.id
+                or advance._qd_default_dues_account().id)
         return values
 
     def action_confirm(self):
@@ -94,5 +107,6 @@ class BankSettlementAdvanceDisbursementWizard(models.TransientModel):
         )
         self.advance_id.action_disburse(
             amount, date=self.date, reference=self.bank_reference,
-            journal=self.journal_id, reason=self.advance_reason_id)
+            journal=self.journal_id, reason=self.advance_reason_id,
+            account=self.linked_account_id)
         return {'type': 'ir.actions.act_window_close'}

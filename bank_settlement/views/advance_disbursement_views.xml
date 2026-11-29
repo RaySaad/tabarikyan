@@ -16,6 +16,8 @@
                            options="{'no_create': True, 'no_open': True}"/>
                     <field name="bank_account_id" optional="show"
                            options="{'no_create': True, 'no_open': True}"/>
+                    <field name="linked_account_id" optional="hide"
+                           options="{'no_create': True, 'no_open': True}"/>
                     <field name="move_id" options="{'no_create': True}"/>
                     <field name="state" widget="badge"
                            decoration-success="state == 'posted'"
@@ -45,6 +47,8 @@
                                 <field name="journal_id" readonly="1"
                                        options="{'no_create': True, 'no_open': True}"/>
                                 <field name="bank_account_id" readonly="1"
+                                       options="{'no_create': True, 'no_open': True}"/>
+                                <field name="linked_account_id" readonly="1"
                                        options="{'no_create': True, 'no_open': True}"/>
                                 <field name="move_id" readonly="1"
                                        options="{'no_create': True}"/>
