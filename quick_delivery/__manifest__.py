@@ -1,6 +1,6 @@
 {
     'name': 'Quick Commerce Delivery Pro (30-Min SLA + OTP + Wallet + Live Map)',
-    'version': '19.0.18.1.0',
+    'version': '19.0.18.1.1',
     'author': 'Tabarikyan',
     'category': 'Operations/Logistics',
     'summary': 'Full 30-Min Supermarket Delivery: Auto-Dispatch, OTP POD, Driver COD Wallet, Failure Reasons & Live Map',
@@ -24,8 +24,11 @@
     },
     # requests و pytz مثبّتتان مع أودو، لكن التصريح بهما يجعل العطل
     # واضحاً على بيئة مقلّصة بدل خطأ استيراد غامض وقت التحميل.
+    # أسماء PyPI لا أسماء الاستيراد: أودو 19 يفحصها عبر
+    # importlib.metadata.version (modules/module.py)، فـ'jwt' يُنتج
+    # تحذيراً - وهو أيضاً اسم حزمة أخرى مختلفة على PyPI. الصحيح PyJWT.
     'external_dependencies': {'python': ['requests', 'pytz',
-                                         'cryptography', 'jwt']},
+                                         'cryptography', 'PyJWT']},
     'installable': True,
     'application': True,
     'license': 'LGPL-3',
