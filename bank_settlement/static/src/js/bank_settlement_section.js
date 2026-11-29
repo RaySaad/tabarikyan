@@ -223,7 +223,13 @@ export class BankSettlementSection extends Component {
     }
 
     backToHome() {
-        this.action.doAction("bank_settlement.action_bank_settlement_home");
+        // clearBreadcrumbs: الرئيسية جذر هذا التطبيق، والعودة إليها
+        // تُصفّر المكدّس. بدونها كان كل تنقّل يُضاف إليه: قسم ← رئيسية
+        // ← قسم ← رئيسية... فينمو الرابط بلا نهاية
+        // (action-1451/bank_settlement_section/action-1451/...)
+        // ويصير زر رجوع المتصفح يمشي خطوة خطوة في تاريخ لا معنى له.
+        this.action.doAction("bank_settlement.action_bank_settlement_home",
+                             { clearBreadcrumbs: true });
     }
 }
 

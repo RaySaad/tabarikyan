@@ -36,6 +36,9 @@ export class BankSettlementHome extends Component {
 
     /** لوحة القسم إجراء عميل واحد يخدم الأقسام كلها عبر السياق. */
     openSection(key) {
+        // الرئيسية ← قسم خطوةٌ واحدة في المسار، فلا تُصفَّر هنا:
+        // المستخدم يريد "الرئيسية > لوحة السلف" ليرجع منها بالفتات
+        // كما يرجع من أي شاشة أودو.
         this.action.doAction({
             type: "ir.actions.client",
             tag: "bank_settlement_section",
