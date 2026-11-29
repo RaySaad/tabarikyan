@@ -592,9 +592,13 @@ class QuickCommerceController(http.Controller):
                 methods=['GET'], readonly=True)
     def driver_app_manifest(self, **kwargs):
         """ملف التعريف الذي يجعله تطبيقاً مُثبَّتاً على الشاشة الرئيسية."""
+        version = _driver_asset_version()
+        icon_dir = '/quick_delivery/static/src/driver_app'
         manifest = {
-            'name': 'مندوب التوصيل السريع',
-            'short_name': 'المندوب',
+            'name': 'تباري كيان',
+            # هذا ما يظهر تحت الأيقونة على الشاشة الرئيسية. الأجهزة
+            # تقتصّ ما زاد على اثني عشر محرفاً تقريباً، فليكن قصيراً.
+            'short_name': 'تباري كيان',
             'description': 'تطبيق مندوب التوصيل الفوري - استلام وتسليم '
                            'وإثبات تسليم',
             'lang': 'ar',
@@ -605,12 +609,14 @@ class QuickCommerceController(http.Controller):
             'orientation': 'portrait',
             'background_color': '#0f172a',
             'theme_color': '#0f172a',
+            # رقم النسخة على العناوين: الأيقونة تُخزَّن في المتصفح،
+            # فتغييرها بلا تغيير العنوان يُبقي القديمة ظاهرة.
             'icons': [
-                {'src': '/quick_delivery/static/src/driver_app/icon-192.png',
+                {'src': '%s/icon-192.png?v=%s' % (icon_dir, version),
                  'sizes': '192x192', 'type': 'image/png'},
-                {'src': '/quick_delivery/static/src/driver_app/icon-512.png',
+                {'src': '%s/icon-512.png?v=%s' % (icon_dir, version),
                  'sizes': '512x512', 'type': 'image/png'},
-                {'src': '/quick_delivery/static/src/driver_app/icon-512.png',
+                {'src': '%s/icon-512.png?v=%s' % (icon_dir, version),
                  'sizes': '512x512', 'type': 'image/png',
                  'purpose': 'maskable'},
             ],

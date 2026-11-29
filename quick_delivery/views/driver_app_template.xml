@@ -16,14 +16,14 @@
             <meta name="mobile-web-app-capable" content="yes"/>
             <meta name="apple-mobile-web-app-capable" content="yes"/>
             <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
-            <meta name="apple-mobile-web-app-title" content="المندوب"/>
+            <meta name="apple-mobile-web-app-title" content="تباري كيان"/>
             <meta name="robots" content="noindex, nofollow"/>
-            <title>مندوب التوصيل السريع</title>
+            <title>تباري كيان</title>
             <link rel="manifest" href="/driver/manifest.json"/>
             <link rel="apple-touch-icon"
-                  href="/quick_delivery/static/src/driver_app/icon-192.png"/>
+                  t-attf-href="/quick_delivery/static/src/driver_app/icon-192.png?v={{ asset_version }}"/>
             <link rel="icon" type="image/png"
-                  href="/quick_delivery/static/src/driver_app/icon-192.png"/>
+                  t-attf-href="/quick_delivery/static/src/driver_app/icon-192.png?v={{ asset_version }}"/>
             <!-- بلا CDN: الملفان من هذا الخادم، فلا يتعطّل شكل التطبيق
                  بانقطاع نطاق خارجي. رقم النسخة لتجاوز ذاكرة المتصفح. -->
             <link rel="stylesheet"
