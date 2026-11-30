@@ -24,7 +24,10 @@
     var isOnline = false;      // حالة الوردية، لا حالة الشبكة
     var order = null;
     var remaining = 0;
-    var position = { lat: null, lng: null };
+    // الدقّة تُحفظ مع الإحداثيات: قاعدة "٢٠٠ متر" بلا معنى إن كان
+    // الجوال يقول "±٥٠٠ متر"، فالخادم يحتاجها ليقرّر أيثق بالقراءة.
+    // و at وقت القراءة: موقعٌ عمره دقائق لا يُثبت وقوفاً عند الباب.
+    var position = { lat: null, lng: null, accuracy: null, at: 0 };
     var photoPayload = null;
     var pollTimer = null;
     var tickTimer = null;
@@ -318,6 +321,8 @@
         geoWatch = navigator.geolocation.watchPosition(function (pos) {
             position.lat = pos.coords.latitude;
             position.lng = pos.coords.longitude;
+            position.accuracy = pos.coords.accuracy;
+            position.at = Date.now();
         }, function (err) {
             if (err && err.code === 1) {
                 toast('صلاحية الموقع مرفوضة - لن تصلك طلبات قريبة حتى '
@@ -757,6 +762,15 @@
     }
 
     function submitStatus(body, button) {
+        // الموقع يُرفق بكل تغيير حالة: الخادم كان يعرف آخر نبضة
+        // استطلاع (كل ثماني ثوان) لا موقع لحظة الضغط - والفرق بينهما
+        // هو ما يُحتجّ به.
+        if (position.lat !== null && position.lng !== null) {
+            body.lat = position.lat;
+            body.lng = position.lng;
+            body.accuracy = position.accuracy;
+            body.fix_age = Math.round((Date.now() - position.at) / 1000);
+        }
         busy = true;
         var label = button.textContent;
         button.disabled = true;

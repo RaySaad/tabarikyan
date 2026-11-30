@@ -145,6 +145,17 @@ def _driver_asset_version():
             or 'dev').replace(' ', '')
 
 
+def _optional_float(value):
+    """رقمٌ قد لا يصل: التطبيق يُرسل الموقع إن توفّر فقط، وقيمة غير
+    رقمية من عميل مزوَّر يجب ألّا تُخرج 500."""
+    if value in (None, '', False):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _session_driver():
     """المندوب من رمز الجلسة في ترويسة Authorization.
 
@@ -820,7 +831,11 @@ class QuickCommerceController(http.Controller):
         self._apply_driver_state(
             driver, order, data.get('state'), data.get('otp_code'),
             data.get('photo_base64'), data.get('failure_reason'),
-            data.get('failure_notes'))
+            data.get('failure_notes'),
+            lat=_optional_float(data.get('lat')),
+            lng=_optional_float(data.get('lng')),
+            accuracy=_optional_float(data.get('accuracy')),
+            fix_age=_optional_float(data.get('fix_age')))
         return _json_response({'status': 'success', 'state': order.state,
                                'wallet': _wallet_payload(driver)})
 
@@ -874,7 +889,8 @@ class QuickCommerceController(http.Controller):
 
     def _apply_driver_state(self, driver, order, new_state, otp_code=None,
                             photo_base64=None, failure_reason=None,
-                            failure_notes=None):
+                            failure_notes=None, lat=None, lng=None,
+                            accuracy=None, fix_age=None):
         """آلة الحالات في النموذج هي الحاكم - لا نص الطلب.
 
         والسجل هنا هو أثر المراجعة: المندوب ليس مستخدم أودو، فلا
@@ -885,6 +901,11 @@ class QuickCommerceController(http.Controller):
             'تطبيق المندوب: %s (id=%s) ← الطلب %s: %s ← %s [IP %s]',
             driver.name, driver.id, order.name, new_state, order.state,
             request.httprequest.remote_addr)
+        # الفحص قبل التنفيذ: المنع بعد كتابة الحالة يترك الطلب مغلقاً
+        # ورسالة الخطأ ظاهرة - وهو أسوأ من الاثنين.
+        distance = order._qd_check_location(new_state, lat=lat, lng=lng,
+                                            accuracy=accuracy,
+                                            fix_age=fix_age)
         if new_state == 'delivered':
             order.action_mark_delivered(otp_code=otp_code,
                                         photo_base64=photo_base64)
@@ -896,3 +917,4 @@ class QuickCommerceController(http.Controller):
         else:
             raise BadRequest('حالة غير مسموحة من تطبيق المندوب: %r'
                              % new_state)
+        order._qd_record_distance(new_state, distance)

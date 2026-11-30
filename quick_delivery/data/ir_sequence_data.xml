@@ -60,6 +60,22 @@
             <field name="active" eval="True"/>
         </record>
 
+        <!-- نطاق قبول "وصلت": مواقف السوبرماركتات واسعة، فالفرع
+             أوسع من العميل. وقراءةٌ أسوأ من accuracy_m لا يُحتجّ بها
+             في الاتجاهين - يُسمح ويُسجَّل. -->
+        <record id="config_geofence_store" model="ir.config_parameter">
+            <field name="key">quick_delivery.geofence_store_m</field>
+            <field name="value">300</field>
+        </record>
+        <record id="config_geofence_customer" model="ir.config_parameter">
+            <field name="key">quick_delivery.geofence_customer_m</field>
+            <field name="value">200</field>
+        </record>
+        <record id="config_geofence_accuracy" model="ir.config_parameter">
+            <field name="key">quick_delivery.geofence_accuracy_m</field>
+            <field name="value">200</field>
+        </record>
+
         <!-- مهلة القبول: دقيقة. صفر يُعطّلها. -->
         <record id="config_accept_timeout" model="ir.config_parameter">
             <field name="key">quick_delivery.accept_timeout_seconds</field>

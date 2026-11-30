@@ -28,6 +28,10 @@
                        optional="hide"/>
                 <field name="notify_seconds" string="ثوانٍ حتى علم المندوب"
                        optional="hide"/>
+                <field name="delivery_distance" string="بُعده عن العميل (م)"
+                       optional="hide"/>
+                <field name="location_trusted" string="الموقع موثوق"
+                       optional="hide"/>
                 <field name="customer_name"/>
                 <field name="driver_id"/>
                 <field name="delivery_otp"/>
@@ -88,6 +92,12 @@
                                    invisible="assign_attempts == 0"/>
                             <field name="notify_seconds"
                                    invisible="notify_seconds == 0"/>
+                            <field name="store_arrival_distance"
+                                   invisible="store_arrival_distance == 0"/>
+                            <field name="delivery_distance"
+                                   invisible="delivery_distance == 0"/>
+                            <field name="location_trusted"
+                                   invisible="location_trusted"/>
                             <field name="delivery_otp"/>
                             <!-- يُعطى للعميل النهائي: يرى حالته ومندوبه
                                  ورمز تسليمه. الرمز في الرابط هو حارسه. -->
@@ -147,6 +157,8 @@
                 <filter name="filter_not_accepted" string="أُسند ولم يُقبل"
                         domain="[('state', '=', 'driver_assigned'),
                                  ('accepted_at', '=', False)]"/>
+                <filter name="filter_untrusted_location" string="أُغلق بلا موقع موثوق"
+                        domain="[('location_trusted', '=', False)]"/>
                 <filter name="filter_late" string="تجاوزت الوقت"
                         domain="[('sla_deadline', '&lt;',
                                   datetime.datetime.now()

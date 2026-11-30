@@ -22,6 +22,15 @@ DEFAULT_ACCEPT_TIMEOUT_SECONDS = 60
 # بعد ثلاثة مندوبين يتوقّف التدوير ويُرفع الطلب إلى غرفة العمليات -
 # بدل أن يدور بين الجميع حتى ينتهي وقته صامتاً.
 MAX_DISPATCH_ATTEMPTS = 3
+# نطاق قبول "وصلت": مواقف السوبرماركتات واسعة، فالفرع أوسع من العميل.
+DEFAULT_GEOFENCE_STORE_M = 300
+DEFAULT_GEOFENCE_CUSTOMER_M = 200
+# قراءةٌ أسوأ من هذا لا يُحتجّ بها: "±٥٠٠ متر" لا تُثبت قرباً ولا بعداً،
+# فتُعامل معاملة غياب الموقع - يُسمح ويُسجَّل، ولا يُمنع رجلٌ عند الباب
+# لأن جواله رديء.
+DEFAULT_GEOFENCE_ACCURACY_M = 200
+# قراءةٌ عمرها أكثر من دقيقتين ليست "الآن": قد تكون من آخر شارع مرّ به.
+MAX_FIX_AGE_SECONDS = 120
 # مهلتان متتاليتان بلا استجابة: جواله مات أو انتهت ورديته، وإبقاؤه
 # "متاحاً" يجعله يبتلع الطلبات ويُسقطها.
 MAX_MISSED_BEFORE_OFFLINE = 2
@@ -441,6 +450,17 @@ class QuickDeliveryOrder(models.Model):
                                   copy=False)
     driver_seen_at = fields.Datetime(string='علم به المندوب', readonly=True,
                                      copy=False)
+    # مسافة المندوب عن هدفه لحظة ضغط الزر - تُكتب دائماً حتى حين
+    # يُسمح بالتجاوز: "سُلّم من بُعد ٣٫٢ كم" رقمٌ يُفرز ويُجمَّع عليه،
+    # فمن يفعلها مرتين يظهر في تقرير لا في شكوى.
+    store_arrival_distance = fields.Integer(
+        string='بُعده عن الفرع (م)', readonly=True, copy=False)
+    delivery_distance = fields.Integer(
+        string='بُعده عن العميل (م)', readonly=True, copy=False)
+    location_trusted = fields.Boolean(
+        string='الموقع موثوق', default=True, readonly=True, copy=False,
+        help='يُطفأ إن أُغلقت خطوة بلا موقع صالح - فيظهر في غرفة '
+             'العمليات بدل أن يمرّ صامتاً.')
     accepted_at = fields.Datetime(string='وقت قبول المندوب', readonly=True,
                                   copy=False)
     assign_attempts = fields.Integer(string='مرات الإسناد', readonly=True,
@@ -779,6 +799,114 @@ class QuickDeliveryOrder(models.Model):
                 # يتخطّاه، فلا يُكتب أكثر الأسباب وقوعاً.
                 rec._qd_explain_no_driver(Driver, radius, ranked,
                                           refused=refused)
+
+    # ------------------------------------------------------------------
+    # حارس المسافة
+    # ------------------------------------------------------------------
+    # "وصلت إلى الفرع" و"تم التسليم" كانا يُقبلان من أي مكان: نداء
+    # تغيير الحالة لم يكن يحمل موقعاً أصلاً، والخادم يعرف آخر نبضة
+    # استطلاع ولا يقارنها بشيء. فيُغلق الطلب من البيت ولا أثر لذلك.
+    #
+    # والمنع ليس مطلقاً عمداً: مندوبٌ تعطّل موقعه يقف عند الباب والعميل
+    # أمامه، ومنعُه يجعله يتصل بغرفة العمليات في كل طلب. فيُمنع عند
+    # البُعد **المؤكَّد** وحده - قراءةٌ جيدة ومسافة أكبر من السماح -
+    # ويُسمح بما سواه مع تسجيله علامةً ظاهرة لا باباً خلفياً صامتاً.
+    _GEOFENCED_STATES = {
+        'arrived_at_store': 'store',
+        'picked_up': 'store',
+        'delivered': 'customer',
+        # "تعذّر التسليم" غير مقيَّد: قد يكتشف أن العنوان خاطئ وهو على
+        # بُعد كيلومترين، ومنعُه من الإبلاغ يجعله يصمت.
+    }
+
+    @api.model
+    def _geofence_param(self, key, default):
+        raw = self.env['ir.config_parameter'].sudo().get_param(
+            'quick_delivery.geofence_%s' % key)
+        try:
+            value = int(raw) if raw else default
+        except (TypeError, ValueError):
+            _logger.warning('نطاق %s غير صالح: %r', key, raw)
+            return default
+        return max(0, value)
+
+    def _qd_distance_to(self, target, lat, lng):
+        """المسافة بالأمتار إلى الفرع أو العميل."""
+        self.ensure_one()
+        if target == 'store':
+            dest = (self.store_lat, self.store_lng)
+        else:
+            dest = (self.customer_lat, self.customer_lng)
+        if not dest[0] or not dest[1]:
+            return None
+        return int(round(self._haversine(lat, lng, dest[0], dest[1]) * 1000))
+
+    def _qd_check_location(self, new_state, lat=None, lng=None,
+                           accuracy=None, fix_age=None):
+        """يمنع إغلاق خطوة من بعيد، ويُسجّل المسافة في كل حال.
+
+        يُرجع المسافة بالأمتار، أو None إن تعذّر التحقّق.
+        """
+        self.ensure_one()
+        target = self._GEOFENCED_STATES.get(new_state)
+        if not target:
+            return None
+
+        # غياب الموقع، أو قراءة سيئة، أو قراءة قديمة: لا يُحتجّ بها في
+        # الاتجاهين - لا تُثبت قرباً فتُقبل، ولا بُعداً فتُمنع.
+        reason = ''
+        if lat is None or lng is None:
+            reason = _('بلا موقع')
+        elif accuracy is not None and accuracy > self._geofence_param(
+                'accuracy_m', DEFAULT_GEOFENCE_ACCURACY_M):
+            reason = _('دقة الموقع ±%d م') % int(accuracy)
+        elif fix_age is not None and fix_age > MAX_FIX_AGE_SECONDS:
+            reason = _('قراءة عمرها %d ثانية') % int(fix_age)
+        if reason:
+            self.sudo().location_trusted = False
+            _logger.info('الطلب %s: %s ← %s بلا تحقّق من المسافة (%s).',
+                         self.name, self.driver_id.name, new_state, reason)
+            return None
+
+        distance = self._qd_distance_to(target, lat, lng)
+        if distance is None:
+            return None
+
+        limit = self._geofence_param(
+            '%s_m' % target,
+            DEFAULT_GEOFENCE_STORE_M if target == 'store'
+            else DEFAULT_GEOFENCE_CUSTOMER_M)
+        # الدقّة تُضاف إلى السماح: من يقف عند الباب وجهازه يقول
+        # "±١٨٠ متر" ليس بعيداً، وردُّه خطأ في النظام لا في الرجل.
+        tolerance = limit + int(accuracy or 0)
+        if distance > tolerance:
+            where = _('الفرع') if target == 'store' else _('موقع العميل')
+            _logger.warning(
+                'الطلب %s: مُنع %s من %s - يبعد %d م عن %s (السماح %d م).',
+                self.name, self.driver_id.name, new_state, distance,
+                where, tolerance)
+            raise UserError(_(
+                'أنت على بُعد %(distance)s من %(where)s.\n'
+                'اقترب ثم أعد المحاولة. وإن كان الموقع على الخريطة '
+                'خاطئاً فاضغط "تعذّر التسليم / مشكلة" وبلّغ غرفة '
+                'العمليات.'
+            ) % {'distance': self._qd_human_distance(distance),
+                 'where': where})
+        return distance
+
+    @api.model
+    def _qd_human_distance(self, metres):
+        if metres >= 1000:
+            return _('%.1f كم') % (metres / 1000.0)
+        return _('%d متر') % metres
+
+    def _qd_record_distance(self, new_state, distance):
+        if distance is None:
+            return
+        if new_state == 'arrived_at_store':
+            self.sudo().store_arrival_distance = distance
+        elif new_state == 'delivered':
+            self.sudo().delivery_distance = distance
 
     # ------------------------------------------------------------------
     # القبول والتخلّي
