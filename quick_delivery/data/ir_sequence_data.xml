@@ -60,6 +60,19 @@
             <field name="active" eval="True"/>
         </record>
 
+        <!-- محاكي البيئة التجريبية: يسير بشحنات شريك التكامل عبر
+             الحالات. العزل وحده يُجلس الشحنة في "جاري البحث" إلى
+             الأبد، فلا يرى الشريك السلسلة التي جاء يختبرها. -->
+        <record id="ir_cron_simulate_sandbox" model="ir.cron">
+            <field name="name">Quick Delivery: Advance Sandbox Shipments</field>
+            <field name="model_id" ref="model_quick_delivery_order"/>
+            <field name="state">code</field>
+            <field name="code">model.cron_qd_simulate_sandbox()</field>
+            <field name="interval_number">5</field>
+            <field name="interval_type">minutes</field>
+            <field name="active" eval="True"/>
+        </record>
+
         <!-- نطاق قبول "وصلت": مواقف السوبرماركتات واسعة، فالفرع
              أوسع من العميل. وقراءةٌ أسوأ من accuracy_m لا يُحتجّ بها
              في الاتجاهين - يُسمح ويُسجَّل. -->

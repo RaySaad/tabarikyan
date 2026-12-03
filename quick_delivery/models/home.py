@@ -67,17 +67,25 @@ class QuickDeliveryHome(models.AbstractModel):
                 'active_count': active.get(client.id, 0),
                 'late_count': late.get(client.id, 0),
                 'today_count': today.get(client.id, 0),
-                'configured': bool(client.api_key and client.webhook_url),
+                # qd_is_configured لا api_key: المفتاح حقلٌ محسوب
+                # يُقرأ فارغاً دائماً، فكان كل تاجر "ربطه ناقص".
+                'configured': client.qd_is_configured,
                 'capture_mode': client.qd_capture_mode,
                 'inbox_pending': pending_inbox.get(client.id, 0),
             })
 
-        drivers = Driver.search([])
-        all_active = Order.search_count([('state', 'in', open_states)])
+        # المندوب التجريبي ليس طاقةً متاحة - عدُّه يُضخّم الجاهزية.
+        drivers = Driver.search([('is_sandbox', '=', False)])
+        # الأرقام العامة بلا التجريبي: شحنات شريك التكامل ليست عملاً
+        # ولا تحصيلاً، وخلطها يجعل "سُلّم اليوم" رقماً لا يُوثق به.
+        # وبطاقة كل عميل تبقى على حالها، فبطاقة الشريك تُظهر اختباره.
+        live = [('is_sandbox', '=', False)]
+        all_active = Order.search_count([('state', 'in', open_states)] + live)
         all_late = Order.search_count([('state', 'in', open_states),
-                                       ('sla_deadline', '<', now)])
+                                       ('sla_deadline', '<', now)] + live)
         delivered_today = Order.search([('state', '=', 'delivered'),
-                                        ('delivered_at', '>=', day_start)])
+                                        ('delivered_at', '>=', day_start)]
+                                       + live)
         cod_today = sum(delivered_today.filtered(
             lambda rec: rec.payment_method == 'COD').mapped('cod_amount'))
 
@@ -114,7 +122,7 @@ class QuickDeliveryHome(models.AbstractModel):
                 'active': all_active,
                 'late': all_late,
                 'unassigned': Order.search_count(
-                    [('state', '=', 'searching_driver')]),
+                    [('state', '=', 'searching_driver')] + live),
                 'online_drivers': len(drivers.filtered(
                     lambda drv: drv.driver_status == 'online')),
                 'busy_drivers': len(drivers.filtered(

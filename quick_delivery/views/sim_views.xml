@@ -1,0 +1,242 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- ==================== المشغّلون ==================== -->
+        <record id="view_qd_sim_operator_list" model="ir.ui.view">
+            <field name="name">quick.delivery.sim.operator.list</field>
+            <field name="model">quick.delivery.sim.operator</field>
+            <field name="arch" type="xml">
+                <list string="مشغّلو الاتصالات" editable="bottom">
+                    <field name="name"/>
+                    <field name="code"/>
+                    <field name="active" widget="boolean_toggle"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="action_qd_sim_operators" model="ir.actions.act_window">
+            <field name="name">مشغّلو الاتصالات</field>
+            <field name="res_model">quick.delivery.sim.operator</field>
+            <field name="view_mode">list</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">سجّل أول مشغّل</p>
+                <p>الكود هو ما يُرسله نظام العميل في الطلب - مثل
+                   <b>STC</b>. سجّله كما يكتبونه.</p>
+            </field>
+        </record>
+
+        <!-- ==================== الشرائح ==================== -->
+        <record id="view_qd_sim_list" model="ir.ui.view">
+            <field name="name">quick.delivery.sim.list</field>
+            <field name="model">quick.delivery.sim</field>
+            <field name="arch" type="xml">
+                <list string="الشرائح"
+                      decoration-muted="state in ('delivered', 'returned')"
+                      decoration-danger="state == 'lost'">
+                    <field name="serial"/>
+                    <field name="operator_id"/>
+                    <field name="driver_id"/>
+                    <field name="customer_name" optional="show"/>
+                    <field name="issued_at" optional="hide"/>
+                    <field name="delivered_at" optional="show"/>
+                    <field name="order_id" optional="hide"/>
+                    <field name="state" widget="badge"
+                           decoration-success="state == 'delivered'"
+                           decoration-warning="state == 'with_driver'"
+                           decoration-danger="state == 'lost'"/>
+                    <button name="action_return_to_stock" type="object"
+                            string="إرجاع" icon="fa-undo"
+                            invisible="state != 'with_driver'"/>
+                    <button name="action_mark_lost" type="object"
+                            string="مفقودة" icon="fa-exclamation-triangle"
+                            confirm="ستبقى في عهدة المندوب للمساءلة. متابعة؟"
+                            invisible="state in ('delivered', 'lost')"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_qd_sim_form" model="ir.ui.view">
+            <field name="name">quick.delivery.sim.form</field>
+            <field name="model">quick.delivery.sim</field>
+            <field name="arch" type="xml">
+                <form string="شريحة">
+                    <header>
+                        <button name="action_return_to_stock" type="object"
+                                string="إرجاع إلى المخزن"
+                                invisible="state != 'with_driver'"/>
+                        <button name="action_mark_lost" type="object"
+                                string="تعليم مفقودة" class="btn-secondary"
+                                confirm="ستبقى في عهدة المندوب للمساءلة. متابعة؟"
+                                invisible="state in ('delivered', 'lost')"/>
+                        <field name="state" widget="statusbar"/>
+                    </header>
+                    <sheet>
+                        <div class="oe_title">
+                            <h1><field name="serial"
+                                       placeholder="الرقم التسلسلي"/></h1>
+                        </div>
+                        <group>
+                            <group>
+                                <field name="operator_id"
+                                       options="{'no_create': True}"/>
+                                <field name="driver_id" readonly="1"
+                                       options="{'no_open': True}"/>
+                                <field name="issued_at" readonly="1"/>
+                            </group>
+                            <group>
+                                <field name="order_id" readonly="1"
+                                       invisible="not order_id"/>
+                                <field name="customer_name" readonly="1"
+                                       invisible="not order_id"/>
+                                <field name="delivered_at" readonly="1"
+                                       invisible="not delivered_at"/>
+                                <field name="note"/>
+                            </group>
+                        </group>
+                    </sheet>
+                </form>
+            </field>
+        </record>
+
+        <record id="view_qd_sim_search" model="ir.ui.view">
+            <field name="name">quick.delivery.sim.search</field>
+            <field name="model">quick.delivery.sim</field>
+            <field name="arch" type="xml">
+                <search string="بحث الشرائح">
+                    <field name="serial"/>
+                    <field name="driver_id"/>
+                    <field name="operator_id"/>
+                    <field name="customer_name"/>
+                    <filter name="filter_in_stock" string="في المخزن"
+                            domain="[('state', '=', 'in_stock')]"/>
+                    <filter name="filter_with_driver" string="في عهدة مندوب"
+                            domain="[('state', '=', 'with_driver')]"/>
+                    <filter name="filter_delivered" string="سُلِّمت"
+                            domain="[('state', '=', 'delivered')]"/>
+                    <separator/>
+                    <filter name="filter_lost" string="مفقودة"
+                            domain="[('state', '=', 'lost')]"/>
+                    <separator/>
+                    <filter name="group_driver" string="المندوب"
+                            context="{'group_by': 'driver_id'}"/>
+                    <filter name="group_operator" string="المشغّل"
+                            context="{'group_by': 'operator_id'}"/>
+                    <filter name="group_state" string="الحالة"
+                            context="{'group_by': 'state'}"/>
+                </search>
+            </field>
+        </record>
+
+        <record id="action_qd_sims" model="ir.actions.act_window">
+            <field name="name">شرائح الاتصالات</field>
+            <field name="res_model">quick.delivery.sim</field>
+            <field name="view_mode">list,form</field>
+            <field name="search_view_id" ref="view_qd_sim_search"/>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">لا شرائح بعد</p>
+                <p>استعمل <b>صرف شرائح لمندوب</b>: الصق الأرقام سطراً
+                   لكل رقم، والجديد منها يُسجَّل ويُصرف في خطوة واحدة.</p>
+            </field>
+        </record>
+
+        <!-- ==================== الصرف ==================== -->
+        <record id="view_qd_sim_issue_form" model="ir.ui.view">
+            <field name="name">quick.delivery.sim.issue.form</field>
+            <field name="model">quick.delivery.sim.issue</field>
+            <field name="arch" type="xml">
+                <form string="صرف شرائح لمندوب">
+                    <group>
+                        <field name="driver_id"
+                               options="{'no_create': True}"/>
+                        <field name="operator_id"
+                               options="{'no_create': True}"/>
+                    </group>
+                    <field name="serials" nolabel="1"
+                           placeholder="8966...01&#10;8966...02&#10;8966...03"
+                           style="min-height: 180px; font-family: monospace;"/>
+                    <div class="text-muted">
+                        رقم في كل سطر. الفواصل والمسافات تُتجاهل،
+                        والمكرّر يُحذف. الموجود مسبقاً يُنقل إلى عهدة
+                        المندوب، والجديد يُسجَّل ثم يُصرف.
+                    </div>
+                    <footer>
+                        <button name="action_issue" type="object"
+                                string="صرف" class="btn-primary"/>
+                        <button string="إلغاء" class="btn-secondary"
+                                special="cancel"/>
+                    </footer>
+                </form>
+            </field>
+        </record>
+
+        <record id="action_qd_sim_issue" model="ir.actions.act_window">
+            <field name="name">صرف شرائح لمندوب</field>
+            <field name="res_model">quick.delivery.sim.issue</field>
+            <field name="view_mode">form</field>
+            <field name="target">new</field>
+        </record>
+
+        <!-- ============ الشرائح على بطاقة المندوب ============ -->
+        <record id="view_qd_driver_form_sim" model="ir.ui.view">
+            <field name="name">quick.delivery.driver.form.sim</field>
+            <field name="model">quick.delivery.driver</field>
+            <field name="inherit_id"
+                   ref="quick_delivery.view_quick_delivery_driver_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//notebook" position="inside">
+                    <page string="الشرائح في عهدته"
+                          invisible="sim_count == 0">
+                        <field name="sim_count" invisible="1"/>
+                        <field name="sim_ids" nolabel="1" readonly="1">
+                            <list>
+                                <field name="serial"/>
+                                <field name="operator_id"/>
+                                <field name="issued_at"/>
+                                <button name="action_return_to_stock"
+                                        type="object" string="إرجاع"
+                                        icon="fa-undo"/>
+                            </list>
+                        </field>
+                    </page>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- ============ حقول الشريحة على الطلب ============ -->
+        <record id="view_qd_order_form_sim" model="ir.ui.view">
+            <field name="name">quick.delivery.order.form.sim</field>
+            <field name="model">quick.delivery.order</field>
+            <field name="inherit_id"
+                   ref="quick_delivery.view_quick_delivery_order_form"/>
+            <field name="arch" type="xml">
+                <field name="store_name" position="before">
+                    <field name="origin_type"/>
+                    <field name="sim_operator_id"
+                            invisible="origin_type != 'driver_stock'"
+                            required="origin_type == 'driver_stock'"
+                            options="{'no_create': True}"/>
+                    <field name="sim_id" readonly="1"
+                            invisible="not sim_id"/>
+                    <field name="recipient_id_number"
+                            invisible="origin_type != 'driver_stock'"/>
+                </field>
+            </field>
+        </record>
+
+        <!-- ==================== القوائم ==================== -->
+        <menuitem id="menu_qd_sims" name="شرائح الاتصالات"
+                  parent="menu_quick_delivery_root"
+                  action="action_qd_sims" sequence="12"
+                  groups="quick_delivery.group_qd_dispatcher"/>
+        <menuitem id="menu_qd_sim_issue" name="صرف شرائح لمندوب"
+                  parent="menu_quick_delivery_root"
+                  action="action_qd_sim_issue" sequence="13"
+                  groups="quick_delivery.group_qd_manager"/>
+        <menuitem id="menu_qd_sim_operators" name="مشغّلو الاتصالات"
+                  parent="menu_quick_delivery_root"
+                  action="action_qd_sim_operators" sequence="14"
+                  groups="quick_delivery.group_qd_manager"/>
+
+    </data>
+</odoo>

@@ -203,6 +203,11 @@ def _order_payload(order):
         'address_notes': order.address_notes or '',
         'bags_count': order.bags_count,
         'cod_amount': order.cod_amount,
+        # التطبيق يحتاج أن يعرف أن هذا طلب شريحة ليطلب رقمها عند
+        # التسليم - وإلا رُفض الإغلاق ولم يفهم المندوب لماذا.
+        'origin_type': order.origin_type,
+        'needs_sim': order.origin_type == 'driver_stock',
+        'sim_operator': order.sim_operator_id.name or '',
         'payment_method': order.payment_method,
         'state': order.state,
         'remaining_seconds': remaining,
@@ -216,6 +221,7 @@ def _wallet_payload(driver):
         'cod_custody': driver.cod_custody_balance,
         'today_orders': driver.today_delivered_count,
         'today_earnings': driver.today_earnings,
+        'sim_custody': driver.sim_count,
     }
 
 
@@ -229,18 +235,7 @@ class QuickCommerceController(http.Controller):
                 readonly=False)
     @api_endpoint
     def create_qcommerce_order(self, **kwargs):
-        api_key = (request.httprequest.headers.get('X-API-Key') or '').strip()
-        if not api_key:
-            raise BadRequest('Invalid API Key', 401)
-        # الحدّ على العنوان قبل التحقّق من المفتاح: وإلا صار تخمين
-        # المفاتيح بلا حدّ، وكل محاولة تُنفّذ بصمة.
-        _throttle('orders', request.httprequest.remote_addr)
-        client = request.env['res.partner'].sudo()._qd_client_from_api_key(
-            api_key)
-        if not client:
-            raise BadRequest('Invalid API Key', 401)
-        _throttle('orders', 'client-%s' % client.id)
-
+        client = self._qd_authenticate()
         data = _body_json()
         store = data.get('store') or {}
         cust = data.get('customer') or {}
@@ -277,12 +272,19 @@ class QuickCommerceController(http.Controller):
             'store_name': store['store_name'],
             'store_lat': _coordinate(store.get('lat'), 'store.lat'),
             'store_lng': _coordinate(store.get('lng'), 'store.lng'),
+            'store_city': store.get('city') or '',
+            'store_city_code': store.get('city_code') or store.get('city'),
             'customer_name': cust['name'],
             'customer_phone': cust['phone'],
             'customer_lat': _coordinate(cust.get('lat'), 'customer.lat'),
             'customer_lng': _coordinate(cust.get('lng'), 'customer.lng'),
+            # الكود إن أُرسل، وإلا الاسم: شريكٌ بلا أكواد يُرسل الاسم
+            # فيُطبَّع مُكبَّراً ويعمل - خيرٌ من رفض شحنته.
+            'customer_city': cust.get('city') or '',
+            'customer_city_code': cust.get('city_code') or cust.get('city'),
             'address_notes': cust.get('address_notes', ''),
             'bags_count': int(data.get('bags_count') or 1),
+            **self._qd_origin_vals(data),
             'payment_method': method,
             # مبلغ التحصيل للـCOD وحده: مبلغ على طلب مدفوع مسبقاً يعني
             # عهدة وهمية على المندوب.
@@ -293,7 +295,105 @@ class QuickCommerceController(http.Controller):
         return _json_response(self._intake_result(order), 201)
 
     # ==================================================================
-    # 1-ب. مسار الاستقبال الخاص بكل تاجر
+    # 1-ب. إلغاء شحنة من نظام التاجر
+    # ==================================================================
+    # لم يكن ثمة نداء إلغاء: التاجر يُلغي عنده ولا سبيل لإخبارنا، فيذهب
+    # المندوب إلى فرعٍ لطلبٍ أُلغي قبل نصف ساعة. والشريك الذي يختبر
+    # ربطه يحتاجه أيضاً ليُنشئ ويُلغي بحرية.
+    @http.route('/api/v1/qcommerce/orders/<string:order_ref>/cancel',
+                type='http', auth='none', methods=['POST'], csrf=False,
+                save_session=False, readonly=False)
+    @api_endpoint
+    def cancel_qcommerce_order(self, order_ref, **kwargs):
+        client = self._qd_authenticate()
+        order = self._qd_find_order(client, order_ref)
+
+        # إلغاء ما أُلغي نجاحٌ لا خطأ: إعادة المحاولة بعد انقطاع شبكة
+        # لا ينبغي أن تُرجع خطأً يوقف نظام الشريك.
+        if order.state == 'cancelled':
+            return _json_response(self._qd_cancel_result(order), 200)
+        if order.state in ('delivered', 'failed'):
+            raise BadRequest(
+                'الطلب %s أُغلق بالفعل (%s) - لا يُلغى بعد تنفيذه.'
+                % (order.name, order.state), 409, code='already_closed')
+        if order.state == 'picked_up':
+            raise BadRequest(
+                'البضاعة مع المندوب في الطريق: الإلغاء بعد الاستلام '
+                'يحتاج إرجاعاً، فاتصل بغرفة العمليات.',
+                409, code='already_picked_up')
+
+        reason = str((_body_json().get('reason') or '')).strip()[:200]
+        order.write({
+            'state': 'cancelled',
+            'failure_reason': 'cancelled_by_merchant',
+            'failure_notes': reason or 'ألغاه التاجر عبر الـAPI',
+        })
+        return _json_response(self._qd_cancel_result(order), 200)
+
+    def _qd_origin_vals(self, data):
+        """مصدر البضاعة من حمولة التاجر.
+
+        المستودع لا قيمة له هنا: يُرسَل كأي فرع بإحداثياته. والذي
+        يحتاج تصريحاً هو ما لا فرع له - البضاعة مع المندوب.
+        """
+        origin = str(data.get('origin_type') or 'merchant').strip().lower()
+        if origin != 'driver_stock':
+            return {}
+        code = data.get('sim_operator') or data.get('operator')
+        operator = request.env['quick.delivery.sim.operator'].sudo()             ._qd_by_code(code)
+        if not operator:
+            raise BadRequest(
+                'مشغّل غير معروف: %r - سجّله أولاً في المشغّلين.' % code,
+                400, code='unknown_operator')
+        return {'origin_type': 'driver_stock',
+                'sim_operator_id': operator.id}
+
+    # ------------------------------------------------------------------
+    def _qd_authenticate(self):
+        """التاجر من ترويسة X-API-Key.
+
+        الحدّ على العنوان **قبل** التحقّق من المفتاح: وإلا صار تخمين
+        المفاتيح بلا حدّ، وكل محاولة تُنفّذ بصمة.
+        """
+        api_key = (request.httprequest.headers.get('X-API-Key') or '').strip()
+        if not api_key:
+            raise BadRequest('Invalid API Key', 401)
+        _throttle('orders', request.httprequest.remote_addr)
+        client = request.env['res.partner'].sudo()._qd_client_from_api_key(
+            api_key)
+        if not client:
+            raise BadRequest('Invalid API Key', 401)
+        _throttle('orders', 'client-%s' % client.id)
+        return client
+
+    def _qd_find_order(self, client, order_ref):
+        """برقم التاجر أولاً ثم برقم التتبّع - أيّهما كان بيده.
+
+        والبحث محصورٌ بعميل المفتاح دائماً: بدونه يُلغي تاجرٌ طلب تاجرٍ
+        آخر بتخمين رقم.
+        """
+        ref = (order_ref or '').strip()
+        Order = request.env['quick.delivery.order'].sudo()
+        order = Order.search([('client_id', '=', client.id),
+                              ('merchant_order_id', '=', ref)], limit=1)
+        if not order:
+            order = Order.search([('client_id', '=', client.id),
+                                  ('name', '=', ref)], limit=1)
+        if not order:
+            raise BadRequest('لا يوجد طلب بهذا الرقم: %s' % ref, 404,
+                             code='not_found')
+        return order
+
+    def _qd_cancel_result(self, order):
+        return {
+            'status': 'success',
+            'tracking_number': order.name,
+            'order_id': order.merchant_order_id,
+            'state': order.state,
+        }
+
+    # ==================================================================
+    # 1-ج. مسار الاستقبال الخاص بكل تاجر
     # ==================================================================
     @http.route('/api/v1/intake/<string:code>', type='http', auth='none',
                 methods=['POST'], csrf=False, save_session=False,
@@ -397,7 +497,10 @@ class QuickCommerceController(http.Controller):
                           or not client.is_qcommerce_client):
             raise BadRequest('سوبرماركت غير معروف', 404)
 
-        scope = [('client_id', '=', client.id)] if client else []
+        # العرض العام بلا التجريبي: شحنةٌ وهمية على الخريطة تُربك
+        # المرسِل. وفتح بطاقة الشريك نفسه يُظهر اختباره كاملاً.
+        scope = ([('client_id', '=', client.id)] if client
+                 else [('is_sandbox', '=', False)])
         active_orders = Order.search(
             [('state', 'in', Order.OPEN_STATES)] + scope)
         now = fields.Datetime.now()
@@ -832,6 +935,8 @@ class QuickCommerceController(http.Controller):
             driver, order, data.get('state'), data.get('otp_code'),
             data.get('photo_base64'), data.get('failure_reason'),
             data.get('failure_notes'),
+            sim_serial=data.get('sim_serial'),
+            recipient_id=data.get('recipient_id'),
             lat=_optional_float(data.get('lat')),
             lng=_optional_float(data.get('lng')),
             accuracy=_optional_float(data.get('accuracy')),
@@ -889,7 +994,8 @@ class QuickCommerceController(http.Controller):
 
     def _apply_driver_state(self, driver, order, new_state, otp_code=None,
                             photo_base64=None, failure_reason=None,
-                            failure_notes=None, lat=None, lng=None,
+                            failure_notes=None, sim_serial=None,
+                            recipient_id=None, lat=None, lng=None,
                             accuracy=None, fix_age=None):
         """آلة الحالات في النموذج هي الحاكم - لا نص الطلب.
 
@@ -908,7 +1014,9 @@ class QuickCommerceController(http.Controller):
                                             fix_age=fix_age)
         if new_state == 'delivered':
             order.action_mark_delivered(otp_code=otp_code,
-                                        photo_base64=photo_base64)
+                                        photo_base64=photo_base64,
+                                        sim_serial=sim_serial,
+                                        recipient_id=recipient_id)
         elif new_state == 'failed':
             order.action_mark_failed(failure_reason=failure_reason,
                                      failure_notes=failure_notes)

@@ -145,6 +145,7 @@
                        string="العميل أو جواله"/>
                 <field name="driver_id"/>
                 <field name="store_name"/>
+                <field name="customer_city_code" string="مدينة الوجهة"/>
 
                 <filter name="filter_open" string="قيد التنفيذ"
                         domain="[('state', 'in', ['searching_driver',
@@ -154,6 +155,11 @@
                         domain="[('state', '=', 'searching_driver')]"/>
                 <filter name="filter_attention" string="يحتاج غرفة العمليات"
                         domain="[('needs_attention', '=', True)]"/>
+                <separator/>
+                <filter name="filter_live" string="استبعاد التجريبي"
+                        domain="[('is_sandbox', '=', False)]"/>
+                <filter name="filter_sandbox" string="الطلبات التجريبية"
+                        domain="[('is_sandbox', '=', True)]"/>
                 <filter name="filter_not_accepted" string="أُسند ولم يُقبل"
                         domain="[('state', '=', 'driver_assigned'),
                                  ('accepted_at', '=', False)]"/>
@@ -208,7 +214,8 @@
         <field name="res_model">quick.delivery.order</field>
         <field name="view_mode">list,form</field>
         <field name="search_view_id" ref="view_quick_delivery_order_search"/>
-        <field name="context">{'search_default_filter_today': 1}</field>
+        <field name="context">{'search_default_filter_today': 1,
+                               'search_default_filter_live': 1}</field>
     </record>
 
     <record id="view_partner_form_qcommerce" model="ir.ui.view">
@@ -224,7 +231,17 @@
                       groups="quick_delivery.group_qd_manager">
                     <group>
                         <field name="is_qcommerce_client"/>
+                        <field name="qd_is_sandbox" widget="boolean_toggle"
+                               invisible="not is_qcommerce_client"/>
                     </group>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not qd_is_sandbox">
+                        <b>بيئة تجريبية.</b> طلبات هذا العميل معزولة
+                        تماماً: لا يراها مندوب حقيقي، ولا تدخل غرفة
+                        العمليات ولا أرقام اليوم، ولا تُرسَل رسالة إلى
+                        جوال عميلها. ويسير بها المحاكي عبر الحالات
+                        تلقائياً فتصل الإبلاغات كما تصل في الإنتاج.
+                    </div>
                     <group invisible="not is_qcommerce_client">
                         <group string="استقبال الطلبات منهم">
                             <!-- الرابط هو ما تعطيه لنظام التاجر.
@@ -270,6 +287,10 @@
                                    placeholder="https://erp.example.com/webhook/delivery"/>
                             <field name="webhook_secret" password="True"/>
                             <field name="delivery_fee_per_order"/>
+                            <!-- أطفئه لمن يُوصّل الرمز لعميله بنفسه -
+                                 مثل وسيطٍ له رسائله وصفحة تتبّعه. -->
+                            <field name="qd_sms_customer"
+                                   widget="boolean_toggle"/>
                         </group>
                     </group>
                     <group string="المندوبون المخصَّصون"
@@ -360,6 +381,8 @@
                         <group string="البيانات ودخول التطبيق">
                             <field name="phone" placeholder="05XXXXXXXX"/>
                             <field name="vehicle_plate"/>
+                            <field name="is_sandbox" readonly="1"
+                                   invisible="not is_sandbox"/>
                             <field name="client_ids" widget="many2many_tags"
                                    options="{'no_create': True}"
                                    placeholder="اتركه فارغاً ليخدم الجميع"/>
@@ -431,6 +454,12 @@
                         domain="[('driver_status', '=', 'busy')]"/>
                 <filter name="filter_no_pin" string="بلا رمز دخول"
                         domain="[('has_pin', '=', False)]"/>
+                <separator/>
+                <filter name="filter_real" string="استبعاد التجريبي"
+                        domain="[('is_sandbox', '=', False)]"/>
+                <filter name="filter_sandbox_driver" string="المندوبون التجريبيون"
+                        domain="[('is_sandbox', '=', True)]"/>
+                <separator/>
                 <filter name="filter_archived" string="الموقوفون"
                         domain="[('active', '=', False)]"/>
                 <separator/>
@@ -444,6 +473,9 @@
         <field name="name">المندوبون</field>
         <field name="res_model">quick.delivery.driver</field>
         <field name="view_mode">list,form</field>
+        <!-- التجريبي مستبعَد افتراضياً: ليس طاقةً تُحسب، وظهوره بين
+             المندوبين يجعل غرفة العمليات تعدّ من لا يوجد. -->
+        <field name="context">{'search_default_filter_real': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">سجّل أول مندوب</p>
             <p>المندوب هنا ليس مستخدم أودو ولا يحتاج رخصة. أضفه، ولّد له

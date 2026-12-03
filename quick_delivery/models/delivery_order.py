@@ -125,6 +125,15 @@ class ResPartner(models.Model):
         help='رسالة نصية تحمل الرمز ورابط التتبّع، تُرسل عند إسناد '
              'المندوب. أطفئها لمن يُوصل الرمز بنفسه - لكل رسالة تكلفة.')
 
+    # بيئة تجريبية لشريك تكامل: مفتاحٌ بلا عزل يُسند أول شحنة تجريبية
+    # إلى أقرب مندوب **حقيقي**، فيصله إشعار ويتحرّك إلى عنوان وهمي.
+    # هذا العلَم يفصل العالمين في الإسناد والأرقام معاً.
+    qd_is_sandbox = fields.Boolean(
+        string='عميل بيئة تجريبية', index=True,
+        help='طلبات هذا العميل لا يراها مندوب حقيقي، ولا تدخل غرفة '
+             'العمليات ولا أرقام اليوم. تُسنَد إلى مندوب تجريبي ويسير '
+             'بها المحاكي عبر الحالات ليختبر الشريك ربطه.')
+
     # أرقام الشهر لكل سوبرماركت: مع عميل واحد كانت القائمة تكفي، ومع
     # العثيم وبندة وغيرهما لا تكفي - تحتاج "كم طلباً وكم رسماً لكلٍّ".
     qd_month_orders = fields.Integer(
@@ -351,11 +360,41 @@ class QuickDeliveryOrder(models.Model):
     merchant_order_id = fields.Char(string='رقم طلب التاجر', required=True,
                                     index=True)
 
+    # يُثبَّت من العميل لحظة الإنشاء ولا يتبعه بعدها: لو كان related
+    # لانقلب تاريخٌ كامل من الطلبات الحقيقية تجريبياً بضغطة صندوق،
+    # ولخرجت أرقام أشهرٍ مضت من التقارير بأثر رجعي.
+    is_sandbox = fields.Boolean(
+        string='طلب تجريبي', readonly=True, copy=False, index=True,
+        help='أُنشئ من عميل بيئة تجريبية - لا يصل مندوباً حقيقياً.')
+    sandbox_step_at = fields.Datetime(
+        string='آخر خطوة محاكاة', readonly=True, copy=False)
+
     # Store Pickup
     store_code = fields.Char(string='كود الفرع')
     store_name = fields.Char(string='اسم الفرع', required=True)
-    store_lat = fields.Float(string='Lat الفرع', digits=(10, 7), required=True)
-    store_lng = fields.Float(string='Lng الفرع', digits=(10, 7), required=True)
+    # default=0.0 لا تحسيناً: العمود NOT NULL (required)، وأودو يُرسل
+    # NULL لا صفراً حين لا تُعطى قيمة - فطلبُ العهدة بلا فرع كان يُكسر
+    # على قيد قاعدة البيانات قبل أن يصل قيد بايثون. والحارس الحقيقي
+    # للطلبات العادية هو _check_coordinates، وهو يرفض الصفر.
+    store_lat = fields.Float(string='Lat الفرع', digits=(10, 7),
+                             required=True, default=0.0)
+    store_lng = fields.Float(string='Lng الفرع', digits=(10, 7),
+                             required=True, default=0.0)
+    # المدينة إلى جانب الإحداثيات لا بدلاً منها: الإسناد يعمل بنصف قطر
+    # حول نقطة الاستلام فلا يحتاجها، لكن الشريك يوجّه شحناته بقائمة
+    # مدن مخدومة - فبلا كود مدينة لا تُطابق تغطيتنا بتغطيته. والكود
+    # مُكبَّر دائماً: 'riyadh' و'Riyadh' و'RIYADH' مدينة واحدة.
+    # من أين تُستلم البضاعة. "المستودع" ليس قيمةً هنا عمداً: مستودعك
+    # فرعٌ بإحداثيات ثابتة، يُرسَل كأي فرع آخر بلا سطر شيفرة واحد.
+    # الذي يحتاج شيفرةً هو ما لا فرع له أصلاً - البضاعة مع المندوب.
+    origin_type = fields.Selection([
+        ('merchant', 'من الفرع / المستودع'),
+        ('driver_stock', 'من عهدة المندوب'),
+    ], string='مصدر البضاعة', default='merchant', required=True, index=True,
+        help='"من عهدة المندوب" للشرائح وما يحمله معه: لا استلام ولا '
+             'وصول إلى فرع، ويُقاس بُعده عن العميل وحده.')
+    store_city = fields.Char(string='مدينة الفرع')
+    store_city_code = fields.Char(string='كود مدينة الفرع', index=True)
 
     # Customer Delivery
     customer_name = fields.Char(string='اسم العميل', required=True)
@@ -364,6 +403,8 @@ class QuickDeliveryOrder(models.Model):
                                 required=True)
     customer_lng = fields.Float(string='Lng العميل', digits=(10, 7),
                                 required=True)
+    customer_city = fields.Char(string='مدينة العميل')
+    customer_city_code = fields.Char(string='كود مدينة العميل', index=True)
     address_notes = fields.Text(string='وصف العنوان')
 
     # Financials & Bags
@@ -502,10 +543,13 @@ class QuickDeliveryOrder(models.Model):
         """إحداثيات (0,0) تعني "لم تُرسل" - وكانت تُقبل صامتةً فيصير الفرع
         في خليج غينيا، ويفشل كل إسناد إلى الأبد بلا رسالة خطأ واحدة."""
         for rec in self:
-            for lat, lng, label in (
-                (rec.store_lat, rec.store_lng, 'الفرع'),
-                (rec.customer_lat, rec.customer_lng, 'العميل'),
-            ):
+            targets = [(rec.customer_lat, rec.customer_lng, 'العميل')]
+            # البضاعة مع المندوب: لا فرع يُقصد، فلا إحداثيات تُطلب.
+            # واشتراطها كان يجبر على تلفيق نقطةٍ لا معنى لها، ثم تُقاس
+            # عليها مسافة "وصلت للفرع" فتُرفض من كل مكان.
+            if rec.origin_type != 'driver_stock':
+                targets.insert(0, (rec.store_lat, rec.store_lng, 'الفرع'))
+            for lat, lng, label in targets:
                 if not lat or not lng:
                     raise ValidationError(_(
                         'إحداثيات %s مفقودة - لا يمكن إسناد مندوب بلا موقع.'
@@ -556,13 +600,31 @@ class QuickDeliveryOrder(models.Model):
     # ------------------------------------------------------------------
     # الإنشاء والكتابة
     # ------------------------------------------------------------------
+    @api.model
+    def _qd_city_code(self, value):
+        """كود المدينة كما يُخزَّن: مُكبَّراً بلا فراغات حافّة.
+
+        التطبيع عند الدخول لا عند المقارنة: لو تُرك لكل مقارنة لنُسي
+        في واحدة، فمرّت شحنةٌ إلى مدينة لا نخدمها.
+        """
+        return (str(value or '').strip() or False) and             str(value).strip().upper()
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            for field in ('store_city_code', 'customer_city_code'):
+                if vals.get(field):
+                    vals[field] = self._qd_city_code(vals[field])
             if vals.get('name', 'New') == 'New':
                 vals['name'] = self.env['ir.sequence'].next_by_code(
                     'quick.delivery.order'
                 ) or 'QCK-%s' % fields.Datetime.now().strftime('%Y%m%d%H%M%S%f')
+            if vals.get('origin_type') == 'driver_stock'                     and not vals.get('store_name'):
+                vals['store_name'] = 'عهدة المندوب'
+            # العزل يُقرأ من العميل هنا لا بـrelated - انظر تعليق الحقل.
+            if 'is_sandbox' not in vals and vals.get('client_id'):
+                vals['is_sandbox'] = self.env['res.partner'].sudo().browse(
+                    vals['client_id']).qd_is_sandbox
         records = super().create(vals_list)
         for rec in records:
             if not rec.delivery_fee:
@@ -578,7 +640,14 @@ class QuickDeliveryOrder(models.Model):
             # ترتيب مقصود: إبلاغ الإنشاء أولاً ثم الإسناد - فيصل التاجر
             # حدثان مرتَّبان (أُنشئ، ثم أُسند) بدل إبلاغين متطابقين.
             rec._queue_merchant_webhook()
+            # المندوب التجريبي يُجهَّز عند الفرع **قبل** الإسناد: لو
+            # تُرك للمحاكي لفشل الإسناد الأول بـ"لا مندوب في النطاق"
+            # وكُتبت ملاحظةٌ لا معنى لها في سجل الشريك.
+            if rec.is_sandbox:
+                rec._qd_sandbox_prepare_driver()
             rec.auto_assign_nearest_driver()
+            if rec.is_sandbox:
+                rec._qd_sandbox_schedule_next()
             # طلبٌ أُنشئ ومندوبُه معه (استيراد، أو إسناد يدوي مع
             # الإنشاء) لا يمرّ بـwrite، فكان يصل بلا وقت إسناد: المهلة
             # لا تسحبه أبداً ولا إشعار يصل مندوبه. الختم هنا يسدّ ذلك.
@@ -760,19 +829,13 @@ class QuickDeliveryOrder(models.Model):
                 [('order_id', '=', rec.id)]).driver_id
             # المخصَّص لشركة أخرى يُستبعد هنا لا بعد الترتيب: وإلا رُشّح
             # أقربُ مندوب ثم رُفض، فظهر الطلب بلا مندوب وأقربُهم واقف.
-            candidates = Driver.search([
-                ('driver_status', '=', 'online'),
-                ('current_lat', '!=', 0.0),
-                ('current_lng', '!=', 0.0),
-                ('id', 'not in', refused.ids),
-                '|', ('client_ids', '=', False),
-                ('client_ids', 'in', rec.client_id.id),
-            ])
+            candidates = Driver.search(rec._qd_driver_domain(refused))
             if not candidates:
                 rec._qd_explain_no_driver(Driver, radius, refused=refused)
                 continue
+            origin_lat, origin_lng = rec._qd_dispatch_origin()
             ranked = sorted(
-                ((self._haversine(rec.store_lat, rec.store_lng,
+                ((self._haversine(origin_lat, origin_lng,
                                   drv.current_lat, drv.current_lng), drv)
                  for drv in candidates),
                 key=lambda pair: pair[0],
@@ -819,6 +882,38 @@ class QuickDeliveryOrder(models.Model):
         # بُعد كيلومترين، ومنعُه من الإبلاغ يجعله يصمت.
     }
 
+    def _qd_dispatch_origin(self):
+        """النقطة التي تُقاس منها قربُ المندوب.
+
+        الفرع في الطلب المعتاد - فالمندوب يذهب إليه أولاً. أما وقد
+        كانت البضاعة معه فلا فرع: إحداثياته أصفار، فكان كل مندوب على
+        بُعد خمسة آلاف كيلومتر من خليج غينيا، ولا يُسنَد الطلب أبداً.
+        والقرب الذي يعني شيئاً هنا هو القرب من **العميل**.
+        """
+        self.ensure_one()
+        if self.origin_type == 'driver_stock':
+            return self.customer_lat, self.customer_lng
+        return self.store_lat, self.store_lng
+
+    def _qd_driver_domain(self, refused):
+        """المرشّحون للإسناد - نقطة تمديد واحدة.
+
+        استُخرج ليُضاف إليه شرطٌ واحد في حالات أخرى (عهدة الشرائح
+        مثلاً) بدل نسخ النطاق كلّه ونسيان بندٍ منه عند أول تعديل.
+        """
+        self.ensure_one()
+        return [
+            ('driver_status', '=', 'online'),
+            # العزل في الاتجاهين: الحقيقي لا يرى التجريبي، والتجريبي
+            # لا يُسنَد إليه طلب عميل حقيقي.
+            ('is_sandbox', '=', self.is_sandbox),
+            ('current_lat', '!=', 0.0),
+            ('current_lng', '!=', 0.0),
+            ('id', 'not in', refused.ids),
+            '|', ('client_ids', '=', False),
+            ('client_ids', 'in', self.client_id.id),
+        ]
+
     @api.model
     def _geofence_param(self, key, default):
         raw = self.env['ir.config_parameter'].sudo().get_param(
@@ -841,6 +936,11 @@ class QuickDeliveryOrder(models.Model):
             return None
         return int(round(self._haversine(lat, lng, dest[0], dest[1]) * 1000))
 
+    def _qd_sim_skips_store(self, new_state):
+        """خطوتا الفرع لا تُقاسان حين لا فرع."""
+        return (self.origin_type == 'driver_stock'
+                and self._GEOFENCED_STATES.get(new_state) == 'store')
+
     def _qd_check_location(self, new_state, lat=None, lng=None,
                            accuracy=None, fix_age=None):
         """يمنع إغلاق خطوة من بعيد، ويُسجّل المسافة في كل حال.
@@ -849,7 +949,7 @@ class QuickDeliveryOrder(models.Model):
         """
         self.ensure_one()
         target = self._GEOFENCED_STATES.get(new_state)
-        if not target:
+        if not target or self._qd_sim_skips_store(new_state):
             return None
 
         # غياب الموقع، أو قراءة سيئة، أو قراءة قديمة: لا يُحتجّ بها في
@@ -921,6 +1021,11 @@ class QuickDeliveryOrder(models.Model):
         if self.accepted_at:
             return self
         self.sudo().write({'accepted_at': fields.Datetime.now()})
+        # البضاعة في حقيبته منذ الصباح: "تم الاستلام" واقعٌ لا خطوة
+        # يُطلب منه أداؤها، وتركُها تُبقي في تطبيقه زرّاً بلا معنى
+        # ("وصلت للفرع") ويجعل كل طلب شريحةٍ خطوتين زائدتين.
+        if self.origin_type == 'driver_stock'                 and self.state == 'driver_assigned':
+            self.write({'state': 'picked_up'})
         # القبول يمحو سجلّ التأخّر: من يستجيب اليوم لا يُحاسَب بأمس.
         driver.sudo().write({'missed_assignments': 0})
         _logger.info('قبل المندوب %s الطلب %s بعد %d ثانية.',
@@ -988,6 +1093,10 @@ class QuickDeliveryOrder(models.Model):
         cutoff = fields.Datetime.now() - timedelta(seconds=timeout)
         stalled = self.search([
             ('state', '=', 'driver_assigned'),
+            # الطلب التجريبي ساعتُه عند المحاكي: لو سحبته المهلة لدار
+            # على المندوبين التجريبيين ثم رُفعت له "يحتاج غرفة
+            # العمليات"، فيرى الشريك عطلاً ليس عطلاً.
+            ('is_sandbox', '=', False),
             ('accepted_at', '=', False),
             ('assigned_at', '!=', False),
             ('assigned_at', '<=', cutoff),
@@ -1227,6 +1336,10 @@ class QuickDeliveryOrder(models.Model):
         Message = self.env['quick.delivery.message'].sudo()
         for rec in self:
             if not rec.client_id.sudo().qd_sms_customer:
+                continue
+            # الطلب التجريبي لا تُرسل رسالته: الرقم وهمي، وقد يكون
+            # رقم إنسانٍ حقيقي لا علاقة له بنا.
+            if rec.is_sandbox:
                 continue
             if not rec.customer_phone or not rec.driver_id:
                 continue

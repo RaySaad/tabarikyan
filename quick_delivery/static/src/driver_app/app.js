@@ -748,6 +748,21 @@
             }
             if (otp) { body.otp_code = otp; }
             if (photoPayload) { body.photo_base64 = photoPayload; }
+            // طلب شريحة: رقمها هو ما يُجيب لاحقاً على "أي شريحة بيد
+            // من". والخادم يرفض الإغلاق بدونه، فسؤاله هنا أوضح من
+            // رسالة خطأ بعد الضغط.
+            if (order.needs_sim) {
+                var serial = window.prompt(
+                    'الرقم التسلسلي للشريحة (' + (order.sim_operator || '')
+                    + ')') || '';
+                if (!serial.trim()) {
+                    toast('أدخل رقم الشريحة لإتمام التسليم', 'error');
+                    return;
+                }
+                body.sim_serial = serial.trim();
+                body.recipient_id = (window.prompt(
+                    'رقم هوية المستلم') || '').trim();
+            }
         }
         submitStatus(body, $('stepBtn'));
     }

@@ -76,6 +76,12 @@ class QuickDeliveryDriver(models.Model):
         search='_search_serves_all_clients')
     vehicle_plate = fields.Char(string='لوحة المركبة')
     notes = fields.Text(string='ملاحظات')
+    # مندوب تجريبي: لا يصله طلب عميل حقيقي أبداً، ولا يُسنَد الطلب
+    # التجريبي إلى غيره. وهو ليس شخصاً: لا رمز دخول له ولا جوال يرنّ.
+    is_sandbox = fields.Boolean(
+        string='مندوب تجريبي', index=True, copy=False,
+        help='يُنشئه المحاكي لاختبار الربط مع شركاء التكامل. '
+             'لا يظهر في غرفة العمليات ولا يصله طلب حقيقي.')
 
     # ------------------------------------------------------------------
     # بيانات الدخول
