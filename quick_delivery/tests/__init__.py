@@ -6,3 +6,4 @@ from . import test_geofence
 from . import test_sandbox
 from . import test_sim
 from . import test_service_level
+from . import test_custody

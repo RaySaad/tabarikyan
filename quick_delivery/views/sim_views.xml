@@ -225,17 +225,18 @@
         </record>
 
         <!-- ==================== القوائم ==================== -->
-        <menuitem id="menu_qd_sims" name="شرائح الاتصالات"
-                  parent="menu_quick_delivery_root"
-                  action="action_qd_sims" sequence="12"
+        <menuitem id="menu_qd_sims" name="سجل الشرائح"
+                  parent="menu_quick_sims_section"
+                  action="action_qd_sims" sequence="1"
                   groups="quick_delivery.group_qd_dispatcher"/>
         <menuitem id="menu_qd_sim_issue" name="صرف شرائح لمندوب"
-                  parent="menu_quick_delivery_root"
-                  action="action_qd_sim_issue" sequence="13"
+                  parent="menu_quick_sims_section"
+                  action="action_qd_sim_issue" sequence="2"
                   groups="quick_delivery.group_qd_manager"/>
+        <!-- المشغّلون إعدادٌ يُفتح مرةً عند التعاقد، لا شاشة عمل -->
         <menuitem id="menu_qd_sim_operators" name="مشغّلو الاتصالات"
-                  parent="menu_quick_delivery_root"
-                  action="action_qd_sim_operators" sequence="14"
+                  parent="menu_quick_config_section"
+                  action="action_qd_sim_operators" sequence="2"
                   groups="quick_delivery.group_qd_manager"/>
 
     </data>

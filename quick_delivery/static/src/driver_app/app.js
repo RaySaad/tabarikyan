@@ -585,6 +585,20 @@
 
         var step = $('stepBtn');
         var pod = $('podBox');
+        // المسح يظهر عند الفرع ليُستلم به، وبعد الاستلام للتحقّق قبل
+        // الباب: "أهذا كيس هذا العميل؟" سؤالٌ يُسأل مرتين لا مرة.
+        var scan = $('scanBox');
+        if (order.state === 'arrived_at_store'
+                || order.state === 'picked_up') {
+            scan.classList.remove('hidden');
+            $('scanHint').textContent = order.state === 'arrived_at_store'
+                ? 'امسح الرمز على الكيس ليُسجَّل في عهدتك. الشحنة التي'
+                  + ' ليست لك تُرفض هنا.'
+                : 'امسح للتأكّد أن هذا كيس هذا العميل قبل أن تطرق.';
+        } else {
+            scan.classList.add('hidden');
+            stopScanCamera();
+        }
         if (order.state === 'driver_assigned') {
             pod.classList.add('hidden');
             step.textContent = 'وصلت إلى الفرع';
@@ -767,6 +781,112 @@
         submitStatus(body, $('stepBtn'));
     }
 
+    // ==================================================================
+    // المسح
+    // ==================================================================
+    var scanStream = null;
+    var scanTimer = null;
+
+    function submitScan() {
+        if (busy || !order) { return; }
+        var code = $('scanInput').value.trim();
+        if (!code) {
+            toast('امسح الرمز أو اكتبه', 'error');
+            $('scanInput').focus();
+            return;
+        }
+        var body = { code: code };
+        if (position.lat !== null && position.lng !== null) {
+            body.lat = position.lat;
+            body.lng = position.lng;
+            body.accuracy = position.accuracy;
+            body.fix_age = Math.round((Date.now() - position.at) / 1000);
+        }
+        busy = true;
+        var button = $('scanBtn');
+        var label = button.textContent;
+        button.disabled = true;
+        button.textContent = 'جاري التحقّق...';
+        callApi('/api/v1/driver/scan', body)
+            .then(function (data) {
+                $('scanInput').value = '';
+                toast(data.message || 'تم', 'ok');
+                // الرفض يهتزّ والقبول لا: اليد مشغولة بالكيس والعين
+                // على الكاونتر، فالفرق يُحسّ لا يُقرأ.
+                return sync(null);
+            })
+            .catch(function (error) {
+                if (error.code === 'not_your_shipment') {
+                    buzz([120, 60, 120]);
+                }
+                $('scanInput').select();
+                return handleApiError(error);
+            })
+            .then(function () {
+                busy = false;
+                button.disabled = false;
+                button.textContent = label;
+            });
+    }
+
+    function buzz(pattern) {
+        if (window.navigator && window.navigator.vibrate) {
+            try { window.navigator.vibrate(pattern); } catch (error) { }
+        }
+    }
+
+    function scanCameraSupported() {
+        return typeof window.BarcodeDetector !== 'undefined'
+            && window.navigator.mediaDevices
+            && window.navigator.mediaDevices.getUserMedia;
+    }
+
+    function stopScanCamera() {
+        if (scanTimer) { window.clearInterval(scanTimer); scanTimer = null; }
+        if (scanStream) {
+            scanStream.getTracks().forEach(function (track) {
+                track.stop();
+            });
+            scanStream = null;
+        }
+        var video = $('scanVideo');
+        if (video) { video.classList.add('hidden'); video.srcObject = null; }
+    }
+
+    function startScanCamera() {
+        // BarcodeDetector أصليٌّ في كروم أندرويد - بلا مكتبة تُحمَّل
+        // على شبكة الجوال. ومن لا يدعمه يكتب الرقم، فالحقل لا يُخفى
+        // أبداً: ملصقٌ ممزَّق أو ماسحٌ فارغ البطارية يُقرأ بالعين.
+        if (!scanCameraSupported()) {
+            toast('الكاميرا غير متاحة - اكتب الرقم', 'error');
+            return;
+        }
+        var video = $('scanVideo');
+        var detector = new window.BarcodeDetector({
+            formats: ['code_128', 'code_39', 'ean_13', 'qr_code', 'itf']
+        });
+        window.navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'environment' }
+        }).then(function (stream) {
+            scanStream = stream;
+            video.srcObject = stream;
+            video.classList.remove('hidden');
+            return video.play();
+        }).then(function () {
+            scanTimer = window.setInterval(function () {
+                detector.detect(video).then(function (codes) {
+                    if (!codes || !codes.length) { return; }
+                    $('scanInput').value = codes[0].rawValue || '';
+                    stopScanCamera();
+                    submitScan();
+                }).catch(function () { });
+            }, 400);
+        }).catch(function () {
+            toast('تعذّر فتح الكاميرا - اكتب الرقم', 'error');
+            stopScanCamera();
+        });
+    }
+
     function submitFailure() {
         if (busy || !order) { return; }
         submitStatus({
@@ -866,6 +986,15 @@
             endSession(true);
         });
         $('stepBtn').addEventListener('click', advance);
+        $('scanBtn').addEventListener('click', submitScan);
+        // الماسح السلكي يكتب الرقم ثم Enter: فالمسح يُرسل بلا ضغطة.
+        $('scanInput').addEventListener('keydown', function (event) {
+            if (event.key === 'Enter') { event.preventDefault(); submitScan(); }
+        });
+        if (scanCameraSupported()) {
+            $('scanCamBtn').classList.remove('hidden');
+            $('scanCamBtn').addEventListener('click', startScanCamera);
+        }
         $('acceptBtn').addEventListener('click', acceptOrder);
         $('declineBtn').addEventListener('click', declineOrder);
         $('failToggle').addEventListener('click', function () {

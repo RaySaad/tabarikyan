@@ -379,3 +379,31 @@ label.qd-label { display: block; font-size: .85rem; font-weight: 600; margin-bot
 @keyframes qd-accept-pulse {
     50% { background: rgba(198, 40, 40, .22); }
 }
+
+/* ===================== المسح ===================== */
+/* الحقل والكاميرا في سطر واحد: الإبهام يصل إليهما معاً وهو يحمل
+   الكيس بالأخرى. */
+.qd-scan__row {
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+}
+.qd-scan__row .qd-field {
+    flex: 1 1 auto;
+    /* الرقم يُقرأ ويُراجع بالعين على ملصقٍ صغير - فأكبر وأوضح */
+    font-size: 1.1rem;
+    letter-spacing: .04em;
+}
+.qd-scan__row .qd-btn {
+    flex: 0 0 auto;
+    max-width: 110px;
+    min-height: 48px;
+}
+.qd-scan__video {
+    width: 100%;
+    max-height: 220px;
+    border-radius: 10px;
+    background: #000;
+    object-fit: cover;
+    margin-bottom: 10px;
+}

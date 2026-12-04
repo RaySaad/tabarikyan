@@ -10,6 +10,7 @@ from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.http import request, Response
 from odoo.tools import file_open
 
+from ..models.custody import ScanError
 from ..models.intake import MAX_BODY_BYTES
 from ..models.service_level import ServiceLevelError
 
@@ -944,6 +945,56 @@ class QuickCommerceController(http.Controller):
                   ('endpoint', '=', endpoint)])
         devices.unlink()
         return _json_response({'status': 'unsubscribed'})
+
+    # مسحٌ واحد لكل شيء: رقم الشحنة (رقمنا أو رقم التاجر) أو رقم
+    # الشريحة. والمندوب لا يختار النوع - يمسح والخادم يعرف.
+    _SCAN_STATUS = {
+        'empty_code': 400,
+        'unknown_code': 404,
+        'not_your_shipment': 403,
+    }
+
+    @http.route('/api/v1/driver/scan', type='http', auth='none',
+                methods=['POST'], csrf=False, save_session=False,
+                readonly=False)
+    @api_endpoint
+    def driver_scan(self, **kwargs):
+        """يُطابق الرمز على عهدة هذا المندوب، ويستلم إن كان عند الفرع.
+
+        الاستلام في نداء المسح نفسه مقصود: شبكة الجوال في مواقف
+        السوبرماركت رديئة، ونداءان (امسح ثم استلم) يعني نصف استلام
+        حين ينقطع الثاني. والمسح وحده لا يُغيّر شيئاً إن لم تكن
+        الشحنة جاهزة للاستلام، فمسحُ التحقّق آمن.
+        """
+        driver = _session_driver()
+        _throttle('driver', 'scan-%s' % driver.id)
+        data = _body_json()
+        Order = request.env['quick.delivery.order'].sudo()
+        try:
+            match = Order._qd_scan(driver, data.get('code'))
+        except ScanError as error:
+            raise BadRequest(str(error),
+                             self._SCAN_STATUS.get(error.qd_code, 400),
+                             code=error.qd_code)
+
+        took = False
+        record = match['record']
+        if match['kind'] == 'order' and record.state == 'arrived_at_store':
+            # الطريق المعتاد نفسه: حارس المسافة والسجل والإبلاغ - لا
+            # كتابةُ حالةٍ مباشرة تتخطّى ما يحرس الضغطة اليدوية.
+            self._apply_driver_state(
+                driver, record, 'picked_up',
+                lat=_optional_float(data.get('lat')),
+                lng=_optional_float(data.get('lng')),
+                accuracy=_optional_float(data.get('accuracy')),
+                fix_age=_optional_float(data.get('fix_age')))
+            record.sudo().custody_scan_code = (data.get('code') or '')[:64]
+            took = True
+
+        payload = Order._qd_scan_payload(match['kind'], record, took)
+        payload['status'] = 'success'
+        payload.update(self._driver_state(driver))
+        return _json_response(payload)
 
     @http.route('/api/v1/driver/order/<int:order_id>/status', type='http',
                 auth='none', methods=['POST'], csrf=False, save_session=False,

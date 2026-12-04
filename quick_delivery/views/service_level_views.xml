@@ -94,8 +94,8 @@
         </record>
 
         <menuitem id="menu_qd_service_levels" name="أصناف الخدمة"
-                  parent="menu_quick_delivery_root"
-                  action="action_qd_service_levels" sequence="15"
+                  parent="menu_quick_config_section"
+                  action="action_qd_service_levels" sequence="1"
                   groups="quick_delivery.group_qd_manager"/>
 
     </data>

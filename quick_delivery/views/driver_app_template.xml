@@ -199,6 +199,34 @@
                                style="max-width:140px">اتصال</a>
                         </div>
 
+                        <!-- المسح: كاونتر الفرع فيه خمسة أكياس لخمسة
+                             طلبات، و"تم الاستلام" كانت ضغطةً بلا
+                             مُتعلَّق. الحقل يقبل رقم الشحنة ورقم
+                             الشريحة معاً - فلا اختيار نوعٍ في الشمس.
+                             والكاميرا حيث يدعمها المتصفّح، والكتابة
+                             دائماً: ملصقٌ ممزَّق يُقرأ بالعين. -->
+                        <div id="scanBox" class="qd-card qd-scan hidden">
+                            <h3 class="qd-pod__title">امسح الشحنة</h3>
+                            <p class="qd-pod__hint" id="scanHint">
+                                امسح الرمز على الكيس ليُسجَّل في عهدتك.
+                                الشحنة التي ليست لك تُرفض هنا.
+                            </p>
+                            <div class="qd-scan__row">
+                                <input id="scanInput" class="qd-field"
+                                       type="text" dir="ltr"
+                                       autocomplete="off"
+                                       enterkeyhint="done"
+                                       placeholder="رقم الشحنة أو الشريحة"/>
+                                <button id="scanCamBtn"
+                                        class="qd-btn qd-btn--ghost hidden"
+                                        type="button">كاميرا</button>
+                            </div>
+                            <video id="scanVideo" class="qd-scan__video hidden"
+                                   playsinline="playsinline" muted="muted"/>
+                            <button id="scanBtn" class="qd-btn qd-btn--primary"
+                                    type="button">تأكيد المسح</button>
+                        </div>
+
                         <div id="podBox" class="qd-card qd-pod hidden">
                             <h3 class="qd-pod__title">إثبات التسليم</h3>
                             <p class="qd-pod__hint">

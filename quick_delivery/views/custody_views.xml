@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- ============ أثر العهدة على الطلب ============ -->
+        <record id="view_qd_order_form_custody" model="ir.ui.view">
+            <field name="name">quick.delivery.order.form.custody</field>
+            <field name="model">quick.delivery.order</field>
+            <field name="inherit_id"
+                   ref="quick_delivery.view_quick_delivery_order_form"/>
+            <field name="arch" type="xml">
+                <field name="accepted_at" position="after">
+                    <field name="custody_at"/>
+                    <!-- يظهر حين يختلف عن رقمنا أو حين يُسأل "بأيّ رمز
+                         استلمها": ملصق التاجر يحمل رقمه لا رقمنا. -->
+                    <field name="custody_scan_code"
+                           invisible="not custody_scan_code"/>
+                </field>
+            </field>
+        </record>
+
+        <!-- ============ ما مع كل مندوب ============ -->
+        <record id="view_qd_driver_form_custody" model="ir.ui.view">
+            <field name="name">quick.delivery.driver.form.custody</field>
+            <field name="model">quick.delivery.driver</field>
+            <field name="inherit_id"
+                   ref="quick_delivery.view_quick_delivery_driver_form"/>
+            <field name="arch" type="xml">
+                <xpath expr="//notebook" position="inside">
+                    <page string="شحنات في عهدته"
+                          name="qd_custody_orders">
+                        <field name="custody_order_ids" readonly="1">
+                            <list string="في عهدته">
+                                <field name="name"/>
+                                <field name="client_id"/>
+                                <field name="customer_name"/>
+                                <field name="custody_at"/>
+                                <field name="custody_scan_code"
+                                       optional="show"/>
+                                <field name="cod_amount" sum="التحصيل"/>
+                            </list>
+                        </field>
+                    </page>
+                </xpath>
+            </field>
+        </record>
+
+        <!-- السؤال الذي لم تكن له شاشة: "ما مع المندوبين الآن؟" كان
+             يُجاب بفلترة سجل الطلبات باليد في كل مرة. -->
+        <record id="action_qd_custody" model="ir.actions.act_window">
+            <field name="name">عهدة المندوبين</field>
+            <field name="res_model">quick.delivery.order</field>
+            <field name="view_mode">list,form</field>
+            <field name="domain">[('in_driver_custody', '=', True)]</field>
+            <field name="context">{'search_default_group_driver': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">
+                    لا شحنة في عهدة أحد الآن
+                </p>
+                <p>تظهر هنا كل شحنة أخذها مندوب من الفرع ولم يُغلقها
+                   بعد - مجمَّعةً باسمه.</p>
+            </field>
+        </record>
+
+        <record id="view_qd_order_search_custody" model="ir.ui.view">
+            <field name="name">quick.delivery.order.search.custody</field>
+            <field name="model">quick.delivery.order</field>
+            <field name="inherit_id"
+                   ref="quick_delivery.view_quick_delivery_order_search"/>
+            <field name="arch" type="xml">
+                <!-- بعد "يحتاج غرفة العمليات" لا في آخر القائمة:
+                     فلترُ عملٍ يومي يسكن بين أمثاله. والتجميع بالمندوب
+                     موجودٌ في الأصل، فلا يُكرَّر. -->
+                <filter name="filter_attention" position="after">
+                    <filter name="filter_in_custody" string="في عهدة مندوب"
+                            domain="[('in_driver_custody', '=', True)]"/>
+                </filter>
+            </field>
+        </record>
+
+        <menuitem id="menu_qd_custody" name="عهدة المندوبين"
+                  parent="menu_quick_drivers_section"
+                  action="action_qd_custody" sequence="2"
+                  groups="quick_delivery.group_qd_dispatcher"/>
+
+    </data>
+</odoo>
