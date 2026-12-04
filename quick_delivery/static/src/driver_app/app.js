@@ -495,6 +495,7 @@
 
     var focusId = null;
     var parcels = [];
+    var driverKind = 'instant';
 
     function applyState(data) {
         if (data.driver_name) { $('driverName').textContent = data.driver_name; }
@@ -509,6 +510,7 @@
         $('walletEarnings').textContent = formatMoney(wallet.today_earnings);
 
         parcels = data.parcels || [];
+        driverKind = data.driver_kind || 'instant';
         renderParcels();
         // الطرف الذي خرج من الحمولة (سُلّم أو رجع) لا يبقى مختاراً.
         if (focusId && !parcels.some(function (item) {
@@ -553,11 +555,23 @@
         $('failBox').classList.add('hidden');
         $('stateOffline').classList.toggle('hidden', isOnline);
         $('stateWaiting').classList.toggle('hidden', !isOnline);
+        // مندوب المستودع لا يُسنَد إليه طلبٌ أبداً: ينتظر حمولته.
+        if (driverKind === 'warehouse') {
+            $('waitingTitle').textContent = 'بانتظار حمولتك من المستودع';
+            $('waitingHint').textContent = 'ستظهر شحناتك هنا بعد أن'
+                + ' يمسحها المستودع باسمك.';
+        } else {
+            $('waitingTitle').textContent = 'متاح وبانتظار أقرب طلب';
+            $('waitingHint').textContent = 'أبقِ التطبيق مفتوحاً، وسيصلك'
+                + ' تنبيه صوتي عند وصول طلب قريب منك.';
+        }
     }
 
     function renderParcels() {
         var box = $('parcelBox');
-        if (parcels.length < 2) {
+        var showList = parcels.length > 1
+            || (driverKind === 'warehouse' && parcels.length > 0);
+        if (!showList) {
             box.classList.add('hidden');
             $('backToList').classList.add('hidden');
             return;
@@ -593,7 +607,9 @@
         $('stateOffline').classList.add('hidden');
         $('stateWaiting').classList.add('hidden');
         $('orderBox').classList.remove('hidden');
-        $('backToList').classList.toggle('hidden', parcels.length < 2);
+        $('backToList').classList.toggle(
+            'hidden', !(parcels.length > 1
+                        || (driverKind === 'warehouse' && parcels.length)));
 
         $('orderRef').textContent = order.merchant_order_id;
         $('clientChip').textContent = order.client_name || '';

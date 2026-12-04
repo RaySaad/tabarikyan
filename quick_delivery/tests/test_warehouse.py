@@ -10,8 +10,10 @@
 ومندوب المستودع لا يُسحب إلى طلب سوبرماركت. وحراسةُ اتجاهٍ واحد تمرّ
 بموديول يخلط العالمين عند أول ضغطة.
 """
+import json
+
 from odoo.exceptions import UserError, ValidationError
-from odoo.tests import tagged
+from odoo.tests import HttpCase, tagged
 
 from .test_quick_delivery import QuickDeliveryCommon
 
@@ -317,3 +319,117 @@ class TestLoadScanWizard(QuickDeliveryCommon):
         wizard = self._wizard(parcel.name)
         wizard.action_scan_out()
         self.assertIn(parcel.name, wizard.result)
+
+
+@tagged('post_install', '-at_install')
+class TestWarehouseDriverState(HttpCase):
+    """ما يصل التطبيق فعلاً عبر النداء - لا ما يقوله النموذج."""
+
+    PIN = '6609'
+    PHONE = '0556660009'
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env['quick.delivery.driver'].sudo().with_context(
+            active_test=False).search([]).write({'driver_status': 'offline'})
+        cls.warehouse_client = cls.env['res.partner'].create({
+            'name': 'تاجر الشاشة', 'is_qcommerce_client': True,
+            'api_key': 'SCRKEY-1-0123456789abcdefghij',
+            'qd_fulfilment': 'warehouse'})
+        cls.instant_client = cls.env['res.partner'].create({
+            'name': 'تاجر الشاشة الفوري', 'is_qcommerce_client': True,
+            'api_key': 'SCRKEY-2-0123456789abcdefghij'})
+        cls.wh_driver = cls.env['quick.delivery.driver'].create({
+            'name': 'مندوب الشاشة', 'phone': cls.PHONE, 'pin': cls.PIN,
+            'driver_kind': 'warehouse', 'driver_status': 'online',
+            'current_lat': 24.71, 'current_lng': 46.67})
+        cls.fast_driver = cls.env['quick.delivery.driver'].create({
+            'name': 'مندوب فوري', 'phone': '0556660010', 'pin': '6610',
+            'driver_status': 'online',
+            'current_lat': 24.71, 'current_lng': 46.67})
+        cls.env.cr.flush()
+
+    def _token(self, phone=None, pin=None):
+        response = self.url_open(
+            '/api/v1/driver/login',
+            data=json.dumps({'phone': phone or self.PHONE,
+                             'pin': pin or self.PIN}).encode('utf-8'),
+            headers={'Content-Type': 'application/json'})
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()['token']
+
+    def _state(self, token, **extra):
+        response = self.url_open(
+            '/api/v1/driver/state',
+            data=json.dumps(extra).encode('utf-8'),
+            headers={'Content-Type': 'application/json',
+                     'Authorization': 'Bearer %s' % token})
+        self.assertEqual(response.status_code, 200, response.text)
+        return response.json()
+
+    def _loaded(self, count):
+        Order = self.env['quick.delivery.order'].sudo()
+        load = self.env['quick.delivery.load'].sudo().create(
+            {'driver_id': self.wh_driver.id})
+        for index in range(count):
+            parcel = Order.create({
+                'client_id': self.warehouse_client.id,
+                'merchant_order_id': 'SCR-%d' % index,
+                'store_name': 'المستودع',
+                'store_lat': 24.71, 'store_lng': 46.67,
+                'customer_name': 'عميل %d' % index,
+                'customer_phone': '0550000000',
+                'customer_lat': 24.72, 'customer_lng': 46.68})
+            load.action_scan_out(parcel.name)
+        load.action_confirm()
+        self.env.cr.flush()
+        return load
+
+    def test_the_whole_load_reaches_the_app(self):
+        """limit=1 كانت تُعطيه طرفاً واحداً عشوائياً من ثلاثة، فلا
+        يستطيع إغلاق البقية أصلاً."""
+        self._loaded(3)
+        payload = self._state(self._token())
+        self.assertEqual(len(payload['parcels']), 3)
+
+    def test_a_single_parcel_still_lists(self):
+        """حمولة طرفٍ واحد قائمةٌ أيضاً: من يراها مرةً يعرف أين يبحث."""
+        self._loaded(1)
+        payload = self._state(self._token())
+        self.assertEqual(len(payload['parcels']), 1)
+
+    def test_an_instant_driver_gets_no_list(self):
+        """طرفٌ واحد لا قائمة له - وإرسالها زيادةٌ بلا معنى."""
+        self.env['quick.delivery.order'].sudo().create({
+            'client_id': self.instant_client.id,
+            'merchant_order_id': 'SCR-INSTANT',
+            'store_name': 'فرع', 'store_lat': 24.71, 'store_lng': 46.67,
+            'customer_name': 'عميل', 'customer_phone': '0550000000',
+            'customer_lat': 24.72, 'customer_lng': 46.68})
+        self.env.cr.flush()
+        payload = self._state(self._token('0556660010', '6610'))
+        self.assertFalse(payload['parcels'])
+
+    def test_the_kind_reaches_the_app(self):
+        """نصّ "بانتظار أقرب طلب" عند مندوب المستودع كذبٌ: هو خارج
+        الإسناد التلقائي، فيقف ساعةً ينتظر ما لن يأتي."""
+        self.assertEqual(self._state(self._token())['driver_kind'],
+                         'warehouse')
+        self.assertEqual(
+            self._state(self._token('0556660010', '6610'))['driver_kind'],
+            'instant')
+
+    def test_the_focused_parcel_is_the_one_returned(self):
+        """بلا تثبيت الاختيار يُعيدك كل استطلاع إلى أول الحمولة وأنت
+        واقف عند باب العاشر."""
+        load = self._loaded(3)
+        third = load.line_ids[2].order_id
+        payload = self._state(self._token(), order_id=third.id)
+        self.assertEqual(payload['order']['id'], third.id)
+
+    def test_a_junk_focus_does_not_break_the_call(self):
+        """عميلٌ قديم يُرسل نصاً مكان الرقم - تفضيلُ عرضٍ لا صلاحية."""
+        self._loaded(2)
+        payload = self._state(self._token(), order_id='هنا')
+        self.assertTrue(payload['has_order'])

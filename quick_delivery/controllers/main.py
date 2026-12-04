@@ -1091,10 +1091,16 @@ class QuickCommerceController(http.Controller):
             'driver_name': driver.name,
             'driver_status': driver.driver_status,
             'wallet': _wallet_payload(driver),
-            # القائمة تُرسَل حين يكون معه أكثر من طرف وحده: مندوب
-            # الفوري لا يحتاجها، وإرسالها له زيادةٌ بلا معنى.
+            # النوع يصل التطبيق: مندوب المستودع لا ينتظر "أقرب طلب"
+            # أبداً - هو خارج الإسناد التلقائي أصلاً، فنصُّ الانتظار
+            # عنده كذبٌ يجعله يقف ساعةً ينتظر ما لن يأتي.
+            'driver_kind': driver.driver_kind,
+            # القائمة لمندوب المستودع ولو حمل طرفاً واحداً: حمولتُه
+            # قائمةٌ بطبعها. ومندوب الفوري لا يراها إلا إن اجتمع
+            # عليه أكثر من طرف.
             'parcels': ([_parcel_payload(rec) for rec in orders]
-                        if len(orders) > 1 else []),
+                        if (len(orders) > 1
+                            or driver.driver_kind == 'warehouse') else []),
         }
         if order:
             payload['order'] = _order_payload(order)
