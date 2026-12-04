@@ -143,12 +143,22 @@ class QuickDeliveryOrderCustody(models.Model):
                 'message': _('شريحة %(operator)s في عهدتك.')
                 % {'operator': record.operator_id.name or ''},
             }
+        # ثلاث رسائل لا رسالتان: "في عهدتك" قبل الاستلام كذبٌ صغير
+        # يُطمئن المندوب على ما لم يأخذه بعد، فيمضي وقد تركه على
+        # الكاونتر.
+        if took:
+            message = _('استلمت الشحنة %s.') % record.name
+        elif record.state == CUSTODY_STATE:
+            message = _('الشحنة %s في عهدتك.') % record.name
+        else:
+            message = _('هذه شحنتك (%s) - لم تُستلم بعد. اضغط "وصلت '
+                        'إلى الفرع" ثم امسح.') % record.name
         return {
             'kind': 'order',
             'tracking_number': record.name,
             'took': took,
-            'message': (_('استلمت الشحنة %s.') % record.name) if took
-            else (_('الشحنة %s في عهدتك.') % record.name),
+            'state': record.state,
+            'message': message,
         }
 
 

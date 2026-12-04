@@ -581,6 +581,12 @@
         $('acceptBox').classList.toggle('hidden', !pending);
         $('stepBtn').classList.toggle('hidden', pending);
         $('failToggle').classList.toggle('hidden', pending);
+        // الردّ متاحٌ حتى يصل الفرع، لا قبل القبول وحده: الخادم
+        // يقبله طالما الحالة "أُسند"، وإخفاؤه بعد القبول كان يترك
+        // من انفجر إطاره بـ"تعذّر التسليم" وحدها - فيُغلق الطلب
+        // إخفاقاً بدل أن يعود لمندوب آخر.
+        $('declineBtn').classList.toggle(
+            'hidden', order.state !== 'driver_assigned');
         renderAcceptTimer();
 
         var step = $('stepBtn');
@@ -588,13 +594,24 @@
         // المسح يظهر عند الفرع ليُستلم به، وبعد الاستلام للتحقّق قبل
         // الباب: "أهذا كيس هذا العميل؟" سؤالٌ يُسأل مرتين لا مرة.
         var scan = $('scanBox');
-        if (order.state === 'arrived_at_store'
-                || order.state === 'picked_up') {
+        // يظهر في كل حالاتِ طلبٍ مقبول، لا عند الفرع وحده: المندوب
+        // الذي لا يرى الحقل يحسبه غير موجود. وقبل القبول يُخفى لأن
+        // الشاشة حينها سؤالٌ واحد - أتقبل أم تردّ.
+        var scannable = !pending && (order.state === 'driver_assigned'
+            || order.state === 'arrived_at_store'
+            || order.state === 'picked_up');
+        if (scannable) {
             scan.classList.remove('hidden');
-            $('scanHint').textContent = order.state === 'arrived_at_store'
-                ? 'امسح الرمز على الكيس ليُسجَّل في عهدتك. الشحنة التي'
-                  + ' ليست لك تُرفض هنا.'
-                : 'امسح للتأكّد أن هذا كيس هذا العميل قبل أن تطرق.';
+            if (order.state === 'driver_assigned') {
+                $('scanHint').textContent = 'امسح للتأكّد أنها شحنتك.'
+                    + ' الاستلام يُسجَّل بالمسح بعد وصولك الفرع.';
+            } else if (order.state === 'arrived_at_store') {
+                $('scanHint').textContent = 'امسح الرمز على الكيس'
+                    + ' ليُسجَّل في عهدتك. الشحنة التي ليست لك تُرفض هنا.';
+            } else {
+                $('scanHint').textContent = 'امسح للتأكّد أن هذا كيس هذا'
+                    + ' العميل قبل أن تطرق.';
+            }
         } else {
             scan.classList.add('hidden');
             stopScanCamera();

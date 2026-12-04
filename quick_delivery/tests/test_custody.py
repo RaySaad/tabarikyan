@@ -125,6 +125,41 @@ class TestCustodyScan(QuickDeliveryCommon):
             self.Order._qd_scan(self.driver, order.name)
         self.assertEqual(caught.exception.qd_code, 'not_your_shipment')
 
+    # --------------------------------------------- ما يقوله المسح
+    def test_a_scan_before_pickup_does_not_claim_custody(self):
+        """'في عهدتك' قبل الاستلام كذبٌ صغير: يُطمئنه على ما لم يأخذه،
+        فيمضي وقد تركه على الكاونتر."""
+        order = self._order(merchant_order_id='CUST-MSG')
+        order._qd_accept(self.driver)
+        payload = self.Order._qd_scan_payload('order', order, False)
+        self.assertFalse(payload['took'])
+        self.assertNotIn('في عهدتك', payload['message'])
+
+    def test_a_scan_after_pickup_says_it_is_held(self):
+        order = self._at_store('CUST-MSG2')
+        order.write({'state': 'picked_up'})
+        payload = self.Order._qd_scan_payload('order', order, False)
+        self.assertIn('في عهدتك', payload['message'])
+
+    # ------------------------------------------------- الردّ بعد القبول
+    def test_an_accepted_order_can_still_be_declined(self):
+        """الزرّ كان مدفوناً في صندوق القبول فيختفي لحظة "قبلت"، والخادم
+        يقبل الردّ حتى يصل الفرع. فمن انفجر إطاره لم يبق له إلا "تعذّر
+        التسليم" - تُغلق الطلب إخفاقاً بدل أن يعود لمندوب آخر."""
+        order = self._order(merchant_order_id='CUST-DECL')
+        order._qd_accept(self.driver)
+        self.assertEqual(order.state, 'driver_assigned')
+        self.assertTrue(order.accepted_at)
+        order._qd_decline(self.driver, 'إطار منفجر')
+        self.assertNotEqual(order.driver_id, self.driver)
+
+    def test_a_started_order_cannot_be_declined(self):
+        """الحدّ المقابل: من وصل الفرع لا يردّ - الطلب بدأ تنفيذه."""
+        from odoo.exceptions import UserError
+        order = self._at_store('CUST-DECL2')
+        with self.assertRaises(UserError):
+            order._qd_decline(self.driver, 'تأخّرت')
+
     # --------------------------------------------------- ختم العهدة
     def test_the_custody_stamp_is_written_on_pickup(self):
         order = self._at_store('CUST-STAMP')
