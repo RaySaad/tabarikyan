@@ -89,7 +89,11 @@ def _month_start_utc(env, reference=None):
 class ResPartner(models.Model):
     _inherit = 'res.partner'
 
-    is_qcommerce_client = fields.Boolean(string='عميل توصيل فوري (سوبرماركت)')
+    # مفهرس: res.partner جدولٌ كبير في قاعدةٍ حقيقية (كل جهة اتصال
+    # وكل عنوان تسليم)، وعملاء التوصيل بضعة صفوف فيه. وبلا فهرس
+    # يُمسح الجدول كلّه في كل شاشة تجّار وكل تحقّق مفتاح.
+    is_qcommerce_client = fields.Boolean(
+        string='عميل توصيل فوري', index=True)
     # مفاتيح الـAPI وسرّ الـWebhook ورابطه: محصورة بمجموعة المدير على
     # مستوى *الحقل* نفسه، لا بإخفائها في العرض وحده. إخفاء العرض يبقي
     # الحقل مقروءاً ومكتوباً عبر RPC أو الاستيراد أو التعديل الجماعي -
@@ -471,9 +475,14 @@ class QuickDeliveryOrder(models.Model):
     # SLA 30-Min Timer
     sla_minutes = fields.Integer(string='مدة التوصيل المستهدفة (دقيقة)',
                                  default=30)
+    # مفهرسان: كلاهما يُبحث بهما على مدى زمني لا بمفتاح. فلتر
+    # "تجاوزت الوقت" وعدّاد تأخّر غرفة العمليات يمسحان الجدول على
+    # sla_deadline، و"أرباح اليوم" تُحسب لكل مندوب في كل استطلاع
+    # على delivered_at.
     sla_deadline = fields.Datetime(string='الحد الأقصى للتسليم',
-                                   compute='_compute_deadline', store=True)
-    delivered_at = fields.Datetime(string='وقت التسليم الفعلي')
+                                   compute='_compute_deadline', store=True,
+                                   index=True)
+    delivered_at = fields.Datetime(string='وقت التسليم الفعلي', index=True)
 
     # Dispatch & State
     # المندوب كيان مستقل لا مستخدم أودو: لا رخصة مدفوعة لكل مندوب، ولا

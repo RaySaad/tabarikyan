@@ -219,6 +219,9 @@ def _order_payload(order):
         'customer_lat': order.customer_lat,
         'customer_lng': order.customer_lng,
         'address_notes': order.address_notes or '',
+        'short_address': order.customer_short_address or '',
+        'district': order.customer_district or '',
+        'full_address': order.customer_full_address or '',
         'bags_count': order.bags_count,
         'cod_amount': order.cod_amount,
         # التطبيق يحتاج أن يعرف أن هذا طلب شريحة ليطلب رقمها عند
@@ -247,6 +250,11 @@ def _parcel_payload(order):
         'merchant_order_id': order.merchant_order_id,
         'customer_name': order.customer_name,
         'address_notes': order.address_notes or '',
+        'district': order.customer_district or '',
+        # الإحداثية في سطر الحمولة: التطبيق يرتّب الطرود بالأقرب
+        # إليه، فطريق خمسةٍ وعشرين طرفاً لا يُرتَّب برقم السجل.
+        'lat': order.customer_lat,
+        'lng': order.customer_lng,
         'cod_amount': order.cod_amount,
         'state': order.state,
     }
@@ -321,6 +329,10 @@ class QuickCommerceController(http.Controller):
             'customer_city': cust.get('city') or '',
             'customer_city_code': cust.get('city_code') or cust.get('city'),
             'address_notes': cust.get('address_notes', ''),
+            # العنوان الوطني: الإحداثية تكفي الخوارزمية ولا تكفي
+            # الرجل الواقف في شارعٍ فيه عشرون مدخلاً.
+            **Order._qd_address_vals(cust, 'api'),
+            **Order._qd_address_vals(cust.get('address'), 'api'),
             'bags_count': int(data.get('bags_count') or 1),
             **self._qd_origin_vals(data),
             'payment_method': method,

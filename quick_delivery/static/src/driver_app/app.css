@@ -438,3 +438,44 @@ label.qd-label { display: block; font-size: .85rem; font-weight: 600; margin-bot
     direction: ltr;
     text-align: start;
 }
+
+/* ============ المحفوظ محلياً، العنوان، واتساب، الشريحة ============ */
+
+/* أزرق لا أصفر: الأصفر في هذا التطبيق معناه "عطل الآن" (لا شبكة،
+   الإشعارات محجوبة). والمحفوظ محلياً ليس عطلاً - عملُ المندوب
+   محفوظٌ وسيُرسل، فلا يُفزَّع به. */
+.qd-outbox-bar {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; background: var(--blue-soft); color: var(--blue);
+    padding: 8px 12px; font-size: .85rem; font-weight: 700;
+}
+.qd-outbox-bar button {
+    border: 1px solid var(--blue); background: #fff; color: var(--blue);
+    border-radius: 8px; padding: 6px 12px; font-family: inherit;
+    font-size: .82rem; font-weight: 700; min-height: 34px;
+}
+
+/* العنوان الوطني: سطرٌ يُقرأ ويُنسخ. والنسخ مسموحٌ فيه تحديد النص
+   خلافاً لبقية التطبيق - المندوب قد يُلصقه في تطبيق خرائط آخر. */
+.qd-leg__addr {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 2px 0 4px; font-size: .9rem; font-weight: 700;
+    color: var(--ink-soft); line-height: 1.6;
+    -webkit-user-select: text; user-select: text;
+}
+.qd-mini {
+    border: 1px solid var(--line); background: #fff; color: var(--muted);
+    border-radius: 8px; padding: 4px 10px; font-family: inherit;
+    font-size: .78rem; font-weight: 700; min-height: 30px;
+}
+.qd-mini:active { background: var(--page); }
+
+/* أخضر واتساب المعروف: المندوب يعرفه قبل أن يقرأ الكلمة. */
+.qd-btn--wa {
+    background: #128c7e; color: #fff; font-weight: 700;
+    font-size: .95rem; min-height: 46px;
+}
+
+.qd-sim {
+    margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line);
+}

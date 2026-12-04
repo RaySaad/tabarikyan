@@ -348,7 +348,8 @@ class QuickDeliveryInbox(models.Model):
 
         # الحارس نفسه للوارد الداخلي: الباب ليس الـAPI وحده - من يُرسل
         # إلى رابط الاستقبال يُرسل الحمولة نفسها.
-        service = self.env['quick.delivery.order']._qd_service_vals(
+        Order = self.env['quick.delivery.order']
+        service = Order._qd_service_vals(
             client, data.get('service_level') or data.get('serviceLevel'),
             sla_minutes)
 
@@ -371,6 +372,8 @@ class QuickDeliveryInbox(models.Model):
             'customer_lng': self._qd_coordinate(cust.get('lng'),
                                                 'customer.lng'),
             'address_notes': cust.get('address_notes', ''),
+            **Order._qd_address_vals(cust, 'intake'),
+            **Order._qd_address_vals(cust.get('address'), 'intake'),
             'bags_count': int(data.get('bags_count') or 1),
             'payment_method': method,
             'cod_amount': (float(pay.get('cod_amount') or 0.0)
@@ -474,6 +477,8 @@ class QuickDeliveryInbox(models.Model):
                 'customer_lng': self._qd_geo(address.get('geo'), 'longitude',
                                              'موقع العميل'),
                 'address_notes': self._qd_othaim_address(address),
+                **self.env['quick.delivery.order']._qd_address_vals(
+                    address, 'othaim'),
                 'bags_count': int(fulfillment.get('toteCount') or 1),
                 'payment_method': method,
                 'cod_amount': amount if method == 'COD' else 0.0,

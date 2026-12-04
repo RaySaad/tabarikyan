@@ -43,6 +43,25 @@
     var orderSeen = false;
     var alertTimer = null;
     var ALERT_REPEAT_MS = 25000;
+    // الطرف المختار والحمولة ونوع المندوب: كانت تُعلَن في وسط الملف
+    // بعد أول من يقرؤها - تعمل بالرفع لا بالترتيب.
+    var focusId = null;
+    var parcels = [];
+    var driverKind = 'instant';
+    // الصندوق الصادر: ما ضغطه المندوب ولم تحمله الشبكة.
+    var OUTBOX_KEY = 'qd_driver_outbox';
+    // اثنتا عشرة ساعة: وردية كاملة وزيادة. وما مضى عليه أكثر لا
+    // يُرسل - إثباتُ تسليمٍ عمره يومٌ لا يُحتجّ به، وغرفة العمليات
+    // أحقّ به.
+    var OUTBOX_TTL_MS = 12 * 3600 * 1000;
+    var outbox = [];
+    var flushing = false;
+    var lastSyncAt = 0;
+    // وردية تسع ساعات بنداءٍ كل ثماني ثوان تُنهك البطارية وحصّة
+    // البيانات. والشاشة مغلقة لا تحتاج ثمانياً، لكنها تحتاج شيئاً:
+    // موقع المندوب هو ما يُسنَد به، فتوقّفه كلّياً يجعله يُسنَد
+    // بموقعٍ عمره ساعة.
+    var HIDDEN_MIN_MS = 60000;
 
     function $(id) { return document.getElementById(id); }
 
@@ -64,6 +83,133 @@
                 window.localStorage.removeItem(SESSION_KEY);
             }
         } catch (err) { /* الجلسة تبقى في الذاكرة لهذه الصفحة */ }
+    }
+
+    // ==================================================================
+    // الصندوق الصادر - ما ضغطه المندوب ولم تحمله الشبكة
+    // ==================================================================
+    // القبو ومواقف المجمّعات والطرق بين المدن تقطع الشبكة كل يوم.
+    // وكانت ضغطة "تم التسليم" تضيع برسالة خطأ: فيُعيد المندوب الضغط
+    // عشراً، أو يَمضي ويَنسى - فيبقى الطلب مفتوحاً على من سلّمه فعلاً،
+    // وعهدةُ تحصيله قائمةً عليه.
+    //
+    // ولا يُحفظ من النداءات إلا تغييرُ الحالة: فعلٌ مادّيٌّ جرى فعلاً
+    // (وصل، استلم، سلّم) وتأخّرُ إبلاغه لا يُكذّبه. أما القبول فقرارُ
+    // الخادم - قد يكون الطلب أُسنِد لغيره - والمسحُ سؤالٌ يُجيب عنه
+    // الخادم، فحفظُهما يعني أن نقول "تم" ولا شيء تمّ.
+    function loadOutbox() {
+        try {
+            var raw = window.localStorage.getItem(OUTBOX_KEY);
+            var list = raw ? JSON.parse(raw) : [];
+            return Array.isArray(list) ? list : [];
+        } catch (err) { return []; }
+    }
+
+    function saveOutbox() {
+        try {
+            window.localStorage.setItem(OUTBOX_KEY, JSON.stringify(outbox));
+            return true;
+        } catch (err) {
+            // حصّة التخزين ممتلئة (صورةُ إثباتٍ أو اثنتان تكفيان):
+            // الصدق هنا واجب - لا نقول "محفوظ" وليس بمحفوظ.
+            return false;
+        }
+    }
+
+    function renderOutbox() {
+        var bar = $('outboxBar');
+        if (!bar) { return; }
+        bar.classList.toggle('hidden', outbox.length === 0);
+        if (outbox.length) {
+            $('outboxText').textContent = outbox.length === 1
+                ? 'خطوةٌ محفوظة على جوالك - لم تُرسل بعد'
+                : outbox.length + ' خطوات محفوظة على جوالك - لم تُرسل بعد';
+        }
+    }
+
+    /** الحالة المحفوظة لهذا الطلب، إن كانت. */
+    function pendingStateFor(orderId) {
+        for (var i = 0; i < outbox.length; i++) {
+            if (outbox[i].order_id === orderId) {
+                return outbox[i].body.state;
+            }
+        }
+        return null;
+    }
+
+    function enqueue(orderId, body) {
+        outbox.push({ order_id: orderId, body: body, at: Date.now() });
+        if (!saveOutbox()) {
+            outbox.pop();
+            renderOutbox();
+            return false;
+        }
+        renderOutbox();
+        return true;
+    }
+
+    /**
+     * fix_age يُحسب لحظة الإرسال لا لحظة الحفظ.
+     *
+     * والصدق هنا يخدم المندوب لا يضرّه: قراءةٌ عمرها نصف ساعة لا
+     * تُحتجّ بها في الاتجاهين - فلا يُمنع الإغلاق بها، ولا تُسجَّل
+     * كأنها إثبات وقوفٍ عند الباب.
+     */
+    function withFixAge(body) {
+        var out = {};
+        Object.keys(body).forEach(function (key) {
+            if (key !== 'pos_at') { out[key] = body[key]; }
+        });
+        if (body.pos_at) {
+            out.fix_age = Math.round((Date.now() - body.pos_at) / 1000);
+        }
+        return out;
+    }
+
+    function flushOutbox() {
+        if (flushing || !outbox.length || !session) {
+            return Promise.resolve();
+        }
+        flushing = true;
+        var entry = outbox[0];
+        if (Date.now() - entry.at > OUTBOX_TTL_MS) {
+            outbox.shift();
+            saveOutbox();
+            renderOutbox();
+            flushing = false;
+            toast('خطوةٌ محفوظة مضى عليها وقت طويل فحُذفت - أبلغ غرفة '
+                  + 'العمليات', 'error');
+            return Promise.resolve();
+        }
+        return callApi('/api/v1/driver/order/' + entry.order_id + '/status',
+                       withFixAge(entry.body))
+            .then(function () {
+                outbox.shift();
+                saveOutbox();
+                flushing = false;
+                renderOutbox();
+                if (outbox.length) { return flushOutbox(); }
+                toast('أُرسل ما كان محفوظاً على جوالك', 'ok');
+                return sync(null);
+            })
+            .catch(function (error) {
+                flushing = false;
+                // لا شبكة بعد: يبقى في مكانه ويُعاد لاحقاً.
+                if (error && error.offline) { return; }
+                // جلسةٌ انتهت: العمل محفوظ، ويُرسل بعد الدخول.
+                if (error && error.code === 'session_expired') {
+                    return handleApiError(error);
+                }
+                // رفضٌ من الخادم - "الطلب مغلق أصلاً" وأمثاله: لا
+                // يُعاد إلى الأبد، ويُقال للمندوب لماذا.
+                outbox.shift();
+                saveOutbox();
+                renderOutbox();
+                toast('خطوة محفوظة لم تُقبل: '
+                      + ((error && error.message) || 'راجع غرفة العمليات'),
+                      'error');
+                return sync(null);
+            });
     }
 
     // ==================================================================
@@ -411,6 +557,8 @@
         var token = session && session.token;
         session = null;
         saveSession(null);
+        // الصندوق الصادر لا يُمحى بالخروج: تسليمٌ جرى فعلاً لا
+        // يُلغيه ضغطُ "خروج"، ويُرسل بعد الدخول من جديد.
         $('onlineSwitch').checked = false;
         showLogin();
         if (callServer && token) {
@@ -463,7 +611,15 @@
     function startPolling() {
         stopPolling();
         ensurePushSubscription();
-        pollTimer = window.setInterval(function () { sync(null); }, POLL_MS);
+        pollTimer = window.setInterval(function () {
+            // المختصَر في الخلفية لا المُلغى: الموقع هو ما يُسنَد به،
+            // فتوقّفه كلّياً يجعل المندوب يُسنَد بموقعٍ عمره ساعة.
+            if (document.visibilityState !== 'visible'
+                    && Date.now() - lastSyncAt < HIDDEN_MIN_MS) {
+                return;
+            }
+            sync(null);
+        }, POLL_MS);
         tickTimer = window.setInterval(tickCountdown, 1000);
     }
 
@@ -479,8 +635,12 @@
         // الطرف المختار يُعاد إرساله: بلا هذا يُعيدك كل استطلاع إلى
         // أول الحمولة وأنت واقف عند باب العاشر.
         if (focusId) { body.order_id = focusId; }
-        callApi(API_STATE, body).then(function (data) {
+        lastSyncAt = Date.now();
+        return callApi(API_STATE, body).then(function (data) {
             applyState(data);
+            // الشبكة عادت وفيها عملٌ محفوظ: يُرسل الآن بلا انتظار
+            // ضغطةٍ من المندوب - فهو لا يعلم أنها عادت.
+            if (outbox.length) { flushOutbox(); }
         }).catch(function (error) {
             if (error && !error.offline && setStatus === 'offline') {
                 // "لا يمكن الانصراف وعليك طلب حيّ": نُعيد المفتاح لحاله
@@ -492,10 +652,6 @@
             handleApiError(error);
         });
     }
-
-    var focusId = null;
-    var parcels = [];
-    var driverKind = 'instant';
 
     function applyState(data) {
         if (data.driver_name) { $('driverName').textContent = data.driver_name; }
@@ -542,6 +698,63 @@
         renderTopBar();
     }
 
+    /**
+     * رقم واتساب بصيغته الدولية - والسوق السعودي يكتبه بأربع صيغ.
+     *
+     * 0551234567 و+966551234567 و00966551234567 و551234567 رقمٌ
+     * واحد، ورابطُ واتساب لا يقبل إلا واحدةً منها. وفتحُ رابطٍ خاطئ
+     * يُظهر للمندوب "الرقم غير مسجَّل" فيحسب العميل بلا واتساب.
+     */
+    function waNumber(phone) {
+        var digits = String(phone || '').replace(/\D/g, '');
+        if (!digits) { return ''; }
+        if (digits.indexOf('00') === 0) { digits = digits.slice(2); }
+        if (digits.indexOf('966') === 0) { return digits; }
+        if (digits.indexOf('0') === 0) { return '966' + digits.slice(1); }
+        if (digits.length === 9 && digits.indexOf('5') === 0) {
+            return '966' + digits;
+        }
+        return digits;
+    }
+
+    function haversineKm(lat1, lng1, lat2, lng2) {
+        var toRad = Math.PI / 180;
+        var dLat = (lat2 - lat1) * toRad;
+        var dLng = (lng2 - lng1) * toRad;
+        var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+            + Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad)
+            * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+        return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function copyText(value, okMessage) {
+        if (!value) { return; }
+        var done = function () { toast(okMessage || 'نُسخ', 'ok'); };
+        try {
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(value).then(done, function () {
+                    toast('تعذّر النسخ - اضغط على النص مطوّلاً', 'error');
+                });
+                return;
+            }
+        } catch (err) { /* يسقط إلى البديل */ }
+        // البديل لمتصفّحٍ بلا clipboard أو على اتصالٍ غير مؤمَّن.
+        try {
+            var field = document.createElement('textarea');
+            field.value = value;
+            field.setAttribute('readonly', 'readonly');
+            field.style.position = 'fixed';
+            field.style.opacity = '0';
+            document.body.appendChild(field);
+            field.select();
+            document.execCommand('copy');
+            document.body.removeChild(field);
+            done();
+        } catch (err) {
+            toast('تعذّر النسخ - اضغط على النص مطوّلاً', 'error');
+        }
+    }
+
     function formatMoney(value) {
         var number = Number(value || 0);
         return number.toFixed(2) + ' ر.س';
@@ -580,7 +793,20 @@
         $('parcelCount').textContent = parcels.length;
         var list = $('parcelList');
         list.textContent = '';
-        parcels.forEach(function (parcel) {
+        // الأقرب أولاً حين يُعرف موقع المندوب: خمسةٌ وعشرون طرفاً
+        // مرتَّبةً برقم السجل تجعله يعبر الحي ثلاث مرات. وبلا موقعٍ
+        // يبقى ترتيب الخادم - لا ترتيبٌ عشوائي.
+        var ordered = parcels.slice();
+        if (position.lat !== null && position.lng !== null) {
+            ordered.forEach(function (parcel) {
+                parcel._km = (parcel.lat && parcel.lng)
+                    ? haversineKm(position.lat, position.lng,
+                                  parcel.lat, parcel.lng)
+                    : Number.MAX_VALUE;
+            });
+            ordered.sort(function (a, b) { return a._km - b._km; });
+        }
+        ordered.forEach(function (parcel) {
             var row = document.createElement('button');
             row.type = 'button';
             row.className = 'qd-parcel'
@@ -590,9 +816,17 @@
             title.textContent = parcel.customer_name || '-';
             var meta = document.createElement('div');
             meta.className = 'qd-parcel__meta';
-            meta.textContent = parcel.tracking_number
-                + (parcel.cod_amount > 0
-                   ? ' · تحصيل ' + formatMoney(parcel.cod_amount) : '');
+            var bits = [parcel.tracking_number];
+            if (parcel._km !== undefined && parcel._km !== Number.MAX_VALUE) {
+                bits.push(parcel._km < 1
+                    ? Math.round(parcel._km * 1000) + ' م'
+                    : parcel._km.toFixed(1) + ' كم');
+            }
+            if (parcel.district) { bits.push(parcel.district); }
+            if (parcel.cod_amount > 0) {
+                bits.push('تحصيل ' + formatMoney(parcel.cod_amount));
+            }
+            meta.textContent = bits.join(' · ');
             row.appendChild(title);
             row.appendChild(meta);
             row.addEventListener('click', function () {
@@ -613,11 +847,25 @@
 
         $('orderRef').textContent = order.merchant_order_id;
         $('clientChip').textContent = order.client_name || '';
-        $('storeName').textContent = order.store_name || '-';
-        $('storeMeta').textContent = 'عدد الأكياس: ' + (order.bags_count || 1);
+        $('storeName').textContent = order.origin_type === 'driver_stock'
+            ? (order.sim_operator || 'من عهدتك')
+            : (order.store_name || '-');
         $('customerName').textContent = order.customer_name || '-';
+        // العنوان الوطني أولاً: الرمز المختصر يصل إلى المبنى بعينه،
+        // ووصفُ الموظّف الحرّ يصل إلى الحي ثم يدور.
+        var addr = order.full_address || order.short_address || '';
+        $('customerAddrRow').classList.toggle('hidden', !addr);
+        $('customerAddr').textContent = addr;
         $('customerMeta').textContent = (order.address_notes || 'بلا وصف عنوان');
         $('callBtn').href = 'tel:' + (order.customer_phone || '');
+        var wa = waNumber(order.customer_phone);
+        $('waBtn').classList.toggle('hidden', !wa);
+        if (wa) {
+            $('waBtn').href = 'https://wa.me/' + wa + '?text='
+                + encodeURIComponent('السلام عليكم، مندوب التوصيل - '
+                    + 'معي طلبك رقم ' + (order.merchant_order_id || '')
+                    + '. أنا في الطريق إليك.');
+        }
 
         var codBox = $('codBox');
         if (order.cod_amount > 0) {
@@ -627,15 +875,24 @@
             codBox.classList.add('hidden');
         }
 
-        var toStore = (order.state === 'driver_assigned'
-                       || order.state === 'arrived_at_store');
+        // بضاعةُ المندوب معه: لا فرعَ يُقصد، وإحداثياتُ الفرع صفر.
+        // وكانت الملاحة تُرسله إلى (0,0) - خليج غينيا - ويقول له
+        // الزرّ "التوجّه إلى فرع" لطلبٍ لا فرعَ له.
+        var toStore = order.origin_type !== 'driver_stock'
+            && (order.state === 'driver_assigned'
+                || order.state === 'arrived_at_store');
         var lat = toStore ? order.store_lat : order.customer_lat;
         var lng = toStore ? order.store_lng : order.customer_lng;
         $('navBtn').href = 'https://www.google.com/maps/dir/?api=1'
             + '&destination=' + lat + ',' + lng + '&travelmode=driving';
         $('navBtn').textContent = toStore
-            ? 'التوجّه إلى فرع ' + (order.store_name || 'السوبرماركت')
+            ? 'التوجّه إلى فرع ' + (order.store_name || 'التاجر')
             : 'التوجّه إلى موقع العميل';
+        $('wazeBtn').href = 'https://waze.com/ul?ll=' + lat + ',' + lng
+            + '&navigate=yes';
+        $('storeMeta').textContent = order.origin_type === 'driver_stock'
+            ? 'البضاعة معك - لا استلام من فرع'
+            : 'عدد الأكياس: ' + (order.bags_count || 1);
 
         renderTrack();
 
@@ -682,6 +939,8 @@
             scan.classList.add('hidden');
             stopScanCamera();
         }
+        $('simBox').classList.toggle('hidden', !order.needs_sim);
+        $('simOperator').textContent = order.sim_operator || '';
         if (order.state === 'driver_assigned') {
             pod.classList.add('hidden');
             step.textContent = 'وصلت إلى الفرع';
@@ -694,6 +953,17 @@
             pod.classList.remove('hidden');
             step.textContent = 'تأكيد التسليم للعميل';
             step.className = 'qd-btn qd-btn--primary';
+        }
+        // خطوةٌ محفوظة لهذا الطلب: الزرّ يُقفل ويقول حاله. وبلا هذا
+        // يضغط المندوب عشراً وهو لا يرى تغييراً، فيُحفظ عشرُ نسخ
+        // يرفض الخادم تسعاً منها.
+        var waiting = pendingStateFor(order.id);
+        if (waiting) {
+            step.disabled = true;
+            step.textContent = 'محفوظ على جوالك - بانتظار الشبكة';
+            step.className = 'qd-btn qd-btn--ghost';
+        } else {
+            step.disabled = false;
         }
         tickCountdown(true);
     }
@@ -751,7 +1021,7 @@
                 button.disabled = false;
                 stopAlertLoop();
                 applyState(data);
-                toast('تم - الطلب لك', 'success');
+                toast('تم - الطلب لك', 'ok');
             })
             .catch(function (error) {
                 button.disabled = false;
@@ -761,17 +1031,25 @@
 
     function declineOrder() {
         if (!order) { return; }
-        // سببٌ اختياري: إلزامه بالكتابة وهو على الطريق يجعله يصمت
-        // بدل أن يردّ - والصمت هو ما نحاربه.
-        var reason = window.prompt('لماذا لا تستطيع؟ (اختياري)') || '';
-        var button = $('declineBtn');
+        // سببٌ من قائمة لا نافذةُ prompt: النافذة مكتومةٌ في بعض
+        // التطبيقات المثبَّتة، وكتابةُ سببٍ بإصبعٍ واحد على الطريق
+        // تجعله يصمت بدل أن يردّ - والصمت هو ما نحاربه. والقائمة
+        // ضغطةٌ واحدة، وأسبابُها هي ما يقع فعلاً.
+        var picked = $('declineReason').value;
+        var extra = $('declineNotes').value.trim();
+        var reason = [picked, extra].filter(function (part) {
+            return part;
+        }).join(' - ');
+        var button = $('declineSubmit');
         button.disabled = true;
         callApi(API_DECLINE.replace('{id}', order.id), { reason: reason })
             .then(function (data) {
                 button.disabled = false;
+                $('declineBox').classList.add('hidden');
+                $('declineNotes').value = '';
                 stopAlertLoop();
                 applyState(data);
-                toast('رُدّ الطلب - سيُسنَد لمندوب آخر', 'success');
+                toast('رُدّ الطلب - سيُسنَد لمندوب آخر', 'ok');
             })
             .catch(function (error) {
                 button.disabled = false;
@@ -846,19 +1124,19 @@
             if (otp) { body.otp_code = otp; }
             if (photoPayload) { body.photo_base64 = photoPayload; }
             // طلب شريحة: رقمها هو ما يُجيب لاحقاً على "أي شريحة بيد
-            // من". والخادم يرفض الإغلاق بدونه، فسؤاله هنا أوضح من
-            // رسالة خطأ بعد الضغط.
+            // من". وكان يُسأل بنافذة prompt - وهي مكتومةٌ في بعض
+            // التطبيقات المثبَّتة، فلا يستطيع المندوب تسليم شريحةٍ
+            // أصلاً ولا يرى سبباً. فصارت حقولاً في الصفحة.
             if (order.needs_sim) {
-                var serial = window.prompt(
-                    'الرقم التسلسلي للشريحة (' + (order.sim_operator || '')
-                    + ')') || '';
-                if (!serial.trim()) {
-                    toast('أدخل رقم الشريحة لإتمام التسليم', 'error');
+                var serial = $('simSerial').value.trim();
+                if (!serial) {
+                    toast('أدخل الرقم التسلسلي للشريحة لإتمام التسليم',
+                          'error');
+                    $('simSerial').focus();
                     return;
                 }
-                body.sim_serial = serial.trim();
-                body.recipient_id = (window.prompt(
-                    'رقم هوية المستلم') || '').trim();
+                body.sim_serial = serial;
+                body.recipient_id = $('simRecipient').value.trim();
             }
         }
         submitStatus(body, $('stepBtn'));
@@ -982,18 +1260,21 @@
     function submitStatus(body, button) {
         // الموقع يُرفق بكل تغيير حالة: الخادم كان يعرف آخر نبضة
         // استطلاع (كل ثماني ثوان) لا موقع لحظة الضغط - والفرق بينهما
-        // هو ما يُحتجّ به.
+        // هو ما يُحتجّ به. و pos_at وقتُ القراءة مطلقاً: fix_age
+        // يُحسب لحظة الإرسال، وقد يكون بعد حفظٍ في الصندوق الصادر.
         if (position.lat !== null && position.lng !== null) {
             body.lat = position.lat;
             body.lng = position.lng;
             body.accuracy = position.accuracy;
-            body.fix_age = Math.round((Date.now() - position.at) / 1000);
+            body.pos_at = position.at;
         }
+        var orderId = order.id;
         busy = true;
         var label = button.textContent;
         button.disabled = true;
         button.textContent = 'جاري الإرسال...';
-        callApi('/api/v1/driver/order/' + order.id + '/status', body)
+        callApi('/api/v1/driver/order/' + orderId + '/status',
+                withFixAge(body))
             .then(function () {
                 $('otpInput').value = '';
                 $('photoInput').value = '';
@@ -1002,6 +1283,8 @@
                 $('photoLabelText').textContent = 'صوّر الطلب عند الباب';
                 $('failBox').classList.add('hidden');
                 $('failNotes').value = '';
+                $('simSerial').value = '';
+                $('simRecipient').value = '';
                 if (body.state === 'delivered') {
                     toast('تم تسليم الطلب - أحسنت', 'ok');
                 } else if (body.state === 'failed') {
@@ -1009,7 +1292,23 @@
                 }
                 return sync(null);
             })
-            .catch(handleApiError)
+            .catch(function (error) {
+                // لا شبكة: الفعل جرى فعلاً (وصل، استلم، سلّم) فلا
+                // يُهدر لأجل برجٍ ضعيف. يُحفظ على الجوال ويُرسل من
+                // تلقائه حين تعود.
+                if (error && error.offline) {
+                    if (enqueue(orderId, body)) {
+                        toast('لا شبكة الآن - حُفظ على جوالك وسيُرسل'
+                              + ' تلقائياً', 'ok');
+                        if (order) { renderOrder(); }
+                        return;
+                    }
+                    toast('لا شبكة ولا مساحة للحفظ - أعد المحاولة بعد'
+                          + ' قليل', 'error');
+                    return;
+                }
+                return handleApiError(error);
+            })
             .then(function () {
                 busy = false;
                 button.disabled = false;
@@ -1084,14 +1383,30 @@
             $('scanCamBtn').addEventListener('click', startScanCamera);
         }
         $('acceptBtn').addEventListener('click', acceptOrder);
-        $('declineBtn').addEventListener('click', declineOrder);
+        // الزرّ يفتح الصندوق، والتأكيد يردّ: ردُّ طلبٍ بضغطةٍ واحدة
+        // بلا سبب كان يُفقد غرفةَ العمليات علمَ ما يجري في الميدان.
+        $('declineBtn').addEventListener('click', function () {
+            $('declineBox').classList.toggle('hidden');
+        });
+        $('declineSubmit').addEventListener('click', declineOrder);
+        $('outboxBtn').addEventListener('click', function () {
+            flushOutbox();
+        });
+        $('copyAddrBtn').addEventListener('click', function () {
+            copyText($('customerAddr').textContent, 'نُسخ العنوان');
+        });
         $('failToggle').addEventListener('click', function () {
             $('failBox').classList.toggle('hidden');
         });
         $('failSubmit').addEventListener('click', submitFailure);
         $('photoInput').addEventListener('change', onPhotoChosen);
 
-        window.addEventListener('online', function () { setNetworkBar(false); });
+        window.addEventListener('online', function () {
+            setNetworkBar(false);
+            // عودةُ الشبكة حدثٌ نعرفه قبل أن يعرفه المندوب: يُرسل ما
+            // حُفظ فوراً، لا عند أول استطلاع بعد ثماني ثوان.
+            flushOutbox();
+        });
         window.addEventListener('offline', function () { setNetworkBar(true); });
         document.addEventListener('visibilitychange', function () {
             if (document.visibilityState !== 'visible' || !session) { return; }
@@ -1100,6 +1415,7 @@
             if (isOnline) { requestWakeLock(); }
             // عاد ينظر إلى الشاشة: الطلب صار مرئياً فيتوقّف التكرار.
             if (order) { orderSeen = true; stopAlertLoop(); }
+            if (outbox.length) { flushOutbox(); }
             sync(null);
         });
 
@@ -1118,6 +1434,11 @@
 
         setupInstall();
         setupServiceWorker();
+
+        // الصندوق الصادر يُقرأ قبل أي شيء: التطبيق قد يكون أُغلق
+        // قسراً وفيه تسليمٌ لم يُرسل، ففتحُه من جديد هو أول فرصةٍ له.
+        outbox = loadOutbox();
+        renderOutbox();
 
         session = loadSession();
         if (session && session.token) { startApp(); } else { showLogin(); }

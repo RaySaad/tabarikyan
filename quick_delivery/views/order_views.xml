@@ -86,8 +86,12 @@
                         <group string="العميل والعنوان">
                             <field name="customer_name"/>
                             <field name="customer_phone"/>
+                            <!-- سطر العنوان الوطني مجموعاً: يُنسخ
+                                 بضغطة ويُلصق في أي تطبيق خرائط. -->
+                            <field name="customer_full_address"
+                                   widget="CopyClipboardChar"
+                                   invisible="not customer_full_address"/>
                             <field name="address_notes"/>
-                            <field name="customer_city"/>
                             <field name="customer_lat"/>
                             <field name="customer_lng"/>
                         </group>
@@ -170,6 +174,32 @@
                                 </group>
                             </group>
                         </page>
+                        <page string="العنوان الوطني" name="qd_address">
+                            <group>
+                                <group string="الموقع الوطني">
+                                    <field name="customer_short_address"
+                                           placeholder="RRRD2929"/>
+                                    <field name="customer_building_no"/>
+                                    <field name="customer_street"/>
+                                    <field name="customer_district"/>
+                                </group>
+                                <group string="المدينة والبريد">
+                                    <field name="customer_city"/>
+                                    <field name="customer_city_code"/>
+                                    <field name="customer_postal_code"/>
+                                    <field name="customer_extra_no"/>
+                                </group>
+                            </group>
+                            <div class="alert alert-info" role="alert"
+                                 invisible="customer_short_address">
+                                لا رمزَ مختصراً لهذا العنوان. أكثرُ ما
+                                يُهدر من وقت التوصيل ليس الطريق إلى
+                                الحي بل الدوران فيه - والرمز المختصر
+                                يصل إلى المبنى بعينه. اطلبه من نظام
+                                التاجر في حقل
+                                <code>customer.short_address</code>.
+                            </div>
+                        </page>
                         <page string="المال" name="qd_money">
                             <group>
                                 <group string="الرسوم والعمولة">
@@ -235,6 +265,9 @@
                 <field name="store_name"/>
                 <field name="customer_city_code" string="مدينة الوجهة"/>
                 <field name="service_level_id"/>
+                <field name="customer_short_address"
+                       string="الرمز المختصر"/>
+                <field name="customer_district" string="الحي"/>
 
                 <filter name="filter_open" string="قيد التنفيذ"
                         domain="[('state', 'in', ['searching_driver',
@@ -302,6 +335,8 @@
                         context="{'group_by': 'store_id'}"/>
                 <filter name="group_service_level" string="صنف الخدمة"
                         context="{'group_by': 'service_level_id'}"/>
+                <filter name="group_district" string="الحي"
+                        context="{'group_by': 'customer_district'}"/>
                 <filter name="group_payment" string="طريقة الدفع"
                         context="{'group_by': 'payment_method'}"/>
                 <filter name="group_month" string="الشهر"

@@ -96,6 +96,15 @@
                     لا يوجد اتصال - التطبيق يعيد المحاولة تلقائياً
                 </div>
 
+                <!-- ما ضغطه المندوب ولم تحمله الشبكة. القبو ومواقف
+                     المجمّعات والطرق بين المدن تقطع الشبكة كل يوم،
+                     و"تم التسليم" كانت تضيع فيُعيد الضغط أو يَنسى -
+                     فيبقى الطلب مفتوحاً على مندوبٍ سلّمه فعلاً. -->
+                <div id="outboxBar" class="qd-outbox-bar hidden">
+                    <span id="outboxText">محفوظ على جوالك</span>
+                    <button id="outboxBtn" type="button">أرسل الآن</button>
+                </div>
+
                 <!-- الإشعارات محجوبة: المندوب لن يعلم بطلب والشاشة
                      مطفأة، ولا سبيل لطلب الإذن ثانيةً من الكود. -->
                 <div id="notifyBar" class="qd-offline-bar hidden">
@@ -199,6 +208,16 @@
                                 <div class="qd-leg__body">
                                     <div class="qd-leg__title">التسليم إلى العميل</div>
                                     <div id="customerName" class="qd-leg__name">-</div>
+                                    <!-- العنوان الوطني أولاً ثم وصف
+                                         الموظّف: الرمز المختصر يصل
+                                         إلى المبنى، والوصف الحرّ
+                                         يصل إلى الحي. -->
+                                    <div id="customerAddrRow"
+                                         class="qd-leg__addr hidden">
+                                        <span id="customerAddr"></span>
+                                        <button id="copyAddrBtn" type="button"
+                                                class="qd-mini">نسخ</button>
+                                    </div>
                                     <div id="customerMeta" class="qd-leg__meta">-</div>
                                 </div>
                             </div>
@@ -209,8 +228,23 @@
                         <div class="qd-btn-row">
                             <a id="navBtn" class="qd-btn qd-btn--nav" href="#"
                                target="_blank" rel="noopener">التوجّه</a>
-                            <a id="callBtn" class="qd-btn qd-btn--ghost" href="#"
-                               style="max-width:140px">اتصال</a>
+                            <!-- ويز إلى جانب خرائط جوجل لا بدلاً منها:
+                                 مندوبو الرياض وجدة منقسمون بينهما،
+                                 وفرضُ واحدةٍ يُخرج المندوب من التطبيق
+                                 لينسخ العنوان بيده. -->
+                            <a id="wazeBtn" class="qd-btn qd-btn--ghost"
+                               href="#" target="_blank" rel="noopener"
+                               style="max-width:110px">Waze</a>
+                        </div>
+                        <div class="qd-btn-row">
+                            <a id="callBtn" class="qd-btn qd-btn--ghost"
+                               href="#">اتصال</a>
+                            <!-- واتساب هو ما يُجيب حين لا يُجاب
+                                 الاتصال في السوق السعودي: رسالةٌ
+                                 مكتوبةٌ سلفاً تُغني عن كتابةٍ بيدٍ
+                                 واحدة والأخرى تحمل الكيس. -->
+                            <a id="waBtn" class="qd-btn qd-btn--wa"
+                               href="#" target="_blank" rel="noopener">واتساب</a>
                         </div>
 
                         <!-- المسح: كاونتر الفرع فيه خمسة أكياس لخمسة
@@ -256,6 +290,30 @@
                                 <input id="photoInput" type="file"
                                        accept="image/*" capture="environment"/>
                             </label>
+
+                            <!-- كانت نافذة prompt: وهي مكتومة في بعض
+                                 التطبيقات المثبَّتة، فلا يستطيع
+                                 المندوب تسليم شريحةٍ أصلاً - ولا يرى
+                                 سبباً. -->
+                            <div id="simBox" class="qd-sim hidden">
+                                <label class="qd-label" for="simSerial">
+                                    الرقم التسلسلي للشريحة
+                                    (<span id="simOperator"></span>)
+                                </label>
+                                <input id="simSerial" class="qd-field"
+                                       type="text" dir="ltr"
+                                       autocomplete="off"
+                                       inputmode="numeric"
+                                       placeholder="ICCID"/>
+                                <label class="qd-label" for="simRecipient">
+                                    رقم هوية المستلم
+                                </label>
+                                <input id="simRecipient" class="qd-field"
+                                       type="text" dir="ltr"
+                                       autocomplete="off"
+                                       inputmode="numeric"
+                                       placeholder="10 أرقام"/>
+                            </div>
                         </div>
 
                         <!-- القبول: يظهر وحده قبل أن يؤكّد المندوب
@@ -281,6 +339,26 @@
                         <button id="declineBtn"
                                 class="qd-btn qd-btn--danger-ghost hidden"
                                 type="button">لا أستطيع - ردّ الطلب</button>
+
+                        <div id="declineBox" class="qd-card hidden">
+                            <label class="qd-label" for="declineReason">
+                                لماذا لا تستطيع؟
+                            </label>
+                            <select id="declineReason" class="qd-field">
+                                <option value="بعيد عني">بعيد عني</option>
+                                <option value="مشغول بطلب آخر">مشغول بطلب آخر</option>
+                                <option value="عطل في المركبة">عطل في المركبة</option>
+                                <option value="الحمولة لا تناسب مركبتي">الحمولة لا تناسب مركبتي</option>
+                                <option value="انتهت ورديتي">انتهت ورديتي</option>
+                                <option value="">سبب آخر</option>
+                            </select>
+                            <input id="declineNotes" class="qd-field"
+                                   type="text"
+                                   placeholder="تفصيل (اختياري)"/>
+                            <button id="declineSubmit"
+                                    class="qd-btn qd-btn--danger"
+                                    type="button">تأكيد ردّ الطلب</button>
+                        </div>
 
                         <button id="failToggle" class="qd-btn qd-btn--danger-ghost"
                                 type="button">تعذّر التسليم / مشكلة</button>
