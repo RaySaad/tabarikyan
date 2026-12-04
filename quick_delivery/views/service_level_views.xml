@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data>
+
+        <!-- ============ جدول ما نخدمه ============ -->
+        <record id="view_qd_service_level_list" model="ir.ui.view">
+            <field name="name">quick.delivery.service.level.list</field>
+            <field name="model">quick.delivery.service.level</field>
+            <field name="arch" type="xml">
+                <list string="أصناف الخدمة" editable="bottom"
+                      decoration-muted="not active">
+                    <field name="sequence" widget="handle"/>
+                    <field name="name"/>
+                    <field name="code"/>
+                    <field name="dispatch_mode"/>
+                    <field name="max_sla_minutes"/>
+                    <field name="order_count" optional="show"/>
+                    <field name="active" widget="boolean_toggle"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_qd_service_level_search" model="ir.ui.view">
+            <field name="name">quick.delivery.service.level.search</field>
+            <field name="model">quick.delivery.service.level</field>
+            <field name="arch" type="xml">
+                <search string="بحث أصناف الخدمة">
+                    <field name="name"/>
+                    <field name="code"/>
+                    <filter name="filter_served" string="المخدوم"
+                            domain="[('active', '=', True)]"/>
+                    <filter name="filter_stopped" string="الموقوف"
+                            domain="[('active', '=', False)]"/>
+                </search>
+            </field>
+        </record>
+
+        <record id="action_qd_service_levels" model="ir.actions.act_window">
+            <field name="name">أصناف الخدمة</field>
+            <field name="res_model">quick.delivery.service.level</field>
+            <field name="view_mode">list</field>
+            <field name="context">{'active_test': False}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">سجّل أول صنف</p>
+                <p>الكود هو ما يُرسله الوسيط في <b>service_level</b> -
+                   اكتبه كما يكتبه هو بالحرف. وما ليس في هذا الجدول
+                   يُرفض على الباب، لا يُقبل ثم يُساء تنفيذه.</p>
+                <p><b>الإسناد المُجمَّع غير منفَّذ بعد</b>: المندوب يحمل
+                   طلباً واحداً، فصنفُ "نفس اليوم" يخصمه من الأسطول
+                   يوماً كاملاً. لذلك لا يُفعَّل صنفٌ مُجمَّع.</p>
+            </field>
+        </record>
+
+        <!-- ============ الصنف على الطلب ============ -->
+        <record id="view_qd_order_form_service_level" model="ir.ui.view">
+            <field name="name">quick.delivery.order.form.service.level</field>
+            <field name="model">quick.delivery.order</field>
+            <field name="inherit_id"
+                   ref="quick_delivery.view_quick_delivery_order_form"/>
+            <field name="arch" type="xml">
+                <field name="sla_minutes" position="before">
+                    <field name="service_level_id"
+                           options="{'no_create': True}"/>
+                </field>
+            </field>
+        </record>
+
+        <record id="view_qd_order_search_service_level" model="ir.ui.view">
+            <field name="name">quick.delivery.order.search.service.level</field>
+            <field name="model">quick.delivery.order</field>
+            <field name="inherit_id"
+                   ref="quick_delivery.view_quick_delivery_order_search"/>
+            <field name="arch" type="xml">
+                <field name="customer_city_code" position="after">
+                    <field name="service_level_id"/>
+                </field>
+            </field>
+        </record>
+
+        <!-- ============ الصنف الافتراضي للتاجر ============ -->
+        <record id="view_partner_form_service_level" model="ir.ui.view">
+            <field name="name">res.partner.form.service.level</field>
+            <field name="model">res.partner</field>
+            <field name="inherit_id"
+                   ref="quick_delivery.view_partner_form_qcommerce"/>
+            <field name="arch" type="xml">
+                <field name="qd_sms_customer" position="after">
+                    <!-- لمن لا يُرسل الصنف في الحمولة: بطاقته هي
+                         التصريح، وسقف مدته يحرس شحناته. -->
+                    <field name="qd_service_level_id"
+                           options="{'no_create': True}"/>
+                </field>
+            </field>
+        </record>
+
+        <menuitem id="menu_qd_service_levels" name="أصناف الخدمة"
+                  parent="menu_quick_delivery_root"
+                  action="action_qd_service_levels" sequence="15"
+                  groups="quick_delivery.group_qd_manager"/>
+
+    </data>
+</odoo>

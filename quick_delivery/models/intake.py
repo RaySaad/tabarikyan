@@ -342,9 +342,16 @@ class QuickDeliveryInbox(models.Model):
         except (TypeError, ValueError):
             raise ValidationError(_('sla_minutes ليست رقماً'))
 
+        # الحارس نفسه للوارد الداخلي: الباب ليس الـAPI وحده - من يُرسل
+        # إلى رابط الاستقبال يُرسل الحمولة نفسها.
+        service = self.env['quick.delivery.order']._qd_service_vals(
+            client, data.get('service_level') or data.get('serviceLevel'),
+            sla_minutes)
+
         return {
             'merchant_order_id': str(data['order_id']).strip(),
             'sla_minutes': sla_minutes,
+            **service,
             'store_code': store.get('store_code'),
             'store_name': store['store_name'],
             'store_lat': self._qd_coordinate(store.get('lat'), 'store.lat'),
@@ -434,12 +441,18 @@ class QuickDeliveryInbox(models.Model):
             raise ValidationError(_('promisedMinutes ليست رقماً: %r')
                                   % fulfillment.get('promisedMinutes'))
 
+        # العثيم لا يُرسل صنفاً، فالصنف الافتراضي على بطاقته هو التصريح
+        # - وسقف مدته يحرس promisedMinutes.
+        service = self.env['quick.delivery.order']._qd_service_vals(
+            client, None, sla)
+
         return {
             'action': 'create',
             'merchant_order_id': reference,
             'vals': {
                 'merchant_order_id': reference,
                 'sla_minutes': sla,
+                **service,
                 'store_code': branch.get('code'),
                 'store_name': store_name,
                 'store_lat': self._qd_geo(branch.get('geo'), 'latitude',

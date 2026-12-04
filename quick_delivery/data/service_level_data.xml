@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- noupdate: أكواد الوسيط تُصحَّح باليد يوم يُعرف ما يُرسله
+         بالحرف، فلا يجوز أن يمسح التحديث تصحيحاً صحيحاً. -->
+    <data noupdate="1">
+
+        <!-- المخدوم اليوم: إسناد فوري، مندوبٌ لطلب. -->
+        <record id="qd_service_level_instant"
+                model="quick.delivery.service.level">
+            <field name="name">توصيل فوري</field>
+            <field name="code">INSTANT</field>
+            <field name="sequence">10</field>
+            <field name="dispatch_mode">immediate</field>
+            <field name="max_sla_minutes">120</field>
+        </record>
+
+        <record id="qd_service_level_food"
+                model="quick.delivery.service.level">
+            <field name="name">طعام</field>
+            <field name="code">FOOD</field>
+            <field name="sequence">20</field>
+            <field name="dispatch_mode">immediate</field>
+            <!-- أقصر من الفوري: وجبةٌ تبرد. -->
+            <field name="max_sla_minutes">90</field>
+        </record>
+
+        <!-- غير مخدوم حتى يُبنى خط السير: مسجَّلان ليُرفض الوارد منهما
+             برسالة تقول "أوقفناه" لا "لا نعرفه" - فرقٌ يعرف به الوسيط
+             أن العيب ليس في كتابته. -->
+        <record id="qd_service_level_same_day"
+                model="quick.delivery.service.level">
+            <field name="name">نفس اليوم</field>
+            <field name="code">SAME_DAY</field>
+            <field name="sequence">30</field>
+            <field name="dispatch_mode">batched</field>
+            <field name="max_sla_minutes">720</field>
+            <field name="active" eval="False"/>
+        </record>
+
+        <record id="qd_service_level_next_day"
+                model="quick.delivery.service.level">
+            <field name="name">يوم تالٍ</field>
+            <field name="code">NEXT_DAY</field>
+            <field name="sequence">40</field>
+            <field name="dispatch_mode">batched</field>
+            <field name="max_sla_minutes">2880</field>
+            <field name="active" eval="False"/>
+        </record>
+
+    </data>
+</odoo>

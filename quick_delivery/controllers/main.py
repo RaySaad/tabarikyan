@@ -11,6 +11,7 @@ from odoo.http import request, Response
 from odoo.tools import file_open
 
 from ..models.intake import MAX_BODY_BYTES
+from ..models.service_level import ServiceLevelError
 
 _logger = logging.getLogger(__name__)
 
@@ -268,6 +269,7 @@ class QuickCommerceController(http.Controller):
             'client_id': client.id,
             'merchant_order_id': merchant_order_id,
             'sla_minutes': sla_minutes,
+            **self._qd_service_vals(client, data, sla_minutes),
             'store_code': store.get('store_code'),
             'store_name': store['store_name'],
             'store_lat': _coordinate(store.get('lat'), 'store.lat'),
@@ -347,6 +349,22 @@ class QuickCommerceController(http.Controller):
                 400, code='unknown_operator')
         return {'origin_type': 'driver_stock',
                 'sim_operator_id': operator.id}
+
+    def _qd_service_vals(self, client, data, sla_minutes):
+        """صنف الخدمة من الحمولة - أو رفضٌ على الباب.
+
+        الرفض يُترجَم هنا من ValidationError إلى BadRequest برمزه:
+        القاعدة تسكن في النموذج ليراها الوارد الداخلي أيضاً، والترجمة
+        إلى لغة الـHTTP تسكن عند الباب.
+        """
+        # serviceLevel أيضاً: الوسطاء يكتبونها camelCase في وثائقهم،
+        # ورفض شحنة على حرفٍ كبير ليس حراسةً بل عناد.
+        code = data.get('service_level') or data.get('serviceLevel')
+        Order = request.env['quick.delivery.order'].sudo()
+        try:
+            return Order._qd_service_vals(client, code, sla_minutes)
+        except ServiceLevelError as error:
+            raise BadRequest(str(error), 400, code=error.qd_code)
 
     # ------------------------------------------------------------------
     def _qd_authenticate(self):
@@ -471,6 +489,10 @@ class QuickCommerceController(http.Controller):
             'tracking_url': order.tracking_url,
             'assigned_driver': order.driver_id.name or 'searching',
             'state': order.state,
+            # الصنف المقبول يُردّ صريحاً: الشريك يرسل INSTANT ويرى أننا
+            # قرأناها كذلك. وبلا هذا الصدى لا يُكتشف سوء الفهم إلا من
+            # شكوى عميل - أو لا يُكتشف.
+            'service_level': order.service_level_id.code or '',
         }
 
     # ==================================================================

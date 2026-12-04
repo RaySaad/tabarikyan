@@ -22,3 +22,5 @@ access_quick_delivery_sim_operator_manager,quick.delivery.sim.operator.manager,m
 access_quick_delivery_sim_dispatcher,quick.delivery.sim.dispatcher,model_quick_delivery_sim,quick_delivery.group_qd_dispatcher,1,1,0,0
 access_quick_delivery_sim_manager,quick.delivery.sim.manager,model_quick_delivery_sim,quick_delivery.group_qd_manager,1,1,1,1
 access_quick_delivery_sim_issue_manager,quick.delivery.sim.issue.manager,model_quick_delivery_sim_issue,quick_delivery.group_qd_manager,1,1,1,1
+access_quick_delivery_service_level_dispatcher,quick.delivery.service.level.dispatcher,model_quick_delivery_service_level,quick_delivery.group_qd_dispatcher,1,0,0,0
+access_quick_delivery_service_level_manager,quick.delivery.service.level.manager,model_quick_delivery_service_level,quick_delivery.group_qd_manager,1,1,1,1
