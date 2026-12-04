@@ -1,0 +1,321 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_quick_delivery_order_list" model="ir.ui.view">
+        <field name="name">quick.delivery.order.list</field>
+        <field name="model">quick.delivery.order</field>
+        <field name="arch" type="xml">
+            <list decoration-danger="state in ('searching_driver', 'failed') or needs_attention" decoration-success="state == 'delivered'">
+                <field name="needs_attention" column_invisible="1"/>
+                <field name="name"/>
+                <field name="merchant_order_id"/>
+                <field name="client_id"/>
+                <field name="store_name"/>
+                <field name="assign_attempts" string="مرات الإسناد"
+                       optional="hide"/>
+                <field name="decline_count" string="تخلّى عنه"
+                       optional="hide"/>
+                <field name="notify_seconds" string="ثوانٍ حتى علم المندوب"
+                       optional="hide"/>
+                <field name="delivery_distance" string="بُعده عن العميل (م)"
+                       optional="hide"/>
+                <field name="location_trusted" string="الموقع موثوق"
+                       optional="hide"/>
+                <field name="customer_name"/>
+                <field name="driver_id"/>
+                <field name="delivery_otp"/>
+                <field name="cod_amount" sum="مبلغ التحصيل"/>
+                <field name="is_cod_settled"/>
+                <field name="delivery_fee" sum="رسوم التوصيل" optional="show"/>
+                <field name="driver_commission" sum="عمولة المندوبين"
+                       optional="hide"/>
+                <field name="net_revenue" sum="الصافي" optional="hide"/>
+                <field name="state" widget="badge"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_quick_delivery_order_form" model="ir.ui.view">
+        <field name="name">quick.delivery.order.form</field>
+        <field name="model">quick.delivery.order</field>
+        <field name="arch" type="xml">
+            <!-- الاستمارة مُجمَّعة في موضع واحد.
+
+                 كانت تُرقَّع من أربعة ملفات - الشرائح والعهدة وصنف
+                 الخدمة والمستودع - كلٌّ يُسقط حقوله حيث اتّفق. فهبطت
+                 حقولُ الشريحة وسطَ عنوان الفرع، وصارت قراءةُ الشاشة
+                 تقتضي قراءةَ أربعة ملفات. والوراثة بين ملفات الوحدة
+                 الواحدة لا تشتري شيئاً: ما في الوحدة يُكتب في موضعه. -->
+            <form>
+                <header>
+                    <button name="auto_assign_nearest_driver"
+                            string="إسناد آلي لأقرب مندوب" type="object"
+                            class="btn-primary"
+                            invisible="state != 'searching_driver' or is_warehouse"/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="searching_driver,driver_assigned,arrived_at_store,picked_up,delivered,failed"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="تجريبي"
+                            bg_color="text-bg-warning"
+                            invisible="not is_sandbox"/>
+                    <widget name="web_ribbon" title="مستودع"
+                            bg_color="text-bg-info"
+                            invisible="not is_warehouse or is_sandbox"/>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <field name="needs_attention" invisible="1"/>
+                    <field name="is_sandbox" invisible="1"/>
+                    <field name="is_warehouse" invisible="1"/>
+                    <div class="alert alert-danger" role="alert"
+                         invisible="not needs_attention">
+                        <b>دار على عدة مندوبين بلا قبول.</b>
+                        التدوير التلقائي توقّف - أسنده يدوياً من غرفة
+                        العمليات، أو راجع سجلّ التخلّي.
+                    </div>
+                    <group>
+                        <group string="الحساب والخدمة">
+                            <field name="client_id"/>
+                            <field name="merchant_order_id"/>
+                            <field name="service_level_id"
+                                   options="{'no_create': True}"/>
+                            <field name="sla_minutes"/>
+                            <field name="sla_deadline"/>
+                        </group>
+                        <group string="العميل والعنوان">
+                            <field name="customer_name"/>
+                            <field name="customer_phone"/>
+                            <field name="address_notes"/>
+                            <field name="customer_city"/>
+                            <field name="customer_lat"/>
+                            <field name="customer_lng"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <!-- نقطة الاستلام أولاً: هي أول ما يُسأل عنه
+                             حين يتصل مندوب، وهي التي تقرر هل تُسنَد
+                             الشحنة أم تنتظر حمولة. -->
+                        <page string="الاستلام" name="qd_pickup">
+                            <group>
+                                <group string="الفرع / المستودع"
+                                       invisible="origin_type == 'driver_stock'">
+                                    <field name="store_id"
+                                           options="{'no_create': True}"/>
+                                    <field name="store_code"/>
+                                    <field name="store_name"/>
+                                    <field name="store_city"/>
+                                    <field name="store_lat"/>
+                                    <field name="store_lng"/>
+                                </group>
+                                <group string="مصدر البضاعة">
+                                    <field name="origin_type"/>
+                                    <field name="sim_operator_id"
+                                           invisible="origin_type != 'driver_stock'"
+                                           required="origin_type == 'driver_stock'"
+                                           options="{'no_create': True}"/>
+                                    <field name="sim_id" readonly="1"
+                                           invisible="not sim_id"/>
+                                    <field name="recipient_id_number"
+                                           invisible="origin_type != 'driver_stock'"/>
+                                </group>
+                            </group>
+                            <div class="alert alert-info" role="alert"
+                                 invisible="not is_warehouse">
+                                <b>شحنة مستودع.</b> لا تُسنَد لأقرب
+                                مندوب: تنتظر أن يمسحها المستودع في
+                                حمولة مندوبٍ باسمه.
+                            </div>
+                        </page>
+                        <page string="التنفيذ" name="qd_execution">
+                            <group>
+                                <group string="المندوب والعهدة">
+                                    <field name="driver_id"/>
+                                    <field name="accepted_at"
+                                           invisible="not driver_id"/>
+                                    <field name="custody_at"/>
+                                    <!-- يظهر حين يختلف عن رقمنا أو حين
+                                         يُسأل "بأيّ رمز استلمها":
+                                         ملصق التاجر يحمل رقمه لا
+                                         رقمنا. -->
+                                    <field name="custody_scan_code"
+                                           invisible="not custody_scan_code"/>
+                                    <field name="delivered_at"/>
+                                </group>
+                                <group string="إثبات التسليم">
+                                    <field name="delivery_otp"/>
+                                    <!-- يُعطى للعميل النهائي: يرى حالته
+                                         ومندوبه ورمز تسليمه. الرمز في
+                                         الرابط هو حارسه. -->
+                                    <field name="tracking_url"
+                                           widget="CopyClipboardChar"/>
+                                    <field name="pod_photo" widget="image"
+                                           class="oe_avatar"/>
+                                </group>
+                            </group>
+                            <group string="قياسات الإسناد والموقع">
+                                <group>
+                                    <field name="assign_attempts"
+                                           invisible="assign_attempts == 0"/>
+                                    <field name="notify_seconds"
+                                           invisible="notify_seconds == 0"/>
+                                </group>
+                                <group>
+                                    <field name="store_arrival_distance"
+                                           invisible="store_arrival_distance == 0"/>
+                                    <field name="delivery_distance"
+                                           invisible="delivery_distance == 0"/>
+                                    <field name="location_trusted"
+                                           invisible="location_trusted"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="المال" name="qd_money">
+                            <group>
+                                <group string="الرسوم والعمولة">
+                                    <field name="delivery_fee"/>
+                                    <field name="driver_commission"/>
+                                    <field name="net_revenue"/>
+                                    <field name="bags_count"/>
+                                </group>
+                                <group string="التحصيل">
+                                    <field name="payment_method"/>
+                                    <field name="cod_amount"/>
+                                    <field name="is_cod_settled"/>
+                                    <field name="cod_settled_at"/>
+                                </group>
+                            </group>
+                        </page>
+                        <!-- صفحةٌ لا تُفتح إلا حين تَلزم: التعذّر ليس
+                             حالةَ أغلب الشحنات، وحقلاه الفارغان في كل
+                             استمارةٍ ضجيج. -->
+                        <page string="التعذّر" name="qd_failure"
+                              invisible="not failure_reason and state not in ('failed', 'cancelled')">
+                            <group>
+                                <field name="failure_reason"/>
+                                <field name="failure_notes"/>
+                            </group>
+                        </page>
+                        <page string="الحمولة" name="qd_load"
+                              invisible="not load_line_ids">
+                            <field name="load_line_ids" readonly="1">
+                                <list>
+                                    <field name="load_id"/>
+                                    <field name="driver_id"/>
+                                    <field name="scanned_at"/>
+                                    <field name="returned_at"/>
+                                    <field name="result" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_quick_delivery_order_search" model="ir.ui.view">
+        <field name="name">quick.delivery.order.search</field>
+        <field name="model">quick.delivery.order</field>
+        <field name="arch" type="xml">
+            <!-- لم تكن للطلبات شاشة بحث إطلاقاً: مع سوبرماركت واحد
+                 تُحتمل القائمة، ومع العثيم وبندة وغيرهما تصير غير
+                 قابلة للقراءة - لا فلترة بالعميل ولا تجميع. -->
+            <search string="بحث الطلبات">
+                <field name="name" string="رقم التتبع أو طلب التاجر"
+                       filter_domain="['|', ('name', 'ilike', self),
+                                       ('merchant_order_id', 'ilike', self)]"/>
+                <field name="client_id"/>
+                <field name="customer_name"
+                       filter_domain="['|', ('customer_name', 'ilike', self),
+                                       ('customer_phone', 'ilike', self)]"
+                       string="العميل أو جواله"/>
+                <field name="driver_id"/>
+                <field name="store_id"/>
+                <field name="store_name"/>
+                <field name="customer_city_code" string="مدينة الوجهة"/>
+                <field name="service_level_id"/>
+
+                <filter name="filter_open" string="قيد التنفيذ"
+                        domain="[('state', 'in', ['searching_driver',
+                                 'driver_assigned', 'arrived_at_store',
+                                 'picked_up'])]"/>
+                <filter name="filter_unassigned" string="بلا مندوب"
+                        domain="[('state', '=', 'searching_driver')]"/>
+                <filter name="filter_attention" string="يحتاج غرفة العمليات"
+                        domain="[('needs_attention', '=', True)]"/>
+                <filter name="filter_in_custody" string="في عهدة مندوب"
+                        domain="[('in_driver_custody', '=', True)]"/>
+                <separator/>
+                <filter name="filter_warehouse" string="شحنات المستودع"
+                        domain="[('is_warehouse', '=', True)]"/>
+                <filter name="filter_dispatch" string="شحنات الإسناد الفوري"
+                        domain="[('is_warehouse', '=', False)]"/>
+                <separator/>
+                <filter name="filter_live" string="استبعاد التجريبي"
+                        domain="[('is_sandbox', '=', False)]"/>
+                <filter name="filter_sandbox" string="الطلبات التجريبية"
+                        domain="[('is_sandbox', '=', True)]"/>
+                <filter name="filter_not_accepted" string="أُسند ولم يُقبل"
+                        domain="[('state', '=', 'driver_assigned'),
+                                 ('accepted_at', '=', False)]"/>
+                <filter name="filter_untrusted_location" string="أُغلق بلا موقع موثوق"
+                        domain="[('location_trusted', '=', False)]"/>
+                <filter name="filter_late" string="تجاوزت الوقت"
+                        domain="[('sla_deadline', '&lt;',
+                                  datetime.datetime.now()
+                                  .strftime('%Y-%m-%d %H:%M:%S')),
+                                 ('state', 'in', ['searching_driver',
+                                  'driver_assigned', 'arrived_at_store',
+                                  'picked_up'])]"/>
+                <separator/>
+                <filter name="filter_delivered" string="مسلَّمة"
+                        domain="[('state', '=', 'delivered')]"/>
+                <filter name="filter_failed" string="تعذّر تسليمها"
+                        domain="[('state', 'in', ['failed', 'cancelled'])]"/>
+                <separator/>
+                <filter name="filter_cod" string="تحصيل نقدي"
+                        domain="[('payment_method', '=', 'COD')]"/>
+                <filter name="filter_cod_unsettled" string="عهدة غير مسوّاة"
+                        domain="[('payment_method', '=', 'COD'),
+                                 ('state', '=', 'delivered'),
+                                 ('is_cod_settled', '=', False)]"/>
+                <separator/>
+                <filter name="filter_today" string="اليوم"
+                        domain="[('create_date', '&gt;=',
+                                  context_today().strftime('%Y-%m-%d 00:00:00'))]"/>
+                <filter name="filter_this_month" string="هذا الشهر"
+                        domain="[('create_date', '&gt;=',
+                                  (context_today() + relativedelta(day=1))
+                                  .strftime('%Y-%m-%d 00:00:00'))]"/>
+                <separator/>
+                <filter name="group_client" string="السوبرماركت"
+                        context="{'group_by': 'client_id'}"/>
+                <filter name="group_state" string="الحالة"
+                        context="{'group_by': 'state'}"/>
+                <filter name="group_driver" string="المندوب"
+                        context="{'group_by': 'driver_id'}"/>
+                <!-- على الفرع المسجَّل لا على اسمه النصّي: الاسم
+                     يُكتب في كل طرد فيتعدد رسمه، فينقسم الفرع الواحد
+                     مجموعتَين في التقرير. -->
+                <filter name="group_store" string="الفرع"
+                        context="{'group_by': 'store_id'}"/>
+                <filter name="group_service_level" string="صنف الخدمة"
+                        context="{'group_by': 'service_level_id'}"/>
+                <filter name="group_payment" string="طريقة الدفع"
+                        context="{'group_by': 'payment_method'}"/>
+                <filter name="group_month" string="الشهر"
+                        context="{'group_by': 'create_date:month'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_quick_delivery_orders" model="ir.actions.act_window">
+        <field name="name">جميع طلبات التوصيل</field>
+        <field name="res_model">quick.delivery.order</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_quick_delivery_order_search"/>
+        <field name="context">{'search_default_filter_today': 1,
+                               'search_default_filter_live': 1}</field>
+    </record>
+</odoo>

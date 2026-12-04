@@ -168,50 +168,5 @@
             </field>
         </record>
 
-        <!-- ============ نوع المندوب وطريقة التنفيذ ============ -->
-        <record id="view_qd_driver_form_kind" model="ir.ui.view">
-            <field name="name">quick.delivery.driver.form.kind</field>
-            <field name="model">quick.delivery.driver</field>
-            <field name="inherit_id"
-                   ref="quick_delivery.view_quick_delivery_driver_form"/>
-            <field name="arch" type="xml">
-                <field name="driver_status" position="before">
-                    <field name="driver_kind"/>
-                </field>
-            </field>
-        </record>
-
-        <record id="view_partner_form_fulfilment" model="ir.ui.view">
-            <field name="name">res.partner.form.fulfilment</field>
-            <field name="model">res.partner</field>
-            <field name="inherit_id"
-                   ref="quick_delivery.view_partner_form_qcommerce"/>
-            <field name="arch" type="xml">
-                <field name="qd_service_level_id" position="after">
-                    <!-- شحنات تاجر "المستودع" لا تُسنَد تلقائياً:
-                         تنتظر حمولة. -->
-                    <field name="qd_fulfilment"/>
-                </field>
-            </field>
-        </record>
-
-        <record id="view_qd_order_form_warehouse" model="ir.ui.view">
-            <field name="name">quick.delivery.order.form.warehouse</field>
-            <field name="model">quick.delivery.order</field>
-            <field name="inherit_id"
-                   ref="quick_delivery.view_quick_delivery_order_form"/>
-            <field name="arch" type="xml">
-                <field name="custody_at" position="before">
-                    <field name="is_warehouse"
-                           invisible="not is_warehouse"/>
-                </field>
-            </field>
-        </record>
-
-        <menuitem id="menu_qd_loads" name="حمولات المستودع"
-                  parent="menu_quick_drivers_section"
-                  action="action_qd_loads" sequence="3"
-                  groups="quick_delivery.group_qd_dispatcher"/>
-
     </data>
 </odoo>

@@ -178,66 +178,11 @@
         </record>
 
         <!-- ============ الشرائح على بطاقة المندوب ============ -->
-        <record id="view_qd_driver_form_sim" model="ir.ui.view">
-            <field name="name">quick.delivery.driver.form.sim</field>
-            <field name="model">quick.delivery.driver</field>
-            <field name="inherit_id"
-                   ref="quick_delivery.view_quick_delivery_driver_form"/>
-            <field name="arch" type="xml">
-                <xpath expr="//notebook" position="inside">
-                    <page string="الشرائح في عهدته"
-                          invisible="sim_count == 0">
-                        <field name="sim_count" invisible="1"/>
-                        <field name="sim_ids" nolabel="1" readonly="1">
-                            <list>
-                                <field name="serial"/>
-                                <field name="operator_id"/>
-                                <field name="issued_at"/>
-                                <button name="action_return_to_stock"
-                                        type="object" string="إرجاع"
-                                        icon="fa-undo"/>
-                            </list>
-                        </field>
-                    </page>
-                </xpath>
-            </field>
-        </record>
 
         <!-- ============ حقول الشريحة على الطلب ============ -->
-        <record id="view_qd_order_form_sim" model="ir.ui.view">
-            <field name="name">quick.delivery.order.form.sim</field>
-            <field name="model">quick.delivery.order</field>
-            <field name="inherit_id"
-                   ref="quick_delivery.view_quick_delivery_order_form"/>
-            <field name="arch" type="xml">
-                <field name="store_name" position="before">
-                    <field name="origin_type"/>
-                    <field name="sim_operator_id"
-                            invisible="origin_type != 'driver_stock'"
-                            required="origin_type == 'driver_stock'"
-                            options="{'no_create': True}"/>
-                    <field name="sim_id" readonly="1"
-                            invisible="not sim_id"/>
-                    <field name="recipient_id_number"
-                            invisible="origin_type != 'driver_stock'"/>
-                </field>
-            </field>
-        </record>
 
         <!-- ==================== القوائم ==================== -->
-        <menuitem id="menu_qd_sims" name="سجل الشرائح"
-                  parent="menu_quick_sims_section"
-                  action="action_qd_sims" sequence="1"
-                  groups="quick_delivery.group_qd_dispatcher"/>
-        <menuitem id="menu_qd_sim_issue" name="صرف شرائح لمندوب"
-                  parent="menu_quick_sims_section"
-                  action="action_qd_sim_issue" sequence="2"
-                  groups="quick_delivery.group_qd_manager"/>
         <!-- المشغّلون إعدادٌ يُفتح مرةً عند التعاقد، لا شاشة عمل -->
-        <menuitem id="menu_qd_sim_operators" name="مشغّلو الاتصالات"
-                  parent="menu_quick_config_section"
-                  action="action_qd_sim_operators" sequence="2"
-                  groups="quick_delivery.group_qd_manager"/>
 
     </data>
 </odoo>

@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============ المندوبون (كيان مستقل لا مستخدمو أودو) ============ -->
+    <record id="view_quick_delivery_driver_list" model="ir.ui.view">
+        <field name="name">quick.delivery.driver.list</field>
+        <field name="model">quick.delivery.driver</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="driver_status == 'offline'"
+                  decoration-success="driver_status == 'online'"
+                  decoration-warning="not has_pin">
+                <field name="name"/>
+                <field name="phone"/>
+                <field name="driver_kind" widget="badge"/>
+                <field name="vehicle_plate" optional="show"/>
+                <field name="client_ids" widget="many2many_tags"
+                       string="التجّار" optional="show"/>
+                <field name="driver_status" widget="badge"
+                       decoration-success="driver_status == 'online'"
+                       decoration-warning="driver_status == 'busy'"/>
+                <field name="has_pin" string="له رمز دخول"/>
+                <field name="today_delivered_count"/>
+                <field name="cod_custody_balance" sum="إجمالي العهدة"/>
+                <field name="last_ping" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_quick_delivery_driver_form" model="ir.ui.view">
+        <field name="name">quick.delivery.driver.form</field>
+        <field name="model">quick.delivery.driver</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_generate_pin" type="object"
+                            string="توليد رمز دخول" class="btn-primary"
+                            groups="quick_delivery.group_qd_manager"
+                            help="يُعرض الرمز مرة واحدة ثم يُخزَّن مُعمّى."/>
+                    <button name="action_revoke_sessions" type="object"
+                            string="إنهاء جلسات الأجهزة"
+                            groups="quick_delivery.group_qd_manager"
+                            help="لجوال مفقود أو مندوب أُوقف: يخرج من التطبيق فوراً."/>
+                    <button name="action_settle_driver_cod" type="object"
+                            string="تسوية عهدة التحصيل (COD)" class="btn-success"
+                            groups="quick_delivery.group_qd_manager"
+                            invisible="cod_custody_balance == 0"/>
+                    <button name="action_qd_test_push" type="object"
+                            string="جرّب الإشعار الآن"
+                            groups="quick_delivery.group_qd_manager"
+                            invisible="push_device_count == 0"
+                            help="يُرسل إشعاراً تجريبياً إلى جواله فوراً - قبل أن يضيع طلب حقيقي."/>
+                    <field name="push_device_count" invisible="1"/>
+                    <field name="driver_status" widget="statusbar"
+                           statusbar_visible="offline,online,busy"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="موقوف"
+                            bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="اسم المندوب"/></h1>
+                    </div>
+                    <group>
+                        <group string="البيانات ودخول التطبيق">
+                            <!-- أول ما يُسأل عنه: مندوب المستودع خارج
+                                 الإسناد التلقائي تماماً، فنوعُه يقرر
+                                 أيَّ عملٍ يصله أصلاً. -->
+                            <field name="driver_kind"/>
+                            <field name="phone" placeholder="05XXXXXXXX"/>
+                            <field name="vehicle_plate"/>
+                            <field name="is_sandbox" readonly="1"
+                                   invisible="not is_sandbox"/>
+                            <field name="client_ids" widget="many2many_tags"
+                                   options="{'no_create': True}"
+                                   placeholder="اتركه فارغاً ليخدم الجميع"/>
+                            <field name="active" widget="boolean_toggle"/>
+                            <field name="has_pin"/>
+                            <!-- يُكتب يدوياً أو يُولَّد بالزر. لا يُقرأ
+                                 بعد الحفظ: المخزَّن بصمة لا نصّ. -->
+                            <field name="pin" password="True"
+                                   placeholder="4 إلى 6 أرقام"
+                                   groups="quick_delivery.group_qd_manager"/>
+                        </group>
+                        <group string="الجلسة الحالية"
+                               groups="quick_delivery.group_qd_manager">
+                            <field name="session_expiry"/>
+                            <field name="session_device"/>
+                            <field name="login_locked_until"/>
+                            <field name="login_fail_count"/>
+                        </group>
+                    </group>
+                    <group>
+                        <group string="الموقع والحالة">
+                            <field name="current_lat"/>
+                            <field name="current_lng"/>
+                            <field name="last_ping"/>
+                        </group>
+                        <group string="المحفظة والعهدة">
+                            <field name="commission_per_order"/>
+                            <field name="cod_custody_balance"/>
+                            <field name="today_delivered_count"/>
+                            <field name="today_earnings"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="طلبات المندوب">
+                            <field name="order_ids" readonly="1">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="client_id"/>
+                                    <field name="customer_name"/>
+                                    <field name="cod_amount"/>
+                                    <field name="is_cod_settled"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="في عهدته" name="qd_custody_orders"
+                              invisible="custody_order_count == 0">
+                            <field name="custody_order_count" invisible="1"/>
+                            <field name="custody_order_ids" readonly="1">
+                                <list string="في عهدته">
+                                    <field name="name"/>
+                                    <field name="client_id"/>
+                                    <field name="customer_name"/>
+                                    <field name="custody_at"/>
+                                    <field name="custody_scan_code"
+                                           optional="show"/>
+                                    <field name="cod_amount" sum="التحصيل"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="حمولاته" name="qd_loads"
+                              invisible="driver_kind != 'warehouse'">
+                            <field name="load_ids" readonly="1">
+                                <list string="الحمولات"
+                                      decoration-danger="state == 'out' and missing_count &gt; 0"
+                                      decoration-muted="state == 'done'">
+                                    <field name="name"/>
+                                    <field name="date"/>
+                                    <field name="issued_count"/>
+                                    <field name="delivered_count"/>
+                                    <field name="returned_count"/>
+                                    <field name="missing_count"/>
+                                    <field name="state" widget="badge"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="الشرائح في عهدته" name="qd_sims"
+                              invisible="sim_count == 0">
+                            <field name="sim_count" invisible="1"/>
+                            <field name="sim_ids" nolabel="1" readonly="1">
+                                <list>
+                                    <field name="serial"/>
+                                    <field name="operator_id"/>
+                                    <field name="issued_at"/>
+                                    <button name="action_return_to_stock"
+                                            type="object" string="إرجاع"
+                                            icon="fa-undo"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="ملاحظات" name="qd_notes">
+                            <field name="notes" placeholder="..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_quick_delivery_driver_search" model="ir.ui.view">
+        <field name="name">quick.delivery.driver.search</field>
+        <field name="model">quick.delivery.driver</field>
+        <field name="arch" type="xml">
+            <search string="بحث المندوبين">
+                <field name="name"/>
+                <field name="phone"/>
+                <field name="vehicle_plate"/>
+                <field name="client_ids" string="التاجر"/>
+                <filter name="filter_instant" string="مندوبو الفوري"
+                        domain="[('driver_kind', '=', 'instant')]"/>
+                <filter name="filter_warehouse_driver" string="مندوبو المستودع"
+                        domain="[('driver_kind', '=', 'warehouse')]"/>
+                <separator/>
+                <filter name="filter_online" string="متاح الآن"
+                        domain="[('driver_status', '=', 'online')]"/>
+                <filter name="filter_dedicated" string="مخصَّص لشركة"
+                        domain="[('serves_all_clients', '=', False)]"/>
+                <filter name="filter_busy" string="في مهمة"
+                        domain="[('driver_status', '=', 'busy')]"/>
+                <filter name="filter_no_pin" string="بلا رمز دخول"
+                        domain="[('has_pin', '=', False)]"/>
+                <separator/>
+                <filter name="filter_real" string="استبعاد التجريبي"
+                        domain="[('is_sandbox', '=', False)]"/>
+                <filter name="filter_sandbox_driver" string="المندوبون التجريبيون"
+                        domain="[('is_sandbox', '=', True)]"/>
+                <separator/>
+                <filter name="filter_archived" string="الموقوفون"
+                        domain="[('active', '=', False)]"/>
+                <separator/>
+                <filter name="group_status" string="الحالة"
+                        context="{'group_by': 'driver_status'}"/>
+                <filter name="group_kind" string="نوع المندوب"
+                        context="{'group_by': 'driver_kind'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_quick_delivery_drivers" model="ir.actions.act_window">
+        <field name="name">المندوبون</field>
+        <field name="res_model">quick.delivery.driver</field>
+        <field name="view_mode">list,form</field>
+        <!-- التجريبي مستبعَد افتراضياً: ليس طاقةً تُحسب، وظهوره بين
+             المندوبين يجعل غرفة العمليات تعدّ من لا يوجد. -->
+        <field name="context">{'search_default_filter_real': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">سجّل أول مندوب</p>
+            <p>المندوب هنا ليس مستخدم أودو ولا يحتاج رخصة. أضفه، ولّد له
+               رمز دخول، وأعطه رابط التطبيق: <b>/driver</b></p>
+        </field>
+    </record>
+</odoo>

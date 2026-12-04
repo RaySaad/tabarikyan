@@ -52,51 +52,6 @@
         </record>
 
         <!-- ============ الصنف على الطلب ============ -->
-        <record id="view_qd_order_form_service_level" model="ir.ui.view">
-            <field name="name">quick.delivery.order.form.service.level</field>
-            <field name="model">quick.delivery.order</field>
-            <field name="inherit_id"
-                   ref="quick_delivery.view_quick_delivery_order_form"/>
-            <field name="arch" type="xml">
-                <field name="sla_minutes" position="before">
-                    <field name="service_level_id"
-                           options="{'no_create': True}"/>
-                </field>
-            </field>
-        </record>
-
-        <record id="view_qd_order_search_service_level" model="ir.ui.view">
-            <field name="name">quick.delivery.order.search.service.level</field>
-            <field name="model">quick.delivery.order</field>
-            <field name="inherit_id"
-                   ref="quick_delivery.view_quick_delivery_order_search"/>
-            <field name="arch" type="xml">
-                <field name="customer_city_code" position="after">
-                    <field name="service_level_id"/>
-                </field>
-            </field>
-        </record>
-
-        <!-- ============ الصنف الافتراضي للتاجر ============ -->
-        <record id="view_partner_form_service_level" model="ir.ui.view">
-            <field name="name">res.partner.form.service.level</field>
-            <field name="model">res.partner</field>
-            <field name="inherit_id"
-                   ref="quick_delivery.view_partner_form_qcommerce"/>
-            <field name="arch" type="xml">
-                <field name="qd_sms_customer" position="after">
-                    <!-- لمن لا يُرسل الصنف في الحمولة: بطاقته هي
-                         التصريح، وسقف مدته يحرس شحناته. -->
-                    <field name="qd_service_level_id"
-                           options="{'no_create': True}"/>
-                </field>
-            </field>
-        </record>
-
-        <menuitem id="menu_qd_service_levels" name="أصناف الخدمة"
-                  parent="menu_quick_config_section"
-                  action="action_qd_service_levels" sequence="1"
-                  groups="quick_delivery.group_qd_manager"/>
 
     </data>
 </odoo>

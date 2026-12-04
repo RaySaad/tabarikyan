@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <!-- ============ الوارد الخام من أنظمة التجّار ============ -->
+    <record id="view_quick_delivery_inbox_list" model="ir.ui.view">
+        <field name="name">quick.delivery.inbox.list</field>
+        <field name="model">quick.delivery.inbox</field>
+        <field name="arch" type="xml">
+            <list string="الوارد" create="0"
+                  decoration-danger="state == 'failed'"
+                  decoration-muted="state in ('mapped', 'ignored')">
+                <header>
+                    <button name="action_replay" type="object"
+                            string="إعادة معالجة المحدَّد" class="btn-primary"/>
+                </header>
+                <field name="received_at"/>
+                <field name="client_id"/>
+                <field name="remote_addr" optional="show"/>
+                <field name="order_id" optional="show"/>
+                <field name="attempts" optional="hide"/>
+                <field name="result_note" string="ما حدث" optional="show"/>
+                <field name="error" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'mapped'"
+                       decoration-muted="state == 'ignored'"
+                       decoration-danger="state == 'failed'"/>
+                <button name="action_replay" type="object" icon="fa-repeat"
+                        title="إعادة المعالجة"
+                        invisible="state in ('mapped', 'ignored')"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_quick_delivery_inbox_form" model="ir.ui.view">
+        <field name="name">quick.delivery.inbox.form</field>
+        <field name="model">quick.delivery.inbox</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_replay" type="object"
+                            string="إعادة المعالجة" class="btn-primary"
+                            invisible="state in ('mapped', 'ignored')"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <group>
+                        <group>
+                            <field name="client_id"/>
+                            <field name="received_at"/>
+                            <field name="remote_addr"/>
+                            <field name="endpoint_code"/>
+                        </group>
+                        <group>
+                            <field name="order_id"/>
+                            <field name="attempts"/>
+                            <field name="result_note"/>
+                            <field name="error"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="الجسم كما وصل">
+                            <!-- هذا هو الدليل: ما أرسله التاجر حرفياً،
+                                 ومنه يُكتب المُحوّل. -->
+                            <field name="raw_body" widget="text"
+                                   options="{'resizable': true}"/>
+                        </page>
+                        <page string="الترويسات">
+                            <!-- الأسرار مقنَّعة: نعرف أي ترويسة
+                                 استعملوها وشكلها، ولا نحتفظ بسرّهم. -->
+                            <field name="headers" widget="json"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_quick_delivery_inbox_search" model="ir.ui.view">
+        <field name="name">quick.delivery.inbox.search</field>
+        <field name="model">quick.delivery.inbox</field>
+        <field name="arch" type="xml">
+            <search string="بحث الوارد">
+                <field name="client_id"/>
+                <field name="raw_body" string="بحث في الجسم"/>
+                <filter name="filter_pending" string="بانتظار التحويل"
+                        domain="[('state', '=', 'received')]"/>
+                <filter name="filter_failed" string="تعذّر تحويله"
+                        domain="[('state', '=', 'failed')]"/>
+                <filter name="filter_not_mapped" string="يحتاج معالجة"
+                        domain="[('state', 'not in', ['mapped', 'ignored'])]"/>
+                <filter name="filter_ignored" string="مُهمَل"
+                        domain="[('state', '=', 'ignored')]"/>
+                <separator/>
+                <filter name="group_client" string="السوبرماركت"
+                        context="{'group_by': 'client_id'}"/>
+                <filter name="group_state" string="الحالة"
+                        context="{'group_by': 'state'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_quick_delivery_inbox" model="ir.actions.act_window">
+        <field name="name">الوارد من أنظمة التجّار</field>
+        <field name="res_model">quick.delivery.inbox</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_filter_not_mapped': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">لم يصل شيء بعد</p>
+            <p>كل نداء يصل من نظام التاجر يُحفظ هنا كما وصل — الجسم
+               والترويسات والوقت والعنوان. منه يُكتب مُحوّل صيغته، وبزر
+               <b>إعادة المعالجة</b> يصير ما التُقط طلبات فعلية.</p>
+        </field>
+    </record>
+
+    <!-- ============ صادر إبلاغ التاجر (Webhook) ============ -->
+    <record id="view_quick_delivery_webhook_list" model="ir.ui.view">
+        <field name="name">quick.delivery.webhook.list</field>
+        <field name="model">quick.delivery.webhook</field>
+        <field name="arch" type="xml">
+            <list string="إبلاغات التاجر" create="0"
+                  decoration-danger="state == 'failed'"
+                  decoration-muted="state == 'sent'">
+                <field name="create_date" string="وقت الحدث"/>
+                <field name="order_id"/>
+                <field name="client_id"/>
+                <field name="attempts"/>
+                <field name="response_code" optional="show"/>
+                <field name="next_attempt_at" optional="hide"/>
+                <field name="sent_at" optional="hide"/>
+                <field name="last_error" optional="show"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'sent'"
+                       decoration-danger="state == 'failed'"/>
+                <button name="action_retry" type="object" icon="fa-repeat"
+                        title="إعادة المحاولة" invisible="state == 'sent'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_quick_delivery_webhooks" model="ir.actions.act_window">
+        <field name="name">إبلاغات التاجر (Webhook)</field>
+        <field name="res_model">quick.delivery.webhook</field>
+        <field name="view_mode">list</field>
+        <field name="context">{'search_default_filter_not_sent': 1}</field>
+    </record>
+
+    <record id="view_quick_delivery_webhook_search" model="ir.ui.view">
+        <field name="name">quick.delivery.webhook.search</field>
+        <field name="model">quick.delivery.webhook</field>
+        <field name="arch" type="xml">
+            <search string="بحث الإبلاغات">
+                <field name="order_id"/>
+                <field name="client_id"/>
+                <filter name="filter_not_sent" string="لم يُرسل بعد"
+                        domain="[('state', '!=', 'sent')]"/>
+                <filter name="filter_failed" string="فشل نهائياً"
+                        domain="[('state', '=', 'failed')]"/>
+                <separator/>
+                <filter name="group_client" string="السوبرماركت"
+                        context="{'group_by': 'client_id'}"/>
+                <filter name="group_state" string="الحالة"
+                        context="{'group_by': 'state'}"/>
+            </search>
+        </field>
+    </record>
+</odoo>

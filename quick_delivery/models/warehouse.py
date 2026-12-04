@@ -30,18 +30,6 @@ from odoo.exceptions import UserError, ValidationError
 _logger = logging.getLogger(__name__)
 
 
-class ResPartnerFulfilment(models.Model):
-    _inherit = 'res.partner'
-
-    qd_fulfilment = fields.Selection([
-        ('dispatch', 'إسناد فوري من الفرع'),
-        ('warehouse', 'من المستودع بحمولة'),
-    ], string='طريقة التنفيذ', default='dispatch', required=True,
-        help='طريقة التنفيذ صفةُ التعاقد لا صفةُ كل شحنة: تاجرٌ تصل '
-             'بضاعته مستودعَنا لا تُسنَد شحناته لأقرب مندوب - تنتظر '
-             'حمولة. وسوبرماركت نخدم فروعه يُسنَد فوراً.')
-
-
 class QuickDeliveryDriverKind(models.Model):
     _inherit = 'quick.delivery.driver'
 
@@ -59,24 +47,10 @@ class QuickDeliveryDriverKind(models.Model):
 class QuickDeliveryOrderWarehouse(models.Model):
     _inherit = 'quick.delivery.order'
 
-    is_warehouse = fields.Boolean(
-        string='شحنة مستودع', readonly=True, copy=False, index=True,
-        help='تُقرأ من بطاقة التاجر عند الإنشاء ولا تتغيّر بعدها: لو '
-             'كانت مرتبطةً بالبطاقة حيّاً لانقلب تصنيف شحنات الأمس '
-             'يوم يُغيَّر تعاقد التاجر.')
+    # is_warehouse نفسه يُعلَن في store.py مع طريقة التنفيذ التي
+    # تُشتقّ منها: مَن يقرر أمرُه أحقُّ بتعريفه ممّن يستهلكه.
     load_line_ids = fields.One2many('quick.delivery.load.line', 'order_id',
                                     string='سطور الحمولة')
-
-    @api.model_create_multi
-    def create(self, vals_list):
-        # قبل super لا بعده: الإسناد التلقائي يجري داخل create
-        # الأساسي، فكتابة العلَم بعده تأتي وقد أُسندت الشحنة.
-        Partner = self.env['res.partner'].sudo()
-        for vals in vals_list:
-            if 'is_warehouse' not in vals and vals.get('client_id'):
-                vals['is_warehouse'] = Partner.browse(
-                    vals['client_id']).qd_fulfilment == 'warehouse'
-        return super().create(vals_list)
 
     def auto_assign_nearest_driver(self, max_radius_km=None):
         """شحنة المستودع لا تُسنَد تلقائياً - تنتظر مسحةَ التحميل.

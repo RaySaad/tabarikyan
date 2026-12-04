@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="view_qd_store_list" model="ir.ui.view">
+        <field name="name">quick.delivery.store.list</field>
+        <field name="model">quick.delivery.store</field>
+        <field name="arch" type="xml">
+            <list string="الفروع والمستودعات" editable="bottom"
+                  decoration-info="fulfilment == 'warehouse'">
+                <field name="client_id"/>
+                <field name="code"/>
+                <field name="name"/>
+                <field name="fulfilment" widget="badge"/>
+                <field name="city"/>
+                <field name="city_code" optional="hide"/>
+                <field name="lat"/>
+                <field name="lng"/>
+                <field name="order_count" optional="show"/>
+                <field name="active" widget="boolean_toggle" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_qd_store_form" model="ir.ui.view">
+        <field name="name">quick.delivery.store.form</field>
+        <field name="model">quick.delivery.store</field>
+        <field name="arch" type="xml">
+            <form string="فرع / مستودع">
+                <sheet>
+                    <widget name="web_ribbon" title="مُغلق"
+                            bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name"
+                                   placeholder="اسم الفرع كما يعرفه التاجر"/></h1>
+                    </div>
+                    <group>
+                        <group string="الهوية">
+                            <field name="client_id"
+                                   options="{'no_create': True}"/>
+                            <field name="code"
+                                   placeholder="مثل: RYD-NKH"/>
+                            <field name="fulfilment"/>
+                            <field name="active" widget="boolean_toggle"/>
+                        </group>
+                        <group string="الموقع">
+                            <field name="lat"/>
+                            <field name="lng"/>
+                            <field name="city"/>
+                            <field name="city_code"
+                                   placeholder="RIYADH"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-info" role="alert"
+                         invisible="fulfilment != 'warehouse'">
+                        <b>مستودع.</b> شحنات هذا الفرع لا تُسنَد لأقرب
+                        مندوب: تنتظر أن يمسحها المستودع في حمولة مندوب
+                        مستودعٍ باسمه، ويُجرَد الباقي آخر اليوم.
+                    </div>
+                    <group>
+                        <field name="order_count" readonly="1"/>
+                        <field name="note" placeholder="ساعات الاستلام، باب التحميل، اسم المسؤول..."/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_qd_store_search" model="ir.ui.view">
+        <field name="name">quick.delivery.store.search</field>
+        <field name="model">quick.delivery.store</field>
+        <field name="arch" type="xml">
+            <search string="بحث الفروع">
+                <field name="name"/>
+                <field name="code"/>
+                <field name="client_id"/>
+                <field name="city"/>
+                <filter name="filter_dispatch" string="فروع الإسناد الفوري"
+                        domain="[('fulfilment', '=', 'dispatch')]"/>
+                <filter name="filter_warehouse" string="المستودعات"
+                        domain="[('fulfilment', '=', 'warehouse')]"/>
+                <separator/>
+                <filter name="filter_closed" string="المُغلقة"
+                        domain="[('active', '=', False)]"/>
+                <separator/>
+                <filter name="group_client" string="الحساب"
+                        context="{'group_by': 'client_id'}"/>
+                <filter name="group_fulfilment" string="طريقة التنفيذ"
+                        context="{'group_by': 'fulfilment'}"/>
+                <filter name="group_city" string="المدينة"
+                        context="{'group_by': 'city'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_qd_stores" model="ir.actions.act_window">
+        <field name="name">الفروع والمستودعات</field>
+        <field name="res_model">quick.delivery.store</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_qd_store_search"/>
+        <field name="context">{'search_default_group_client': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">سجّل أول فرع</p>
+            <p>نقطةُ الاستلام تُكتب مرةً هنا، لا في كل طرد. فمن أرسل
+               <code>store_code</code> لفرعٍ مسجَّل لم يُطالَب باسمٍ ولا
+               إحداثية، ورقمٌ مخطوءٌ في خط العرض لا يُرسل مندوباً إلى
+               مدينةٍ أخرى.</p>
+            <p>وهنا تسكن <b>طريقة التنفيذ</b>: فرعُ سوبرماركت يُسنَد
+               فوراً لأقرب مندوب، والمستودع ينتظر حمولةً تُمسح باسم
+               مندوب. وحسابٌ واحد قد يجمع الاثنين - وهذا حال الوسيط
+               الذي يُرسل عن متاجرَ غيره.</p>
+        </field>
+    </record>
+
+</odoo>

@@ -29,3 +29,5 @@ access_quick_delivery_load_manager,quick.delivery.load.manager,model_quick_deliv
 access_quick_delivery_load_line_dispatcher,quick.delivery.load.line.dispatcher,model_quick_delivery_load_line,quick_delivery.group_qd_dispatcher,1,1,1,0
 access_quick_delivery_load_line_manager,quick.delivery.load.line.manager,model_quick_delivery_load_line,quick_delivery.group_qd_manager,1,1,1,1
 access_quick_delivery_load_scan_dispatcher,quick.delivery.load.scan.dispatcher,model_quick_delivery_load_scan,quick_delivery.group_qd_dispatcher,1,1,1,1
+access_quick_delivery_store_dispatcher,quick.delivery.store.dispatcher,model_quick_delivery_store,quick_delivery.group_qd_dispatcher,1,0,0,0
+access_quick_delivery_store_manager,quick.delivery.store.manager,model_quick_delivery_store,quick_delivery.group_qd_manager,1,1,1,1

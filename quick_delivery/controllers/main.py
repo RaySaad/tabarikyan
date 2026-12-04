@@ -63,9 +63,17 @@ def api_endpoint(func):
                 response.headers['Retry-After'] = str(retry_after)
             return response
         except (UserError, ValidationError) as error:
-            return _json_response(
-                {'status': 'error', 'error': error.args[0] if error.args
-                 else _('بيانات غير صالحة')}, 400)
+            payload = {'status': 'error',
+                       'error': error.args[0] if error.args
+                       else _('بيانات غير صالحة')}
+            # رمزُ الرفض يَعبُر وإن رُفع من عمق النموذج: حُرّاس
+            # الباب (الفرع، صنف الخدمة) يُرفعون من create لا من
+            # المسار، وبلا هذا السطر يصل الشريك نصٌّ عربي بلا رمزٍ
+            # يُفرّق به بين علّةٍ في حمولته وعلّةٍ في جدولنا.
+            code = getattr(error, 'qd_code', None)
+            if code:
+                payload['code'] = code
+            return _json_response(payload, 400)
         except AccessError:
             return _json_response({'status': 'error',
                                    'error': 'Forbidden'}, 403)
@@ -122,7 +130,15 @@ def _require(data, *names):
         raise BadRequest('حقول مطلوبة ناقصة: %s' % ', '.join(missing))
 
 
-def _coordinate(value, label):
+def _coordinate(value, label, optional=False):
+    """إحداثية من الحمولة. و optional لمن كَفَلها جدولُ الفروع.
+
+    الكفالة لا التهاون: من أرسل كودَ فرعٍ مسجَّلٍ عندنا فإحداثيتُه
+    في جدولنا أصحُّ من نسخةٍ يُعيد كتابتها في كل طرد. وإن لم يُطابق
+    كودُه فرعاً رفَضه create باسم العلّة، فلا يَمرّ صفرٌ صامت.
+    """
+    if optional and value in (None, '', 0, 0.0, '0'):
+        return 0.0
     try:
         number = float(value)
     except (TypeError, ValueError):
@@ -262,7 +278,13 @@ class QuickCommerceController(http.Controller):
         pay = data.get('payment') or {}
 
         _require(data, 'order_id')
-        _require(store, 'store_name')
+        # اسم الفرع يُفحص قبل العميل لا بعده: الترتيب هو ما يقرؤه
+        # المُتَّصِل في رسالة الرفض، وحمولةٌ ناقصةٌ من طرفَيها ينبغي
+        # أن تُسمّي أولَ ما ينقصها كما كانت تُسمّيه. أما قراءةُ
+        # الإحداثيات فتبقى بعد فحص التكرار: إعادةُ إرسالِ طلبٍ قائم
+        # تُجاب بـ200 ولو كانت حمولتها الثانية أردأ من الأولى.
+        if not (store.get('store_code') or '').strip():
+            _require(store, 'store_name')
         _require(cust, 'name', 'phone')
 
         merchant_order_id = str(data['order_id']).strip()
@@ -289,12 +311,7 @@ class QuickCommerceController(http.Controller):
             'merchant_order_id': merchant_order_id,
             'sla_minutes': sla_minutes,
             **self._qd_service_vals(client, data, sla_minutes),
-            'store_code': store.get('store_code'),
-            'store_name': store['store_name'],
-            'store_lat': _coordinate(store.get('lat'), 'store.lat'),
-            'store_lng': _coordinate(store.get('lng'), 'store.lng'),
-            'store_city': store.get('city') or '',
-            'store_city_code': store.get('city_code') or store.get('city'),
+            **self._qd_store_vals(store),
             'customer_name': cust['name'],
             'customer_phone': cust['phone'],
             'customer_lat': _coordinate(cust.get('lat'), 'customer.lat'),
@@ -368,6 +385,32 @@ class QuickCommerceController(http.Controller):
                 400, code='unknown_operator')
         return {'origin_type': 'driver_stock',
                 'sim_operator_id': operator.id}
+
+    def _qd_store_vals(self, store):
+        """نقطة الاستلام من الحمولة - أو من جدول الفروع.
+
+        من أرسل كودَ فرعٍ لم يُطالَب باسمٍ ولا إحداثية: الجدول عندنا
+        موضعُ الحقيقة، وعشرون طرداً من فرعٍ واحد لا تحمل عشرين نسخةً
+        من موقعه. وحلُّ الكود يجري في create - موضعٌ واحد تمرّ منه
+        الطرق الثلاث جميعاً - فيُصحّح هذه القيم أو يرفض الطرد باسم
+        العلّة.
+
+        ومن لا كودَ له يُطالَب بالاسم والإحداثية كما كان أمس: لا
+        يُفرَض جدولُ فروعٍ على تاجرٍ قائم ليلةَ النشر.
+        """
+        code = (store.get('store_code') or '').strip()
+        if not code:
+            _require(store, 'store_name')      # حارسٌ ثانٍ للوارد الداخلي
+        return {
+            'store_code': code,
+            'store_name': store.get('store_name') or '',
+            'store_lat': _coordinate(store.get('lat'), 'store.lat',
+                                     optional=bool(code)),
+            'store_lng': _coordinate(store.get('lng'), 'store.lng',
+                                     optional=bool(code)),
+            'store_city': store.get('city') or '',
+            'store_city_code': store.get('city_code') or store.get('city'),
+        }
 
     def _qd_service_vals(self, client, data, sla_minutes):
         """صنف الخدمة من الحمولة - أو رفضٌ على الباب.
@@ -512,6 +555,11 @@ class QuickCommerceController(http.Controller):
             # قرأناها كذلك. وبلا هذا الصدى لا يُكتشف سوء الفهم إلا من
             # شكوى عميل - أو لا يُكتشف.
             'service_level': order.service_level_id.code or '',
+            # كالصنف: صدى الفرع الذي حُلَّ من كوده. والوسيط يُرسل عن
+            # متاجرَ كثيرة، فيرى بأيّها فُهم طردُه قبل أن يذهب
+            # المندوب إلى الفرع الخطأ.
+            'store_code': order.store_code or '',
+            'fulfilment': 'warehouse' if order.is_warehouse else 'dispatch',
         }
 
     # ==================================================================

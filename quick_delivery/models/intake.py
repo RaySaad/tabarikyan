@@ -326,10 +326,14 @@ class QuickDeliveryInbox(models.Model):
         cust = data.get('customer') or {}
         pay = data.get('payment') or {}
 
-        missing = [name for name, source in (
-            ('order_id', data), ('store.store_name', store),
-            ('customer.name', cust), ('customer.phone', cust),
-        ) if not source.get(name.split('.')[-1])]
+        # اسم الفرع مطلوبٌ لمن لا كودَ له وحده: من أرسل store_code
+        # لفرعٍ مسجَّل يكفُله الجدول، ويُصحّحه create.
+        required = [('order_id', data),
+                    ('customer.name', cust), ('customer.phone', cust)]
+        if not (store.get('store_code') or '').strip():
+            required.insert(1, ('store.store_name', store))
+        missing = [name for name, source in required
+                   if not source.get(name.split('.')[-1])]
         if missing:
             raise ValidationError(_('حقول مطلوبة ناقصة: %s')
                                   % ', '.join(missing))
@@ -352,10 +356,14 @@ class QuickDeliveryInbox(models.Model):
             'merchant_order_id': str(data['order_id']).strip(),
             'sla_minutes': sla_minutes,
             **service,
-            'store_code': store.get('store_code'),
-            'store_name': store['store_name'],
-            'store_lat': self._qd_coordinate(store.get('lat'), 'store.lat'),
-            'store_lng': self._qd_coordinate(store.get('lng'), 'store.lng'),
+            'store_code': (store.get('store_code') or '').strip(),
+            'store_name': store.get('store_name') or '',
+            'store_lat': self._qd_coordinate(
+                store.get('lat'), 'store.lat',
+                optional=bool((store.get('store_code') or '').strip())),
+            'store_lng': self._qd_coordinate(
+                store.get('lng'), 'store.lng',
+                optional=bool((store.get('store_code') or '').strip())),
             'customer_name': cust['name'],
             'customer_phone': cust['phone'],
             'customer_lat': self._qd_coordinate(cust.get('lat'),
@@ -496,7 +504,10 @@ class QuickDeliveryInbox(models.Model):
         return '، '.join(part for part in parts if part)
 
     @api.model
-    def _qd_coordinate(self, value, label):
+    def _qd_coordinate(self, value, label, optional=False):
+        """و optional لمن كَفَلها جدولُ الفروع - انظر _qd_store_vals."""
+        if optional and value in (None, '', 0, 0.0, '0'):
+            return 0.0
         try:
             number = float(value)
         except (TypeError, ValueError):

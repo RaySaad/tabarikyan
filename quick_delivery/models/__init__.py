@@ -6,6 +6,7 @@ from . import delivery_order
 from . import sandbox
 from . import sim
 from . import service_level
+from . import store
 from . import custody
 from . import warehouse
 from . import home
