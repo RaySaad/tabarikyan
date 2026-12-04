@@ -347,7 +347,10 @@ class QuickDeliveryOrder(models.Model):
         'driver_assigned': ('arrived_at_store', 'picked_up', 'failed',
                             'cancelled', 'searching_driver'),
         'arrived_at_store': ('picked_up', 'failed', 'cancelled'),
-        'picked_up': ('delivered', 'failed'),
+        # و'جاري البحث': الطرف يرجع إلى المستودع آخر اليوم
+        # ولم يُسلَّم - وإغلاقه إخفاقاً يرمي على المندوب وعلى
+        # الشحنة خطيئةً ليست لهما.
+        'picked_up': ('delivered', 'failed', 'searching_driver'),
         'delivered': (),
         'failed': (),
         'cancelled': (),

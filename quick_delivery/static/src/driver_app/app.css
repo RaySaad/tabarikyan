@@ -407,3 +407,34 @@ label.qd-label { display: block; font-size: .85rem; font-weight: 600; margin-bot
     object-fit: cover;
     margin-bottom: 10px;
 }
+
+/* ===================== قائمة الحمولة ===================== */
+/* صفوفٌ كبيرة تُضغط بإبهامٍ وهو يحمل كرتوناً باليد الأخرى. */
+.qd-parcels__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.qd-parcel {
+    width: 100%;
+    min-height: 56px;
+    text-align: start;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    background: #fff;
+    font-family: inherit;
+    cursor: pointer;
+}
+.qd-parcel.is-active {
+    border-color: var(--blue);
+    box-shadow: inset 0 0 0 1px var(--blue);
+}
+.qd-parcel__name { font-weight: 600; font-size: 1rem; }
+.qd-parcel__meta {
+    font-size: .82rem;
+    opacity: .7;
+    margin-top: 2px;
+    direction: ltr;
+    text-align: start;
+}

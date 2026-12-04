@@ -218,6 +218,24 @@ def _order_payload(order):
     }
 
 
+def _parcel_payload(order):
+    """سطرٌ في قائمة "ما معي" - لا حمولة الطلب كاملة.
+
+    مندوب المستودع يحمل عشرين طرفاً، وإرسال حمولة الطلب الكاملة لكل
+    واحد منها كل ثماني ثوانٍ على شبكة جوال ترفٌ لا يُحتمل. القائمة
+    تحتاج اسماً وحياً ومبلغاً، والتفصيل يأتي عند الاختيار.
+    """
+    return {
+        'id': order.id,
+        'tracking_number': order.name,
+        'merchant_order_id': order.merchant_order_id,
+        'customer_name': order.customer_name,
+        'address_notes': order.address_notes or '',
+        'cod_amount': order.cod_amount,
+        'state': order.state,
+    }
+
+
 def _wallet_payload(driver):
     return {
         'cod_custody': driver.cod_custody_balance,
@@ -857,9 +875,16 @@ class QuickCommerceController(http.Controller):
         driver = _session_driver()
         _throttle('driver', 'driver-%s' % driver.id)
         data = _body_json()
+        # نصٌّ مكان الرقم من تطبيقٍ قديم أو عميل مزوَّر لا يُخرج 500:
+        # الطرف المختار تفضيلُ عرضٍ لا صلاحية - وتجاهلُه أسلم من
+        # إسقاط النداء كلّه.
+        try:
+            focus_id = int(data.get('order_id') or 0) or None
+        except (TypeError, ValueError):
+            focus_id = None
         return _json_response(self._driver_state(
             driver, data.get('lat'), data.get('lng'),
-            data.get('set_status')))
+            data.get('set_status'), focus_id=focus_id))
 
     @http.route('/api/v1/driver/order/<int:order_id>/accept',
                 type='http', auth='none', methods=['POST'], csrf=False,
@@ -1043,20 +1068,33 @@ class QuickCommerceController(http.Controller):
                 vals['driver_status'] = set_status
         driver.sudo().write(vals)
 
-    def _driver_state(self, driver, lat=None, lng=None, set_status=None):
+    def _driver_state(self, driver, lat=None, lng=None, set_status=None,
+                      focus_id=None):
         self._write_driver_presence(driver, lat, lng, set_status)
         Order = request.env['quick.delivery.order'].sudo()
-        order = Order.search([
+        # كلّها لا واحدة: مندوب المستودع يحمل حمولة. و limit=1 كانت
+        # تُعطيه طرفاً واحداً عشوائياً من عشرين، فلا يستطيع إغلاق
+        # البقية أصلاً.
+        orders = Order.search([
             ('driver_id', '=', driver.id),
             ('state', 'in', ('driver_assigned', 'arrived_at_store',
                              'picked_up')),
-        ], limit=1)
+        ], order='id')
+        order = orders.browse()
+        if focus_id:
+            order = orders.filtered(lambda rec: rec.id == focus_id)[:1]
+        if not order:
+            order = orders[:1]
         payload = {
             'status': 'success',
             'has_order': bool(order),
             'driver_name': driver.name,
             'driver_status': driver.driver_status,
             'wallet': _wallet_payload(driver),
+            # القائمة تُرسَل حين يكون معه أكثر من طرف وحده: مندوب
+            # الفوري لا يحتاجها، وإرسالها له زيادةٌ بلا معنى.
+            'parcels': ([_parcel_payload(rec) for rec in orders]
+                        if len(orders) > 1 else []),
         }
         if order:
             payload['order'] = _order_payload(order)

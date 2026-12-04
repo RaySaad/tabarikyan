@@ -140,7 +140,21 @@
                     </div>
 
                     <!-- طلب حيّ -->
+                    <!-- مندوب المستودع يحمل حمولة لا طلباً: قائمةٌ
+                         تُظهر ما معه، ويفتح منها ما يُسلّمه الآن.
+                         ومندوب الفوري لا يراها - طرفٌ واحد لا قائمة
+                         له. -->
+                    <div id="parcelBox" class="qd-card qd-parcels hidden">
+                        <h3 class="qd-pod__title">
+                            معي <span id="parcelCount">0</span> شحنة
+                        </h3>
+                        <div id="parcelList" class="qd-parcels__list"/>
+                    </div>
+
                     <div id="orderBox" class="hidden">
+                        <button id="backToList"
+                                class="qd-btn qd-btn--ghost hidden"
+                                type="button">رجوع إلى قائمة الشحنات</button>
                         <!-- أين أنا الآن من الطلب: كانت المرحلة تُعرف
                              من نصّ الزر وحده. -->
                         <div class="qd-track">

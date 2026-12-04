@@ -1,6 +1,6 @@
 {
     'name': 'Quick Commerce Delivery Pro (30-Min SLA + OTP + Wallet + Live Map)',
-    'version': '19.0.24.0.0',
+    'version': '19.0.25.0.0',
     'author': 'Tabarikyan',
     'category': 'Operations/Logistics',
     'summary': 'Full 30-Min Supermarket Delivery: Auto-Dispatch, OTP POD, Driver COD Wallet, Failure Reasons & Live Map',
@@ -14,6 +14,7 @@
         'views/sim_views.xml',
         'views/service_level_views.xml',
         'views/custody_views.xml',
+        'views/warehouse_views.xml',
         'views/driver_app_template.xml',
         'views/tracking_page_template.xml',
     ],

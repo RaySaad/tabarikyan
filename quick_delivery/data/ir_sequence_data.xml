@@ -1,6 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
     <data noupdate="1">
+        <record id="seq_quick_delivery_load" model="ir.sequence">
+            <field name="name">Quick Delivery Load Sequence</field>
+            <field name="code">quick.delivery.load</field>
+            <field name="prefix">QDL-%(year)s-</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+
         <record id="seq_quick_delivery_order" model="ir.sequence">
             <field name="name">Quick Delivery Order Sequence</field>
             <field name="code">quick.delivery.order</field>

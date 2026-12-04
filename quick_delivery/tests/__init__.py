@@ -7,3 +7,4 @@ from . import test_sandbox
 from . import test_sim
 from . import test_service_level
 from . import test_custody
+from . import test_warehouse

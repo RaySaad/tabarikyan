@@ -476,6 +476,9 @@
         if (!session) { return; }
         var body = { lat: position.lat, lng: position.lng };
         if (setStatus) { body.set_status = setStatus; }
+        // الطرف المختار يُعاد إرساله: بلا هذا يُعيدك كل استطلاع إلى
+        // أول الحمولة وأنت واقف عند باب العاشر.
+        if (focusId) { body.order_id = focusId; }
         callApi(API_STATE, body).then(function (data) {
             applyState(data);
         }).catch(function (error) {
@@ -490,6 +493,9 @@
         });
     }
 
+    var focusId = null;
+    var parcels = [];
+
     function applyState(data) {
         if (data.driver_name) { $('driverName').textContent = data.driver_name; }
         // الخادم هو المرجع في الحالة: جهاز آخر أو غرفة العمليات قد
@@ -501,6 +507,15 @@
         $('walletCod').textContent = formatMoney(wallet.cod_custody);
         $('walletOrders').textContent = wallet.today_orders || 0;
         $('walletEarnings').textContent = formatMoney(wallet.today_earnings);
+
+        parcels = data.parcels || [];
+        renderParcels();
+        // الطرف الذي خرج من الحمولة (سُلّم أو رجع) لا يبقى مختاراً.
+        if (focusId && !parcels.some(function (item) {
+            return item.id === focusId;
+        }) && parcels.length) {
+            focusId = null;
+        }
 
         var hadOrder = !!order;
         if (data.has_order) {
@@ -540,10 +555,45 @@
         $('stateWaiting').classList.toggle('hidden', !isOnline);
     }
 
+    function renderParcels() {
+        var box = $('parcelBox');
+        if (parcels.length < 2) {
+            box.classList.add('hidden');
+            $('backToList').classList.add('hidden');
+            return;
+        }
+        box.classList.remove('hidden');
+        $('parcelCount').textContent = parcels.length;
+        var list = $('parcelList');
+        list.textContent = '';
+        parcels.forEach(function (parcel) {
+            var row = document.createElement('button');
+            row.type = 'button';
+            row.className = 'qd-parcel'
+                + (parcel.id === focusId ? ' is-active' : '');
+            var title = document.createElement('div');
+            title.className = 'qd-parcel__name';
+            title.textContent = parcel.customer_name || '-';
+            var meta = document.createElement('div');
+            meta.className = 'qd-parcel__meta';
+            meta.textContent = parcel.tracking_number
+                + (parcel.cod_amount > 0
+                   ? ' · تحصيل ' + formatMoney(parcel.cod_amount) : '');
+            row.appendChild(title);
+            row.appendChild(meta);
+            row.addEventListener('click', function () {
+                focusId = parcel.id;
+                sync(null);
+            });
+            list.appendChild(row);
+        });
+    }
+
     function renderOrder() {
         $('stateOffline').classList.add('hidden');
         $('stateWaiting').classList.add('hidden');
         $('orderBox').classList.remove('hidden');
+        $('backToList').classList.toggle('hidden', parcels.length < 2);
 
         $('orderRef').textContent = order.merchant_order_id;
         $('clientChip').textContent = order.client_name || '';
@@ -1004,6 +1054,11 @@
         });
         $('stepBtn').addEventListener('click', advance);
         $('scanBtn').addEventListener('click', submitScan);
+        $('backToList').addEventListener('click', function () {
+            focusId = null;
+            $('orderBox').classList.add('hidden');
+            renderParcels();
+        });
         // الماسح السلكي يكتب الرقم ثم Enter: فالمسح يُرسل بلا ضغطة.
         $('scanInput').addEventListener('keydown', function (event) {
             if (event.key === 'Enter') { event.preventDefault(); submitScan(); }
