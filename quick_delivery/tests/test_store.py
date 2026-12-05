@@ -497,6 +497,18 @@ class TestStoreHttp(HttpCase):
         self.assertEqual(response.status_code, 400, response.text)
         self.assertEqual(response.json()['code'], 'merchant_ref_required')
 
+    def test_an_unknown_store_code_names_the_registered_ones(self):
+        """وبدون ذكرها يقف المُتَّصِل أمام "كود لا نعرفه" ولا يدري
+        ما نعرفه - فيسأل بالبريد ويُنتظر الجواب يوماً. وقع هذا في
+        أول تجربة ربط."""
+        response = self._post('ST-HINT', {'store_code': 'NOPE-99'},
+                              key=self.BROKER_KEY, merchant_ref='MERCH-1')
+        self.assertEqual(response.status_code, 400, response.text)
+        body = response.json()
+        self.assertEqual(body['code'], 'unknown_store')
+        self.assertIn('HTTP-B1', body['error'])
+        self.assertIn('HTTP-D1', body['error'])
+
     def test_an_unknown_merchant_ref_is_refused(self):
         response = self._post('ST-BADREF', {'store_code': 'HTTP-B1'},
                               key=self.BROKER_KEY, merchant_ref='NOPE')

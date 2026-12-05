@@ -437,10 +437,19 @@ class QuickDeliveryOrderStore(models.Model):
             if store:
                 return store
             if client.qd_store_count:
+                # **الأكواد المسجَّلة تُذكر في الرفض**: وبدونها يقف
+                # المُتَّصِل أمام "كود لا نعرفه" ولا يدري ما نعرفه،
+                # فيسأل بالبريد ويُنتظر الجواب يوماً. وليس إفشاءً:
+                # من يحمل مفتاحاً لهذا الحساب مأذونٌ له به أصلاً.
+                known = Store.search(
+                    [('client_id', '=', client.id)], limit=10).mapped('code')
+                more = ('، ...' if client.qd_store_count > len(known) else '')
                 raise StoreError(
                     _('كود فرع لا نعرفه لحساب "%(client)s": '
-                      '"%(code)s". راجع جدول الفروع أو أضفه.')
-                    % {'client': client.name, 'code': code},
+                      '"%(code)s". المسجَّل عندنا: %(known)s%(more)s')
+                    % {'client': client.name, 'code': code,
+                       'known': '، '.join(known) or '(لا فروع)',
+                       'more': more},
                     'unknown_store')
         elif vals.get('broker_id') and client.qd_store_count:
             # الشرطُ انتقل من الحساب إلى **القناة**: الوسيط لم يبقَ

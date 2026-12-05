@@ -13,12 +13,43 @@
 # لـInvoke-WebRequest، فصيغةُ curl المعتادة تنكسر فيه بلا سببٍ ظاهر.
 
 param(
-    [Parameter(Mandatory = $true)][string]$Key,
+    [string]$Key = "",
     [string]$Ref = "",
     [string]$Base = "https://testkyan.odoo.com",
     [string]$StoreCode = "",
     [string]$OrderId = ""
 )
+
+# القوسان <> علامةُ موضعٍ في الشرح لا جزءٌ من المفتاح، ويُنسخان
+# معه. والخادمُ يردّ 401 بحقّ - والسببُ لا يظهر في جوابه. فيُقشَّران
+# هنا ويُنبَّه، بدل أن يُبحث عن العلّة في الخادم وهي في النسخ.
+$Key = $Key.Trim()
+if ($Key.StartsWith("<") -and $Key.EndsWith(">")) {
+    $Key = $Key.Trim('<', '>')
+    Write-Host "تنبيه: نُزعت <> من المفتاح - كانت علامةَ موضعٍ لا جزءاً منه." -ForegroundColor Yellow
+}
+# ولا يُمرَّر المفتاح في سطر الأوامر أصلاً: علامةُ الموضع في
+# الشرح تُنسخ كما هي - وقع ذلك مرّتين، مرةً بالقوسين ومرةً بكلمة
+# "المفتاح" نفسها. **فما لا يُكتب في الأمر لا يُنسخ خطأً**، ولا
+# يبقى في سجلّ الأوامر.
+if (-not $Key -or $Key.Length -lt 20) {
+    if ($Key) {
+        Write-Host "ما مُرّر يبدو علامةَ موضعٍ لا مفتاحاً." -ForegroundColor Yellow
+    }
+    Write-Host "ولّده من: التجّار ← الوسطاء ← توليد مفتاح." -ForegroundColor DarkGray
+    $secure = Read-Host -Prompt "الصق مفتاح الوسيط" -AsSecureString
+    $bstr = [Runtime.InteropServices.Marshal]::SecureStringToBSTR($secure)
+    try {
+        $Key = [Runtime.InteropServices.Marshal]::PtrToStringBSTR($bstr)
+    } finally {
+        [Runtime.InteropServices.Marshal]::ZeroFreeBSTR($bstr)
+    }
+    $Key = $Key.Trim().Trim('<', '>')
+}
+if ($Key.Length -lt 20) {
+    Write-Host "لم يُدخَل مفتاح." -ForegroundColor Red
+    exit 1
+}
 
 if (-not $OrderId) { $OrderId = "PROBE-" + (Get-Date -Format "MMddHHmmss") }
 $Url = "$Base/api/v1/qcommerce/orders"
