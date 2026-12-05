@@ -275,7 +275,7 @@
     </record>
 
     <record id="action_qcommerce_clients" model="ir.actions.act_window">
-        <field name="name">حسابات التجّار</field>
+        <field name="name">Merchant Accounts</field>
         <field name="res_model">res.partner</field>
         <field name="view_mode">kanban,list,form</field>
         <field name="domain">[('is_qcommerce_client', '=', True)]</field>

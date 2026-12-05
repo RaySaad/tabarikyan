@@ -82,6 +82,13 @@
                         <div id="statusLabel" class="qd-top__status">غير متصل</div>
                     </div>
                     <div class="qd-top__right">
+                        <!-- زرُّ اللغة في الشريط الأعلى ويُرى في كل
+                             شاشة: مندوبٌ لا يقرأ العربية لا يبحث عن
+                             إعداداتٍ مكتوبةٍ بالعربية. ونصُّه هو
+                             اللغةُ الأخرى لا اسمُ الحالية - فيُفهم
+                             بلا قراءةٍ أصلاً. -->
+                        <button id="langBtn" type="button"
+                                class="qd-lang">English</button>
                         <label class="qd-switch" aria-label="تفعيل الوردية">
                             <input id="onlineSwitch" type="checkbox"/>
                             <span class="qd-switch__track"></span>
@@ -161,9 +168,7 @@
                          ومندوب الفوري لا يراها - طرفٌ واحد لا قائمة
                          له. -->
                     <div id="parcelBox" class="qd-card qd-parcels hidden">
-                        <h3 class="qd-pod__title">
-                            معي <span id="parcelCount">0</span> شحنة
-                        </h3>
+                        <h3 class="qd-pod__title" id="parcelsTitle">معي 0 شحنة</h3>
                         <div id="parcelList" class="qd-parcels__list"/>
                     </div>
 
@@ -354,8 +359,8 @@
                                  سبباً. -->
                             <div id="simBox" class="qd-sim hidden">
                                 <label class="qd-label" for="simSerial">
-                                    الرقم التسلسلي للشريحة
-                                    (<span id="simOperator"></span>)
+                                    <span>الرقم التسلسلي للشريحة</span>
+                                    <span id="simOperator" class="qd-mini"></span>
                                 </label>
                                 <input id="simSerial" class="qd-field"
                                        type="text" dir="ltr"

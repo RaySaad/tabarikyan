@@ -7,6 +7,348 @@
 (function () {
     'use strict';
 
+    // ==================================================================
+    // اللغة
+    // ==================================================================
+    /**
+     * العربيةُ هي المفتاح، والإنجليزيةُ جدولٌ بإزائها.
+     *
+     * وهذا عكسُ المعتاد لسببين: النصُّ العربي مكتوبٌ في موضعه فيُقرأ
+     * الكودُ كما يُقرأ على الشاشة، ولا تُختلق مئةُ مفتاحٍ رمزيّ
+     * يُخطأ في أحدها فيظهر فراغ. **ومفتاحٌ بلا ترجمة يعرض العربية
+     * لا فراغاً** - فالنقصُ يُقرأ ولا يُعطّل.
+     *
+     * ومندوبو أساطيل السعودية أكثرُهم غيرُ ناطقين بالعربية: شاشةٌ
+     * عربيةٌ فقط تجعل الرجل يحفظ مواضعَ الأزرار ويضغط بالعادة لا
+     * بالقراءة - ويضغط الخطأ حين تتغيّر الشاشة.
+     */
+    var EN = {
+        // الدخول والحالة
+        'أدخل رقم الجوال ورمز الدخول': 'Enter your phone number and PIN',
+        'رقم الجوال ناقص - اكتبه كاملاً (مثل 05XXXXXXXX)':
+            'Phone number incomplete - type it in full (e.g. 05XXXXXXXX)',
+        'جاري الدخول...': 'Signing in...',
+        'تعذّر الدخول': 'Sign-in failed',
+        'دخول': 'Sign in',
+        'مندوب التوصيل': 'Delivery driver',
+        'في مهمة توصيل': 'On a delivery',
+        'متاح لاستقبال الطلبات': 'Available for orders',
+        'غير متصل - لا تصلك طلبات': 'Offline - no orders will reach you',
+        'انتهت الجلسة - يُرجى الدخول من جديد':
+            'Session expired - please sign in again',
+        'لا تخرج وعليك طلب لم يُغلق بعد':
+            'Do not sign out while an order is still open',
+
+        // الأخطاء العامة
+        'رد غير مفهوم من الخادم': 'Unreadable response from the server',
+        'تعذّر تنفيذ الطلب': 'The request could not be completed',
+        'لا يوجد اتصال بالخادم - سنعيد المحاولة':
+            'No connection to the server - we will retry',
+        'حدث خطأ': 'Something went wrong',
+        'راجع غرفة العمليات': 'Contact the dispatch room',
+        'لا مفتاح دفع': 'No push key',
+        'صلاحية الموقع مرفوضة - لن تصلك طلبات قريبة حتى تسمح بالموقع من إعدادات المتصفح':
+            'Location permission denied - nearby orders will not reach you '
+            + 'until you allow location in your browser settings',
+
+        // الصندوق الصادر
+        'خطوةٌ محفوظة على جوالك - لم تُرسل بعد':
+            '1 step saved on your phone - not sent yet',
+        '{n} خطوات محفوظة على جوالك - لم تُرسل بعد':
+            '{n} steps saved on your phone - not sent yet',
+        'خطوةٌ محفوظة مضى عليها وقت طويل فحُذفت - أبلغ غرفة العمليات':
+            'A saved step was too old and was discarded - tell the dispatch room',
+        'أُرسل ما كان محفوظاً على جوالك': 'What was saved on your phone has been sent',
+        'خطوة محفوظة لم تُقبل: {why}': 'A saved step was not accepted: {why}',
+        'محفوظ على جوالك - بانتظار الشبكة': 'Saved on your phone - waiting for network',
+        'لا شبكة الآن - حُفظ على جوالك وسيُرسل تلقائياً':
+            'No network - saved on your phone and will be sent automatically',
+        'لا شبكة ولا مساحة للحفظ - أعد المحاولة بعد قليل':
+            'No network and no room to save - try again shortly',
+
+        // الإشعارات
+        'طلب توصيل بانتظارك': 'A delivery order is waiting for you',
+        'لم يُفتح بعد - افتح التطبيق': 'Not opened yet - open the app',
+        'طلب توصيل جديد': 'New delivery order',
+        'اضغط لفتح التطبيق واستلام الطلب': 'Tap to open the app and take the order',
+
+        // الشاشة الفارغة
+        'متاح وبانتظار أقرب طلب': 'Available - waiting for the nearest order',
+        'أبقِ التطبيق مفتوحاً، وسيصلك تنبيه صوتي عند وصول طلب قريب منك.':
+            'Keep the app open and you will hear an alert when an order near you arrives.',
+        'بانتظار حمولتك من المستودع': 'Waiting for your warehouse load',
+        'امسح الطرود التي أخذتها من مستودع التاجر لتُسجَّل في عهدتك، أو انتظر حمولةً يمسحها مستودعنا باسمك.':
+            'Scan the parcels you took from the merchant warehouse to put them '
+            + 'in your custody, or wait for a load our warehouse scans to your name.',
+
+        // خطوات الطلب
+        'التوجّه إلى فرع {store}': 'Head to {store}',
+        'التاجر': 'the merchant',
+        'التوجّه إلى موقع العميل': 'Head to the customer',
+        'البضاعة معك - لا استلام من فرع':
+            'The goods are already with you - no branch pickup',
+        'عدد الأكياس: {n}': 'Bags: {n}',
+        'وصلت إلى الفرع': 'I have arrived at the branch',
+        'استلمت الأكياس - بدء التوصيل': 'Bags collected - start delivery',
+        'تأكيد التسليم للعميل': 'Confirm delivery to the customer',
+        'تم - الطلب لك': 'Done - the order is yours',
+        'تم تسليم الطلب - أحسنت': 'Order delivered - well done',
+        'رُدّ الطلب - سيُسنَد لمندوب آخر':
+            'Order declined - it will go to another driver',
+        'سُجِّل تعذّر التسليم': 'Delivery failure recorded',
+        'تجاوز الوقت المستهدف': 'Past the target time',
+        'الوقت المتبقي للتسليم': 'Time left to deliver',
+        '{n} ثانية': '{n} sec',
+        'لحظات': 'moments',
+        'جاري الإرسال...': 'Sending...',
+
+        // العميل والعنوان
+        'بلا وصف عنوان': 'No address notes',
+        'نُسخ': 'Copied',
+        'نُسخ العنوان': 'Address copied',
+        'تعذّر النسخ - اضغط على النص مطوّلاً':
+            'Copy failed - press and hold the text',
+        'السلام عليكم، مندوب التوصيل - معي طلبك رقم {ref}. أنا في الطريق إليك.':
+            'Hello, this is your delivery driver - I have your order {ref} '
+            + 'and I am on my way.',
+        'مطلوب تحصيل: {amount}': 'Collect on delivery: {amount}',
+        'تحصيل {amount}': 'COD {amount}',
+        '{amount} ر.س': 'SAR {amount}',
+        '{n} كم': '{n} km',
+        '{n} م': '{n} m',
+
+        // الإثبات
+        'أدخل رمز التحقق من العميل أو صوّر الطلب عند الباب':
+            "Enter the customer's verification code, or photograph the order at the door",
+        'صوّر الطلب عند الباب': 'Photograph the order at the door',
+        'تم التقاط صورة الإثبات ✓': 'Proof photo captured ✓',
+        'تعذّر قراءة الصورة': 'The image could not be read',
+        'الملف ليس صورة': 'That file is not an image',
+
+        // المسح
+        'امسح الشحنة': 'Scan the shipment',
+        'امسح الرمز أو اكتبه': 'Scan the code or type it',
+        'جاري التحقّق...': 'Checking...',
+        'الكاميرا غير متاحة - اكتب الرقم': 'Camera unavailable - type the number',
+        'تعذّر فتح الكاميرا - اكتب الرقم': 'Camera would not open - type the number',
+        'امسح للتأكّد أنها شحنتك. الاستلام يُسجَّل بالمسح بعد وصولك الفرع.':
+            'Scan to confirm it is your shipment. Pickup is recorded by scanning '
+            + 'once you reach the branch.',
+        'امسح الرمز على الكيس ليُسجَّل في عهدتك. الشحنة التي ليست لك تُرفض هنا.':
+            'Scan the code on the bag to put it in your custody. A shipment that '
+            + 'is not yours is refused here.',
+        'امسح للتأكّد أن هذا كيس هذا العميل قبل أن تطرق.':
+            "Scan to confirm this is this customer's bag before you knock.",
+        'أدخل الرقم التسلسلي للشريحة لإتمام التسليم':
+            'Enter the SIM serial number to complete the handover',
+        'من عهدتك': 'from your custody',
+
+        // الأخذ من المستودع
+        'خذ طرفاً من المستودع': 'Take a parcel from the warehouse',
+        'امسح رمز الطرف الذي أخذته ليُسجَّل في عهدتك. المسح عند المستودع لا من بعيد.':
+            'Scan the code of the parcel you took to put it in your custody. '
+            + 'Scan at the warehouse, not from a distance.',
+        'امسح الطرف الذي أخذته': 'Scan the parcel you took',
+        'كلُّ مسحةٍ تُضيف طرفاً إلى حمولتك. والمسح عند المستودع لا من بعيد.':
+            'Each scan adds a parcel to your load. Scan at the warehouse, not '
+            + 'from a distance.',
+        'جرد الراجع': 'Return check-in',
+        'امسح باركود كلّ طرفٍ تُرجعه وهو في يدك عند المستودع. ولا يُسجَّل الإرجاع من بعيد - الطرف ما زال معك حتى يرجع فعلاً.':
+            'Scan the barcode of every parcel you return, with it in your hand at '
+            + 'the warehouse. A return is not recorded from a distance - the parcel '
+            + 'stays with you until it is actually back.',
+        'اختر المستودع': 'Choose the warehouse',
+        'لا مستودعات بالعدد مُسجَّلة - راجع غرفة العمليات':
+            'No count-only warehouses are registered - contact the dispatch room',
+        'حمولة {name}': 'Load {name}',
+        'أخذتَ {taken} · سُلّم {done} · رجع {back} · معك {open}':
+            'taken {taken} · delivered {done} · returned {back} · with you {open}',
+        'معك {n} طرفاً': 'You have {n} parcels',
+        'سُلّم': 'Delivered',
+        'رجع': 'Returned',
+        'ما تمّ': 'Done',
+        'أخفِ ما تمّ': 'Hide done',
+
+        // ------------------------------------ نصوص الصفحة الثابتة
+        'تطبيق مندوب التوصيل': 'Delivery Driver App',
+        'ادخل برقم جوالك ورمز الدخول من غرفة العمليات':
+            'Sign in with your phone number and the PIN from the dispatch room',
+        'رقم الجوال': 'Phone number',
+        'رمز الدخول': 'PIN',
+        'نسيت الرمز؟ غرفة العمليات تُولّد لك رمزاً جديداً.':
+            'Forgot your PIN? The dispatch room will issue you a new one.',
+        'غير متصل': 'Offline',
+        'لا يوجد اتصال - التطبيق يعيد المحاولة تلقائياً':
+            'No connection - the app keeps retrying',
+        'محفوظ على جوالك': 'Saved on your phone',
+        'أرسل الآن': 'Send now',
+        'الإشعارات محجوبة — فعّلها من إعدادات المتصفح لهذا الموقع، وإلا لن يصلك تنبيه والشاشة مطفأة':
+            'Notifications are blocked - allow them for this site in your '
+            + 'browser settings, otherwise no alert reaches you with the screen off',
+        'عهدة التحصيل': 'Cash held',
+        'طلبات اليوم': "Today's orders",
+        'أرباح اليوم': "Today's earnings",
+        'ثبّت التطبيق على الشاشة الرئيسية ليعمل كتطبيق مستقل.':
+            'Install the app on your home screen to run it as a standalone app.',
+        'تثبيت': 'Install',
+        'أنت غير متصل': 'You are offline',
+        'فعّل المفتاح بالأعلى لبدء الوردية واستقبال الطلبات.':
+            'Flip the switch above to start your shift and receive orders.',
+        'معي {n} شحنة': 'I have {n} parcels',
+        'أو خذ بالعدد من مستودع': 'Or take by count from a warehouse',
+        'مستودعٌ لا شحناتِ فيه مُسجَّلة عندنا: تمسح رموزَ ما أخذتَ، ثم تُعلّم كلَّ طرفٍ "سُلّم" أو "رجع".':
+            'A warehouse whose shipments we do not hold: you scan the codes of '
+            + 'what you took, then mark each parcel Delivered or Returned.',
+        'افتح الحمولة': 'Open the load',
+        'معك 0 طرفاً': 'You have 0 parcels',
+        'ما تمّ (0)': 'Done (0)',
+        'آخذ طروداً': 'Taking parcels',
+        'كاميرا': 'Camera',
+        'تأكيد المسح': 'Confirm scan',
+        'رجوع إلى قائمة الشحنات': 'Back to the parcel list',
+        'إلى الفرع': 'To branch',
+        'استلام الأكياس': 'Collect bags',
+        'التسليم للعميل': 'Deliver',
+        'السوبرماركت': 'The store',
+        'الاستلام من الفرع': 'Pickup branch',
+        'التسليم إلى العميل': 'Delivery address',
+        'نسخ': 'Copy',
+        'التوجّه': 'Navigate',
+        'اتصال': 'Call',
+        'واتساب': 'WhatsApp',
+        'إثبات التسليم': 'Proof of delivery',
+        'اطلب من العميل رمز التحقق المرسل له، أو صوّر الطلب عند الباب. لا يُغلق الطلب بلا إثبات.':
+            'Ask the customer for the verification code sent to them, or '
+            + 'photograph the order at the door. No order closes without proof.',
+        'أو': 'or',
+        'الرقم التسلسلي للشريحة': 'SIM serial number',
+        'رقم هوية المستلم': "Recipient's ID number",
+        'يُسحب منك خلال': 'Reassigned in',
+        'قبلت الطلب': 'I accept',
+        'تحديث الحالة': 'Update status',
+        'لا أستطيع - ردّ الطلب': 'I cannot - decline',
+        'لماذا لا تستطيع؟': 'Why can you not?',
+        'بعيد عني': 'Too far from me',
+        'مشغول بطلب آخر': 'Busy with another order',
+        'عطل في المركبة': 'Vehicle breakdown',
+        'الحمولة لا تناسب مركبتي': 'The load does not fit my vehicle',
+        'انتهت ورديتي': 'My shift has ended',
+        'سبب آخر': 'Another reason',
+        'تأكيد ردّ الطلب': 'Confirm decline',
+        'تعذّر التسليم / مشكلة': 'Delivery failed / problem',
+        'سبب تعذّر التسليم': 'Reason delivery failed',
+        'العميل لا يرد على الاتصال': 'The customer does not answer',
+        'العنوان أو الموقع غير صحيح': 'The address or location is wrong',
+        'العميل رفض استلام الطلب': 'The customer refused the order',
+        'تأخر تجهيز الطلب في الفرع': 'The branch was slow preparing the order',
+        'تأكيد تعذّر التسليم': 'Confirm delivery failure',
+        '0.00 ر.س': 'SAR 0.00',
+        'تفعيل الوردية': 'Start shift',
+
+        // النصوص النائبة في الحقول
+        '10 أرقام': '10 digits',
+        'تفصيل (اختياري)': 'Details (optional)',
+        'رقم الشحنة أو الشريحة': 'Shipment or SIM number',
+        'ملاحظات إضافية (اختياري)': 'Extra notes (optional)',
+
+        // اسمُ الشركة يُنقل حرفياً لا يُترجم: علامةٌ لا عبارة.
+        'تباري كيان': 'Tabari Kayan',
+        'خروج': 'Sign out',
+        'معي 0 شحنة': 'I have 0 parcels',
+
+        'تم': 'Done'
+    };
+
+    /**
+     * نصوصُ الصفحة الثابتة: تُترجم بالمشي على عُقَد النصّ.
+     *
+     * ولا 'data-i18n' على أربعةٍ وسبعين عنصراً: سمةٌ تُنسى في عنصرٍ
+     * واحد تتركه عربياً وسط إنجليزية، ولا يُكتشف إلا بالعين. والمشيُ
+     * لا يُنسى شيئاً.
+     *
+     * والأصلُ يُحفظ في العقدة نفسها أولَ مرة، فالتحويل يعمل في
+     * الاتجاهين: الإنجليزيةُ ليست مفتاحاً، فلو تُرجمت العقدةُ عن
+     * نفسها لما عادت عربيةً أبداً.
+     */
+    var ORIGINAL = '__qdOriginal';
+
+    function translateNode(node) {
+        if (node[ORIGINAL] === undefined) {
+            node[ORIGINAL] = node.nodeValue;
+        }
+        var raw = node[ORIGINAL];
+        var trimmed = raw.trim();
+        if (!trimmed) { return; }
+        var translated = t(trimmed);
+        if (translated === trimmed) { return; }
+        node.nodeValue = raw.replace(trimmed, translated);
+    }
+
+    function translateStatic(root) {
+        var walker = document.createTreeWalker(
+            root || document.body, NodeFilter.SHOW_TEXT, null, false);
+        var node = walker.nextNode();
+        while (node) {
+            if (/[\u0600-\u06FF]/.test(node[ORIGINAL] === undefined
+                    ? node.nodeValue : node[ORIGINAL])) {
+                translateNode(node);
+            }
+            node = walker.nextNode();
+        }
+        // النصوصُ النائبة في الحقول: لا تُدركها شجرةُ النصّ.
+        var fields = document.querySelectorAll('[placeholder]');
+        Array.prototype.forEach.call(fields, function (field) {
+            if (field[ORIGINAL] === undefined) {
+                field[ORIGINAL] = field.getAttribute('placeholder');
+            }
+            field.setAttribute('placeholder', t(field[ORIGINAL]));
+        });
+    }
+
+    /**
+     * الاتجاه يتبع اللغة، ولا يُكتب في CSS.
+     *
+     * والأنماط تستعمل الخصائص المنطقية (border-inline-start) لا
+     * اليمين واليسار، فسمةُ dir واحدةٌ تكفي الصفحة كلها - ولا
+     * تُعاد ورقةُ أنماطٍ ثانية.
+     */
+    function applyLang(next) {
+        lang = LANGS.indexOf(next) === -1 ? 'ar' : next;
+        var html = document.documentElement;
+        html.setAttribute('lang', lang === 'en' ? 'en' : 'ar');
+        html.setAttribute('dir', lang === 'en' ? 'ltr' : 'rtl');
+        try { window.localStorage.setItem(LANG_KEY, lang); } catch (e) { }
+        translateStatic();
+        var btn = $('langBtn');
+        if (btn) { btn.textContent = lang === 'en' ? 'العربية' : 'English'; }
+    }
+
+    function storedLang() {
+        try { return window.localStorage.getItem(LANG_KEY); } catch (e) { }
+        return null;
+    }
+
+    var LANGS = ['ar', 'en'];
+    var LANG_KEY = 'qd_driver_lang';
+    var lang = 'ar';
+
+    /**
+     * ترجمةٌ مع حوافظ.
+     *
+     * والحوافظ مسمّاةٌ لا مُرقَّمة: الإنجليزية تُقدّم وتُؤخّر غير ما
+     * تُقدّمه العربية - 'Head to {store}' مقابل 'التوجّه إلى فرع
+     * {store}'. ولو كانت الحافظة موضعاً لا اسماً لانقلبت الجملة.
+     */
+    function t(text, vars) {
+        var out = (lang === 'en' && EN[text]) || text;
+        if (vars) {
+            Object.keys(vars).forEach(function (key) {
+                out = out.split('{' + key + '}').join(String(vars[key]));
+            });
+        }
+        return out;
+    }
+
     var API_LOGIN = '/api/v1/driver/login';
     var API_LOGOUT = '/api/v1/driver/logout';
     var API_STATE = '/api/v1/driver/state';
@@ -135,8 +477,9 @@
         bar.classList.toggle('hidden', outbox.length === 0);
         if (outbox.length) {
             $('outboxText').textContent = outbox.length === 1
-                ? 'خطوةٌ محفوظة على جوالك - لم تُرسل بعد'
-                : outbox.length + ' خطوات محفوظة على جوالك - لم تُرسل بعد';
+                ? t('خطوةٌ محفوظة على جوالك - لم تُرسل بعد')
+                : t('{n} خطوات محفوظة على جوالك - لم تُرسل بعد',
+                    { n: outbox.length });
         }
     }
 
@@ -209,8 +552,7 @@
             saveOutbox();
             renderOutbox();
             flushing = false;
-            toast('خطوةٌ محفوظة مضى عليها وقت طويل فحُذفت - أبلغ غرفة '
-                  + 'العمليات', 'error');
+            toast(t('خطوةٌ محفوظة مضى عليها وقت طويل فحُذفت - أبلغ غرفة العمليات'), 'error');
             return Promise.resolve();
         }
         var url = entry.url
@@ -222,7 +564,7 @@
                 flushing = false;
                 renderOutbox();
                 if (outbox.length) { return flushOutbox(); }
-                toast('أُرسل ما كان محفوظاً على جوالك', 'ok');
+                toast(t('أُرسل ما كان محفوظاً على جوالك'), 'ok');
                 return sync(null);
             })
             .catch(function (error) {
@@ -238,9 +580,10 @@
                 outbox.shift();
                 saveOutbox();
                 renderOutbox();
-                toast('خطوة محفوظة لم تُقبل: '
-                      + ((error && error.message) || 'راجع غرفة العمليات'),
-                      'error');
+                toast(t('خطوة محفوظة لم تُقبل: {why}', {
+                    why: (error && error.message)
+                        || t('راجع غرفة العمليات')
+                }), 'error');
                 return sync(null);
             });
     }
@@ -377,8 +720,8 @@
         alertTimer = window.setInterval(function () {
             if (!order || orderSeen) { stopAlertLoop(); return; }
             beep();
-            systemNotify('طلب توصيل بانتظارك',
-                         'لم يُفتح بعد - افتح التطبيق');
+            systemNotify(t('طلب توصيل بانتظارك'),
+                         t('لم يُفتح بعد - افتح التطبيق'));
         }, ALERT_REPEAT_MS);
     }
 
@@ -401,10 +744,10 @@
         }).then(function (response) {
             setNetworkBar(false);
             return response.json().catch(function () {
-                return { status: 'error', error: 'رد غير مفهوم من الخادم' };
+                return { status: 'error', error: t('رد غير مفهوم من الخادم') };
             }).then(function (data) {
                 if (!response.ok) {
-                    var error = new Error(data.error || 'تعذّر تنفيذ الطلب');
+                    var error = new Error(data.error || t('تعذّر تنفيذ الطلب'));
                     error.code = data.code;
                     error.status = response.status;
                     throw error;
@@ -413,7 +756,7 @@
             });
         }, function () {
             setNetworkBar(true);
-            var error = new Error('لا يوجد اتصال بالخادم - سنعيد المحاولة');
+            var error = new Error(t('لا يوجد اتصال بالخادم - سنعيد المحاولة'));
             error.offline = true;
             throw error;
         });
@@ -454,7 +797,7 @@
                     .then(function (response) { return response.json(); })
                     .then(function (data) {
                         if (!data || !data.public_key) {
-                            throw new Error('لا مفتاح دفع');
+                            throw new Error(t('لا مفتاح دفع'));
                         }
                         return swRegistration.pushManager.subscribe({
                             // إلزاميّ في كروم: كل دفعة تُنتج إشعاراً
@@ -481,11 +824,11 @@
     function handleApiError(error) {
         if (error && error.code === 'session_expired') {
             endSession(false);
-            toast('انتهت الجلسة - يُرجى الدخول من جديد', 'error');
+            toast(t('انتهت الجلسة - يُرجى الدخول من جديد'), 'error');
             return;
         }
         if (error && error.offline) { return; }   // شريط الشبكة يكفي
-        toast((error && error.message) || 'حدث خطأ', 'error');
+        toast((error && error.message) || t('حدث خطأ'), 'error');
     }
 
     // ==================================================================
@@ -504,8 +847,7 @@
             position.at = Date.now();
         }, function (err) {
             if (err && err.code === 1) {
-                toast('صلاحية الموقع مرفوضة - لن تصلك طلبات قريبة حتى '
-                      + 'تسمح بالموقع من إعدادات المتصفح', 'error');
+                toast(t('صلاحية الموقع مرفوضة - لن تصلك طلبات قريبة حتى تسمح بالموقع من إعدادات المتصفح'), 'error');
             }
         }, { enableHighAccuracy: true, maximumAge: 15000, timeout: 20000 });
     }
@@ -554,18 +896,18 @@
         var phone = $('loginPhone').value.trim();
         var pin = $('loginPin').value.trim();
         if (!phone || !pin) {
-            showLoginError('أدخل رقم الجوال ورمز الدخول');
+            showLoginError(t('أدخل رقم الجوال ورمز الدخول'));
             return;
         }
         // فحص محلّي قبل أي نداء: رسالة الخادم عامة عمداً (لا تكشف من
         // هو مندوب)، فخطأ مطبعي بسيط كان يبدو كرمز خاطئ.
         if (phone.replace(/\D/g, '').length < 9) {
-            showLoginError('رقم الجوال ناقص - اكتبه كاملاً (مثل 05XXXXXXXX)');
+            showLoginError(t('رقم الجوال ناقص - اكتبه كاملاً (مثل 05XXXXXXXX)'));
             return;
         }
         var button = $('loginBtn');
         button.disabled = true;
-        button.textContent = 'جاري الدخول...';
+        button.textContent = t('جاري الدخول...');
         $('loginError').classList.add('hidden');
 
         callApi(API_LOGIN, { phone: phone, pin: pin }, false).then(function (data) {
@@ -574,10 +916,10 @@
             $('loginPin').value = '';
             startApp();
         }).catch(function (error) {
-            showLoginError(error.message || 'تعذّر الدخول');
+            showLoginError(error.message || t('تعذّر الدخول'));
         }).then(function () {
             button.disabled = false;
-            button.textContent = 'دخول';
+            button.textContent = t('دخول');
         });
     }
 
@@ -606,7 +948,7 @@
 
     function startApp() {
         showApp();
-        $('driverName').textContent = session.name || 'مندوب التوصيل';
+        $('driverName').textContent = session.name || t('مندوب التوصيل');
         renderTopBar();
         startPolling();
         // نداء أول فوراً: المندوب قد يكون "متاح" على الخادم من جهاز آخر
@@ -637,8 +979,8 @@
     function renderTopBar() {
         $('topBar').classList.toggle('is-online', isOnline);
         $('statusLabel').textContent = isOnline
-            ? (order ? 'في مهمة توصيل' : 'متاح لاستقبال الطلبات')
-            : 'غير متصل - لا تصلك طلبات';
+            ? (order ? t('في مهمة توصيل') : t('متاح لاستقبال الطلبات'))
+            : t('غير متصل - لا تصلك طلبات');
     }
 
     function startPolling() {
@@ -687,6 +1029,7 @@
     }
 
     function applyState(data) {
+        if (data.driver_lang && !storedLang()) { applyLang(data.driver_lang); }
         if (data.driver_name) { $('driverName').textContent = data.driver_name; }
         // الخادم هو المرجع في الحالة: جهاز آخر أو غرفة العمليات قد
         // تُغيّرها.
@@ -727,8 +1070,8 @@
                 // "رآه" فقط إن كان ينظر إلى الشاشة الآن.
                 orderSeen = document.visibilityState === 'visible';
                 beep();
-                systemNotify('طلب توصيل جديد',
-                             'اضغط لفتح التطبيق واستلام الطلب');
+                systemNotify(t('طلب توصيل جديد'),
+                             t('اضغط لفتح التطبيق واستلام الطلب'));
                 if (!orderSeen) { startAlertLoop(); }
             }
             renderOrder();
@@ -772,11 +1115,11 @@
 
     function copyText(value, okMessage) {
         if (!value) { return; }
-        var done = function () { toast(okMessage || 'نُسخ', 'ok'); };
+        var done = function () { toast(okMessage || t('نُسخ'), 'ok'); };
         try {
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(value).then(done, function () {
-                    toast('تعذّر النسخ - اضغط على النص مطوّلاً', 'error');
+                    toast(t('تعذّر النسخ - اضغط على النص مطوّلاً'), 'error');
                 });
                 return;
             }
@@ -794,13 +1137,13 @@
             document.body.removeChild(field);
             done();
         } catch (err) {
-            toast('تعذّر النسخ - اضغط على النص مطوّلاً', 'error');
+            toast(t('تعذّر النسخ - اضغط على النص مطوّلاً'), 'error');
         }
     }
 
     function formatMoney(value) {
         var number = Number(value || 0);
-        return number.toFixed(2) + ' ر.س';
+        return t('{amount} ر.س', { amount: number.toFixed(2) });
     }
 
     // ==================================================================
@@ -816,16 +1159,13 @@
         $('stateWaiting').classList.toggle('hidden', !isOnline);
         // مندوب المستودع لا يُسنَد إليه طلبٌ أبداً: ينتظر حمولته.
         if (driverKind === 'warehouse') {
-            $('waitingTitle').textContent = 'بانتظار حمولتك من المستودع';
+            $('waitingTitle').textContent = t('بانتظار حمولتك من المستودع');
             // ونصٌّ واحد كان يكذب على نصفهم: مَن يأخذ بنفسه من مستودع
             // تاجرٍ لا "يُمسح له باسمه" أحد - يقف ينتظر ما لن يأتي.
-            $('waitingHint').textContent = 'امسح الطرود التي أخذتها من'
-                + ' مستودع التاجر لتُسجَّل في عهدتك، أو انتظر حمولةً'
-                + ' يمسحها مستودعنا باسمك.';
+            $('waitingHint').textContent = t('امسح الطرود التي أخذتها من مستودع التاجر لتُسجَّل في عهدتك، أو انتظر حمولةً يمسحها مستودعنا باسمك.');
         } else {
-            $('waitingTitle').textContent = 'متاح وبانتظار أقرب طلب';
-            $('waitingHint').textContent = 'أبقِ التطبيق مفتوحاً، وسيصلك'
-                + ' تنبيه صوتي عند وصول طلب قريب منك.';
+            $('waitingTitle').textContent = t('متاح وبانتظار أقرب طلب');
+            $('waitingHint').textContent = t('أبقِ التطبيق مفتوحاً، وسيصلك تنبيه صوتي عند وصول طلب قريب منك.');
         }
     }
 
@@ -838,12 +1178,15 @@
             return;
         }
         bar.classList.remove('hidden');
-        var head = 'حمولة ' + shown.name;
+        var head = t('حمولة {name}', { name: shown.name });
         if (shown.store) { head += ' - ' + shown.store; }
-        $('loadText').textContent = head + ': أخذتَ ' + (shown.issued || 0)
-            + ' · سُلّم ' + (shown.delivered || 0)
-            + ' · رجع ' + (shown.returned || 0)
-            + ' · معك ' + (shown.open || 0);
+        $('loadText').textContent = head + ': ' + t(
+            'أخذتَ {taken} · سُلّم {done} · رجع {back} · معك {open}', {
+                taken: shown.issued || 0,
+                done: shown.delivered || 0,
+                back: shown.returned || 0,
+                open: shown.open || 0
+            });
     }
 
     // صندوقٌ واحد لكل مسح: تحقّقٌ من شحنةٍ في يده، أو أخذُ طرفٍ
@@ -881,14 +1224,11 @@
         $('blindTakeBtn').classList.toggle('qd-seg--on', !returning);
         $('blindReturnBtn').classList.toggle('qd-seg--on', returning);
         if (returning) {
-            $('scanTitle').textContent = 'جرد الراجع';
-            $('scanHint').textContent = 'امسح باركود كلّ طرفٍ تُرجعه'
-                + ' وهو في يدك عند المستودع. ولا يُسجَّل الإرجاع من'
-                + ' بعيد - الطرف ما زال معك حتى يرجع فعلاً.';
+            $('scanTitle').textContent = t('جرد الراجع');
+            $('scanHint').textContent = t('امسح باركود كلّ طرفٍ تُرجعه وهو في يدك عند المستودع. ولا يُسجَّل الإرجاع من بعيد - الطرف ما زال معك حتى يرجع فعلاً.');
         } else {
-            $('scanTitle').textContent = 'امسح الطرف الذي أخذته';
-            $('scanHint').textContent = 'كلُّ مسحةٍ تُضيف طرفاً إلى'
-                + ' حمولتك. والمسح عند المستودع لا من بعيد.';
+            $('scanTitle').textContent = t('امسح الطرف الذي أخذته');
+            $('scanHint').textContent = t('كلُّ مسحةٍ تُضيف طرفاً إلى حمولتك. والمسح عند المستودع لا من بعيد.');
         }
     }
 
@@ -917,10 +1257,8 @@
                 if (blindLoad.name) {
                     renderBlindMode();
                 } else {
-                    $('scanTitle').textContent = 'خذ طرفاً من المستودع';
-                    $('scanHint').textContent = 'امسح رمز الطرف الذي'
-                        + ' أخذته ليُسجَّل في عهدتك. المسح عند المستودع'
-                        + ' لا من بعيد.';
+                    $('scanTitle').textContent = t('خذ طرفاً من المستودع');
+                    $('scanHint').textContent = t('امسح رمز الطرف الذي أخذته ليُسجَّل في عهدتك. المسح عند المستودع لا من بعيد.');
                 }
             } else {
                 stopScanCamera();
@@ -939,18 +1277,15 @@
             return;
         }
         scan.classList.remove('hidden');
-        $('scanTitle').textContent = 'امسح الشحنة';
+        $('scanTitle').textContent = t('امسح الشحنة');
         // المسح يظهر عند الفرع ليُستلم به، وبعد الاستلام للتحقّق قبل
         // الباب: "أهذا كيس هذا العميل؟" سؤالٌ يُسأل مرتين لا مرة.
         if (order.state === 'driver_assigned') {
-            $('scanHint').textContent = 'امسح للتأكّد أنها شحنتك.'
-                + ' الاستلام يُسجَّل بالمسح بعد وصولك الفرع.';
+            $('scanHint').textContent = t('امسح للتأكّد أنها شحنتك. الاستلام يُسجَّل بالمسح بعد وصولك الفرع.');
         } else if (order.state === 'arrived_at_store') {
-            $('scanHint').textContent = 'امسح الرمز على الكيس'
-                + ' ليُسجَّل في عهدتك. الشحنة التي ليست لك تُرفض هنا.';
+            $('scanHint').textContent = t('امسح الرمز على الكيس ليُسجَّل في عهدتك. الشحنة التي ليست لك تُرفض هنا.');
         } else {
-            $('scanHint').textContent = 'امسح للتأكّد أن هذا كيس هذا'
-                + ' العميل قبل أن تطرق.';
+            $('scanHint').textContent = t('امسح للتأكّد أن هذا كيس هذا العميل قبل أن تطرق.');
         }
     }
 
@@ -976,11 +1311,12 @@
             return;
         }
         box.classList.remove('hidden');
-        $('blindTitle').textContent = 'معك ' + blindLines.length + ' طرفاً';
+        $('blindTitle').textContent = t('معك {n} طرفاً',
+                                        { n: blindLines.length });
         renderBlindList($('blindList'), blindLines, true);
         var toggle = $('blindDoneToggle');
         toggle.classList.toggle('hidden', !blindDone.length);
-        toggle.textContent = (blindShowDone ? 'أخفِ ما تمّ' : 'ما تمّ')
+        toggle.textContent = (blindShowDone ? t('أخفِ ما تمّ') : t('ما تمّ'))
             + ' (' + blindDone.length + ')';
         $('blindDoneList').classList.toggle(
             'hidden', !blindShowDone || !blindDone.length);
@@ -1004,7 +1340,7 @@
             if (pending) {
                 var note = document.createElement('div');
                 note.className = 'qd-mini';
-                note.textContent = 'محفوظ على جوالك - بانتظار الشبكة';
+                note.textContent = t('محفوظ على جوالك - بانتظار الشبكة');
                 item.appendChild(note);
                 list.appendChild(item);
                 return;
@@ -1013,7 +1349,7 @@
                 var state = document.createElement('div');
                 state.className = 'qd-blind__state';
                 state.textContent = row.outcome === 'delivered'
-                    ? 'سُلّم' : 'رجع';
+                    ? t('سُلّم') : t('رجع');
                 item.appendChild(state);
             }
             var buttons = document.createElement('div');
@@ -1027,7 +1363,7 @@
                 var deliver = document.createElement('button');
                 deliver.type = 'button';
                 deliver.className = 'qd-btn qd-btn--step qd-blind__btn';
-                deliver.textContent = 'سُلّم';
+                deliver.textContent = t('سُلّم');
                 deliver.addEventListener('click', function () {
                     setBlindOutcome(row.id, 'delivered');
                 });
@@ -1048,7 +1384,7 @@
         busy = true;
         callApi('/api/v1/driver/blind/outcome', body)
             .then(function (data) {
-                toast(data.message || 'تم', 'ok');
+                toast(data.message || t('تم'), 'ok');
                 applyState(data);
             })
             .catch(function (error) {
@@ -1056,8 +1392,7 @@
                 // برجٍ ضعيف. ويُحفظ بعنوانه فيُرسل من تلقائه.
                 if (error && error.offline) {
                     if (enqueue(null, body, '/api/v1/driver/blind/outcome')) {
-                        toast('لا شبكة الآن - حُفظ على جوالك وسيُرسل'
-                              + ' تلقائياً', 'ok');
+                        toast(t('لا شبكة الآن - حُفظ على جوالك وسيُرسل تلقائياً'), 'ok');
                         renderBlind();
                         return;
                     }
@@ -1081,8 +1416,7 @@
                 var select = $('blindStore');
                 select.textContent = '';
                 if (!warehouses.length) {
-                    toast('لا مستودعات بالعدد مُسجَّلة - راجع غرفة'
-                          + ' العمليات', 'error');
+                    toast(t('لا مستودعات بالعدد مُسجَّلة - راجع غرفة العمليات'), 'error');
                     return;
                 }
                 warehouses.forEach(function (row) {
@@ -1093,8 +1427,9 @@
                     // حمولةً على تاجرٍ لم يُسلّم شيئاً.
                     option.textContent = row.name + (
                         row.distance_m === null || row.distance_m === undefined
-                            ? '' : ' - ' + (row.distance_m / 1000).toFixed(1)
-                            + ' كم');
+                            ? '' : ' - ' + t('{n} كم', {
+                                n: (row.distance_m / 1000).toFixed(1)
+                            }));
                     select.appendChild(option);
                 });
                 $('blindPickRow').classList.remove('hidden');
@@ -1108,7 +1443,7 @@
         if (busy) { return; }
         var select = $('blindStore');
         if (!select.value) {
-            toast('اختر المستودع', 'error');
+            toast(t('اختر المستودع'), 'error');
             return;
         }
         var body = { store_id: Number(select.value) };
@@ -1121,7 +1456,7 @@
         busy = true;
         callApi('/api/v1/driver/blind/open', body)
             .then(function (data) {
-                toast(data.message || 'تم', 'ok');
+                toast(data.message || t('تم'), 'ok');
                 applyState(data);
             })
             .catch(handleApiError)
@@ -1138,7 +1473,8 @@
             return;
         }
         box.classList.remove('hidden');
-        $('parcelCount').textContent = parcels.length;
+        $('parcelsTitle').textContent = t('معي {n} شحنة',
+                                         { n: parcels.length });
         var list = $('parcelList');
         list.textContent = '';
         // الأقرب أولاً حين يُعرف موقع المندوب: خمسةٌ وعشرون طرفاً
@@ -1167,12 +1503,13 @@
             var bits = [parcel.tracking_number];
             if (parcel._km !== undefined && parcel._km !== Number.MAX_VALUE) {
                 bits.push(parcel._km < 1
-                    ? Math.round(parcel._km * 1000) + ' م'
-                    : parcel._km.toFixed(1) + ' كم');
+                    ? t('{n} م', { n: Math.round(parcel._km * 1000) })
+                    : t('{n} كم', { n: parcel._km.toFixed(1) }));
             }
             if (parcel.district) { bits.push(parcel.district); }
             if (parcel.cod_amount > 0) {
-                bits.push('تحصيل ' + formatMoney(parcel.cod_amount));
+                bits.push(t('تحصيل {amount}',
+                            { amount: formatMoney(parcel.cod_amount) }));
             }
             meta.textContent = bits.join(' · ');
             row.appendChild(title);
@@ -1196,7 +1533,7 @@
         $('orderRef').textContent = order.merchant_order_id;
         $('clientChip').textContent = order.client_name || '';
         $('storeName').textContent = order.origin_type === 'driver_stock'
-            ? (order.sim_operator || 'من عهدتك')
+            ? (order.sim_operator || t('من عهدتك'))
             : (order.store_name || '-');
         $('customerName').textContent = order.customer_name || '-';
         // العنوان الوطني أولاً: الرمز المختصر يصل إلى المبنى بعينه،
@@ -1204,20 +1541,22 @@
         var addr = order.full_address || order.short_address || '';
         $('customerAddrRow').classList.toggle('hidden', !addr);
         $('customerAddr').textContent = addr;
-        $('customerMeta').textContent = (order.address_notes || 'بلا وصف عنوان');
+        $('customerMeta').textContent = order.address_notes
+            || t('بلا وصف عنوان');
         $('callBtn').href = 'tel:' + (order.customer_phone || '');
         var wa = waNumber(order.customer_phone);
         $('waBtn').classList.toggle('hidden', !wa);
         if (wa) {
             $('waBtn').href = 'https://wa.me/' + wa + '?text='
-                + encodeURIComponent('السلام عليكم، مندوب التوصيل - '
-                    + 'معي طلبك رقم ' + (order.merchant_order_id || '')
-                    + '. أنا في الطريق إليك.');
+                + encodeURIComponent(t(
+                    'السلام عليكم، مندوب التوصيل - معي طلبك رقم {ref}. أنا في الطريق إليك.',
+                    { ref: order.merchant_order_id || '' }));
         }
 
         var codBox = $('codBox');
         if (order.cod_amount > 0) {
-            codBox.textContent = 'مطلوب تحصيل: ' + formatMoney(order.cod_amount);
+            codBox.textContent = t('مطلوب تحصيل: {amount}',
+                                   { amount: formatMoney(order.cod_amount) });
             codBox.classList.remove('hidden');
         } else {
             codBox.classList.add('hidden');
@@ -1234,13 +1573,14 @@
         $('navBtn').href = 'https://www.google.com/maps/dir/?api=1'
             + '&destination=' + lat + ',' + lng + '&travelmode=driving';
         $('navBtn').textContent = toStore
-            ? 'التوجّه إلى فرع ' + (order.store_name || 'التاجر')
-            : 'التوجّه إلى موقع العميل';
+            ? t('التوجّه إلى فرع {store}',
+                { store: order.store_name || t('التاجر') })
+            : t('التوجّه إلى موقع العميل');
         $('wazeBtn').href = 'https://waze.com/ul?ll=' + lat + ',' + lng
             + '&navigate=yes';
         $('storeMeta').textContent = order.origin_type === 'driver_stock'
-            ? 'البضاعة معك - لا استلام من فرع'
-            : 'عدد الأكياس: ' + (order.bags_count || 1);
+            ? t('البضاعة معك - لا استلام من فرع')
+            : t('عدد الأكياس: {n}', { n: order.bags_count || 1 });
 
         renderTrack();
 
@@ -1267,15 +1607,15 @@
         $('simOperator').textContent = order.sim_operator || '';
         if (order.state === 'driver_assigned') {
             pod.classList.add('hidden');
-            step.textContent = 'وصلت إلى الفرع';
+            step.textContent = t('وصلت إلى الفرع');
             step.className = 'qd-btn qd-btn--step';
         } else if (order.state === 'arrived_at_store') {
             pod.classList.add('hidden');
-            step.textContent = 'استلمت الأكياس - بدء التوصيل';
+            step.textContent = t('استلمت الأكياس - بدء التوصيل');
             step.className = 'qd-btn qd-btn--nav';
         } else {
             pod.classList.remove('hidden');
-            step.textContent = 'تأكيد التسليم للعميل';
+            step.textContent = t('تأكيد التسليم للعميل');
             step.className = 'qd-btn qd-btn--primary';
         }
         // خطوةٌ محفوظة لهذا الطلب: الزرّ يُقفل ويقول حاله. وبلا هذا
@@ -1284,7 +1624,7 @@
         var waiting = pendingStateFor(order.id);
         if (waiting) {
             step.disabled = true;
-            step.textContent = 'محفوظ على جوالك - بانتظار الشبكة';
+            step.textContent = t('محفوظ على جوالك - بانتظار الشبكة');
             step.className = 'qd-btn qd-btn--ghost';
         } else {
             step.disabled = false;
@@ -1317,8 +1657,8 @@
         $('slaValue').textContent = text;
         $('slaBox').classList.toggle('is-late', remaining < LATE_SECONDS);
         $('slaLabel').textContent = remaining <= 0
-            ? 'تجاوز الوقت المستهدف'
-            : 'الوقت المتبقي للتسليم';
+            ? t('تجاوز الوقت المستهدف')
+            : t('الوقت المتبقي للتسليم');
         if (!force && acceptLeft > 0) {
             acceptLeft -= 1;
             renderAcceptTimer();
@@ -1329,7 +1669,7 @@
         var box = $('acceptBox');
         if (!box || box.classList.contains('hidden')) { return; }
         $('acceptTimer').textContent = acceptLeft > 0
-            ? acceptLeft + ' ثانية' : 'لحظات';
+            ? t('{n} ثانية', { n: acceptLeft }) : t('لحظات');
         box.classList.toggle('is-urgent', acceptLeft <= 15);
     }
 
@@ -1345,7 +1685,7 @@
                 button.disabled = false;
                 stopAlertLoop();
                 applyState(data);
-                toast('تم - الطلب لك', 'ok');
+                toast(t('تم - الطلب لك'), 'ok');
             })
             .catch(function (error) {
                 button.disabled = false;
@@ -1373,7 +1713,7 @@
                 $('declineNotes').value = '';
                 stopAlertLoop();
                 applyState(data);
-                toast('رُدّ الطلب - سيُسنَد لمندوب آخر', 'ok');
+                toast(t('رُدّ الطلب - سيُسنَد لمندوب آخر'), 'ok');
             })
             .catch(function (error) {
                 button.disabled = false;
@@ -1389,10 +1729,10 @@
         // شبكة جوال. نُصغّرها في الجهاز: الإثبات لا يحتاج دقة كاملة.
         return new Promise(function (resolve, reject) {
             var reader = new FileReader();
-            reader.onerror = function () { reject(new Error('تعذّر قراءة الصورة')); };
+            reader.onerror = function () { reject(new Error(t('تعذّر قراءة الصورة'))); };
             reader.onload = function () {
                 var image = new Image();
-                image.onerror = function () { reject(new Error('الملف ليس صورة')); };
+                image.onerror = function () { reject(new Error(t('الملف ليس صورة'))); };
                 image.onload = function () {
                     var max = 1280;
                     var scale = Math.min(1, max / Math.max(image.width, image.height));
@@ -1415,7 +1755,7 @@
         preparePhoto(file).then(function (dataUrl) {
             photoPayload = dataUrl;
             $('photoLabel').classList.add('is-set');
-            $('photoLabelText').textContent = 'تم التقاط صورة الإثبات ✓';
+            $('photoLabelText').textContent = t('تم التقاط صورة الإثبات ✓');
         }).catch(function (error) {
             photoPayload = null;
             toast(error.message, 'error');
@@ -1441,7 +1781,7 @@
         if (target === 'delivered') {
             var otp = $('otpInput').value.trim();
             if (!otp && !photoPayload) {
-                toast('أدخل رمز التحقق من العميل أو صوّر الطلب عند الباب',
+                toast(t('أدخل رمز التحقق من العميل أو صوّر الطلب عند الباب'),
                       'error');
                 return;
             }
@@ -1454,7 +1794,7 @@
             if (order.needs_sim) {
                 var serial = $('simSerial').value.trim();
                 if (!serial) {
-                    toast('أدخل الرقم التسلسلي للشريحة لإتمام التسليم',
+                    toast(t('أدخل الرقم التسلسلي للشريحة لإتمام التسليم'),
                           'error');
                     $('simSerial').focus();
                     return;
@@ -1479,7 +1819,7 @@
         if (busy) { return; }
         var code = $('scanInput').value.trim();
         if (!code) {
-            toast('امسح الرمز أو اكتبه', 'error');
+            toast(t('امسح الرمز أو اكتبه'), 'error');
             $('scanInput').focus();
             return;
         }
@@ -1497,11 +1837,11 @@
         var button = $('scanBtn');
         var label = button.textContent;
         button.disabled = true;
-        button.textContent = 'جاري التحقّق...';
+        button.textContent = t('جاري التحقّق...');
         callApi('/api/v1/driver/scan', body)
             .then(function (data) {
                 $('scanInput').value = '';
-                toast(data.message || 'تم', 'ok');
+                toast(data.message || t('تم'), 'ok');
                 // الرفض يهتزّ والقبول لا: اليد مشغولة بالكيس والعين
                 // على الكاونتر، فالفرق يُحسّ لا يُقرأ.
                 return sync(null);
@@ -1555,7 +1895,7 @@
         // على شبكة الجوال. ومن لا يدعمه يكتب الرقم، فالحقل لا يُخفى
         // أبداً: ملصقٌ ممزَّق أو ماسحٌ فارغ البطارية يُقرأ بالعين.
         if (!scanCameraSupported()) {
-            toast('الكاميرا غير متاحة - اكتب الرقم', 'error');
+            toast(t('الكاميرا غير متاحة - اكتب الرقم'), 'error');
             return;
         }
         var video = $('scanVideo');
@@ -1579,7 +1919,7 @@
                 }).catch(function () { });
             }, 400);
         }).catch(function () {
-            toast('تعذّر فتح الكاميرا - اكتب الرقم', 'error');
+            toast(t('تعذّر فتح الكاميرا - اكتب الرقم'), 'error');
             stopScanCamera();
         });
     }
@@ -1608,7 +1948,7 @@
         busy = true;
         var label = button.textContent;
         button.disabled = true;
-        button.textContent = 'جاري الإرسال...';
+        button.textContent = t('جاري الإرسال...');
         callApi('/api/v1/driver/order/' + orderId + '/status',
                 withFixAge(body))
             .then(function () {
@@ -1616,15 +1956,15 @@
                 $('photoInput').value = '';
                 photoPayload = null;
                 $('photoLabel').classList.remove('is-set');
-                $('photoLabelText').textContent = 'صوّر الطلب عند الباب';
+                $('photoLabelText').textContent = t('صوّر الطلب عند الباب');
                 $('failBox').classList.add('hidden');
                 $('failNotes').value = '';
                 $('simSerial').value = '';
                 $('simRecipient').value = '';
                 if (body.state === 'delivered') {
-                    toast('تم تسليم الطلب - أحسنت', 'ok');
+                    toast(t('تم تسليم الطلب - أحسنت'), 'ok');
                 } else if (body.state === 'failed') {
-                    toast('سُجِّل تعذّر التسليم', 'ok');
+                    toast(t('سُجِّل تعذّر التسليم'), 'ok');
                 }
                 return sync(null);
             })
@@ -1634,13 +1974,11 @@
                 // تلقائه حين تعود.
                 if (error && error.offline) {
                     if (enqueue(orderId, body)) {
-                        toast('لا شبكة الآن - حُفظ على جوالك وسيُرسل'
-                              + ' تلقائياً', 'ok');
+                        toast(t('لا شبكة الآن - حُفظ على جوالك وسيُرسل تلقائياً'), 'ok');
                         if (order) { renderOrder(); }
                         return;
                     }
-                    toast('لا شبكة ولا مساحة للحفظ - أعد المحاولة بعد'
-                          + ' قليل', 'error');
+                    toast(t('لا شبكة ولا مساحة للحفظ - أعد المحاولة بعد قليل'), 'error');
                     return;
                 }
                 return handleApiError(error);
@@ -1698,7 +2036,7 @@
         });
         $('logoutBtn').addEventListener('click', function () {
             if (order) {
-                toast('لا تخرج وعليك طلب لم يُغلق بعد', 'error');
+                toast(t('لا تخرج وعليك طلب لم يُغلق بعد'), 'error');
                 return;
             }
             endSession(true);
@@ -1741,7 +2079,7 @@
             flushOutbox();
         });
         $('copyAddrBtn').addEventListener('click', function () {
-            copyText($('customerAddr').textContent, 'نُسخ العنوان');
+            copyText($('customerAddr').textContent, t('نُسخ العنوان'));
         });
         $('failToggle').addEventListener('click', function () {
             $('failBox').classList.toggle('hidden');
@@ -1778,6 +2116,15 @@
         $('orderBox').addEventListener('pointerdown', function () {
             orderSeen = true;
             stopAlertLoop();
+        });
+
+        applyLang(storedLang() || 'ar');
+        $('langBtn').addEventListener('click', function () {
+            applyLang(lang === 'en' ? 'ar' : 'en');
+            // ما رسمه الجافاسكربت قبل التبديل مكتوبٌ باللغة السابقة
+            // وأصلُه محفوظٌ بها - فلا يُترجم عن نفسه. والجلبُ يعيد
+            // رسمه كلَّه من جديد.
+            if (session && session.token) { sync(null); }
         });
 
         setupInstall();

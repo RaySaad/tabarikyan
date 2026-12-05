@@ -11,7 +11,7 @@
              ================================================================ -->
 
         <record id="res_groups_privilege_quick_delivery" model="res.groups.privilege">
-            <field name="name">التوصيل</field>
+            <field name="name">Delivery</field>
             <field name="sequence">40</field>
         </record>
 
@@ -24,7 +24,7 @@
 
         <!-- غرفة العمليات: كل الطلبات، التوزيع، الداش بورد. -->
         <record id="group_qd_dispatcher" model="res.groups">
-            <field name="name">غرفة العمليات</field>
+            <field name="name">Dispatch Room</field>
             <field name="privilege_id" ref="res_groups_privilege_quick_delivery"/>
             <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
         </record>
@@ -32,7 +32,7 @@
         <!-- المدير: زيادةً على ما سبق - مفاتيح الـAPI وأسرار الـWebhook
              ورموز المندوبين ورموز التحقق والحذف وتسوية العهدة. -->
         <record id="group_qd_manager" model="res.groups">
-            <field name="name">مدير التوصيل</field>
+            <field name="name">Delivery Manager</field>
             <field name="privilege_id" ref="res_groups_privilege_quick_delivery"/>
             <field name="implied_ids" eval="[(4, ref('group_qd_dispatcher'))]"/>
         </record>
@@ -54,14 +54,14 @@
              أن الطلب لصاحب رمز الجلسة (_order_of_driver). -->
 
         <record id="rule_qd_order_dispatcher_all" model="ir.rule">
-            <field name="name">طلبات التوصيل: غرفة العمليات ترى الكل</field>
+            <field name="name">Delivery orders: dispatch room sees all</field>
             <field name="model_id" ref="model_quick_delivery_order"/>
             <field name="domain_force">[(1, '=', 1)]</field>
             <field name="groups" eval="[(4, ref('group_qd_dispatcher'))]"/>
         </record>
 
         <record id="rule_qd_webhook_dispatcher" model="ir.rule">
-            <field name="name">صادر الإبلاغ: غرفة العمليات ترى الكل</field>
+            <field name="name">Webhook outbox: dispatch room sees all</field>
             <field name="model_id" ref="model_quick_delivery_webhook"/>
             <field name="domain_force">[(1, '=', 1)]</field>
             <field name="groups" eval="[(4, ref('group_qd_dispatcher'))]"/>

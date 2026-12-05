@@ -201,7 +201,7 @@
         </record>
 
         <record id="action_qd_loads" model="ir.actions.act_window">
-            <field name="name">حمولات المستودع</field>
+            <field name="name">Warehouse Loads</field>
             <field name="res_model">quick.delivery.load</field>
             <field name="view_mode">list,form</field>
             <field name="context">{'search_default_filter_open': 1}</field>
@@ -307,7 +307,7 @@
         </record>
 
         <record id="action_qd_load_lines" model="ir.actions.act_window">
-            <field name="name">الطرود - ما سُلّم وما رجع</field>
+            <field name="name">Parcels - Delivered and Returned</field>
             <field name="res_model">quick.delivery.load.line</field>
             <field name="view_mode">list</field>
             <field name="context">{'search_default_group_client': 1,

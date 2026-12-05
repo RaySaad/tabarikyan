@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <odoo>
 
-    <!-- ============ قنوات إبلاغ العميل ============ -->
+    <!-- ============ Customer Messaging Channels ============ -->
     <record id="view_quick_delivery_channel_list" model="ir.ui.view">
         <field name="name">quick.delivery.channel.list</field>
         <field name="model">quick.delivery.channel</field>
@@ -102,7 +102,7 @@
     </record>
 
     <record id="action_quick_delivery_channels" model="ir.actions.act_window">
-        <field name="name">قنوات إبلاغ العميل</field>
+        <field name="name">Customer Messaging Channels</field>
         <field name="res_model">quick.delivery.channel</field>
         <field name="view_mode">list,form</field>
         <field name="help" type="html">
@@ -164,7 +164,7 @@
     </record>
 
     <record id="action_quick_delivery_messages" model="ir.actions.act_window">
-        <field name="name">رسائل العملاء</field>
+        <field name="name">Customer Messages</field>
         <field name="res_model">quick.delivery.message</field>
         <field name="view_mode">list</field>
         <field name="context">{'search_default_filter_not_sent': 1}</field>

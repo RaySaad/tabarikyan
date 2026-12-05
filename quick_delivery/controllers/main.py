@@ -1357,6 +1357,7 @@ class QuickCommerceController(http.Controller):
             'status': 'success',
             'has_order': bool(order),
             'driver_name': driver.name,
+            'driver_lang': driver.app_lang,
             'driver_status': driver.driver_status,
             'wallet': _wallet_payload(driver),
             # النوع يصل التطبيق: مندوب المستودع لا ينتظر "أقرب طلب"

@@ -11,10 +11,13 @@
 والدالة موجودة في الملف. وهذا يمسك الانحدار الذي وقع فعلاً - حذفُ
 عنصرٍ أو دالةٍ في تعديلٍ لاحق - ولا يدّعي أكثر.
 """
+import re
+
 from odoo.tests import HttpCase, tagged
 
 APP_JS = '/quick_delivery/static/src/driver_app/app.js'
 APP_CSS = '/quick_delivery/static/src/driver_app/app.css'
+ARABIC = re.compile(r'[؀-ۿ]')
 
 
 @tagged('post_install', '-at_install')
@@ -87,6 +90,73 @@ class TestDriverAppShell(HttpCase):
         script = self._asset(APP_JS)
         self.assertIn('withFixAge(entry.body)', script)
         self.assertIn("body.pos_at", script)
+
+    # ------------------------------------------- اللغة
+    def _en_table(self, script):
+        """جدولُ الإنجليزية وحده، بلا بقية الملف."""
+        return script[script.index('var EN = {'):
+                      script.index("\n    var LANGS")]
+
+    def _t_keys(self, script):
+        """مفاتيحُ t() العربية.
+
+        و't(' معرِّفٌ قائمٌ بذاته لا ذيلُ 'toast(' ولا
+        'createElement(' - وهذا الفرقُ بعينه تركَ كلَّ نداء toast
+        بلا لفٍّ في أول محاولة، فظنّتها الأداةُ ملفوفةً سلفاً.
+        """
+        keys = re.findall(r"(?<![A-Za-z0-9_$])t\('((?:[^'\\\n]|\\.)*)'",
+                          script)
+        return sorted(set(key for key in keys if ARABIC.search(key)))
+
+    def test_every_translated_string_has_an_english_one(self):
+        """مندوبو أساطيل السعودية أكثرُهم غيرُ ناطقين بالعربية:
+        شاشةٌ عربيةٌ فقط تجعل الرجل يحفظ مواضعَ الأزرار ويضغط
+        بالعادة لا بالقراءة - ويضغط الخطأ حين تتغيّر الشاشة.
+
+        والحارسُ على **الاكتمال** لا على الوجود: نصٌّ واحد بلا
+        ترجمة يظهر عربياً وسط إنجليزية، ولا يُكتشف إلا بالعين.
+        """
+        script = self._asset(APP_JS)
+        table = self._en_table(script)
+        missing = [key for key in self._t_keys(script)
+                   if ("'%s':" % key) not in table]
+        self.assertFalse(missing, 'نصوصٌ بلا إنجليزية: %s'
+                         % '، '.join(missing[:5]))
+
+    def test_every_static_page_text_has_an_english_one(self):
+        """نصوصُ الصفحة تُترجم بالمشي على عُقَد النصّ، فلا سمةَ
+        تُنسى في عنصر - لكنّ سطرَ الجدول يُنسى."""
+        script = self._asset(APP_JS)
+        table = self._en_table(script)
+        page = re.sub(r'<!--.*?-->', '', self._page(), flags=re.S)
+        texts = set(' '.join(found.group(1).split()) for found in
+                    re.finditer(r'>([^<>]*[؀-ۿ][^<>]*)<', page))
+        for attr in ('placeholder', 'aria-label', 'title'):
+            texts |= set(' '.join(value.split()) for value in re.findall(
+                attr + r'="([^"]*[؀-ۿ][^"]*)"', page))
+        texts.discard('')
+        missing = sorted(text for text in texts
+                         if ("'%s':" % text) not in table)
+        self.assertFalse(missing, 'نصوصُ صفحةٍ بلا إنجليزية: %s'
+                         % '، '.join(missing[:5]))
+
+    def test_the_direction_follows_the_language(self):
+        """العربية RTL والإنجليزية LTR. والأنماطُ تستعمل الخصائص
+        المنطقية، فسمةُ dir واحدةٌ تكفي الصفحة كلها - ولا تُكتب
+        ورقةُ أنماطٍ ثانية."""
+        script = self._asset(APP_JS)
+        self.assertIn("'dir', lang === 'en' ? 'ltr' : 'rtl'", script)
+        self.assertIn("'lang', lang === 'en' ? 'en' : 'ar'", script)
+
+    def test_the_driver_can_switch_it_himself(self):
+        """من سُجّل بلغةٍ خطأ يُصلحها بنفسه ولا ينتظر غرفة العمليات.
+        ونصُّ الزرّ هو اللغةُ الأخرى لا الحالية - فيُفهم بلا
+        قراءةٍ أصلاً."""
+        self.assertIn('id="langBtn"', self._page())
+        script = self._asset(APP_JS)
+        self.assertIn('function applyLang', script)
+        self.assertIn('qd_driver_lang', script)
+        self.assertIn('data.driver_lang', script)
 
     def _function_body(self, script, name):
         """جسمُ دالةٍ بعينها: القاعدة على ما تفعله الدالة لا على
@@ -226,7 +296,6 @@ class TestDriverAppShell(HttpCase):
         كانت تُعرض كرسالةٍ محيّدة لا كتأكيد."""
         script = self._asset(APP_JS)
         css = self._asset(APP_CSS)
-        import re
         kinds = set(re.findall(r"toast\([^;]*?,\s*'([a-z]+)'\s*\)", script))
         self.assertTrue(kinds)
         for kind in kinds:
@@ -248,7 +317,6 @@ class TestDriverAppShell(HttpCase):
         بيده، لا موارد تُحمَّل في الصفحة."""
         # التعليقات تُنزع قبل الفحص: الملف يُسمّي في تعليقاته ما كان
         # يجلبه ولم يعد - وحارسٌ يمنع ذكرَ العلّة يمنع شرحَها.
-        import re
         code = re.sub(r'/\*.*?\*/', '', self._asset(APP_JS), flags=re.S)
         code = re.sub(r'(?m)^\s*//.*$', '', code)
         for host in ('jsdelivr', 'unpkg', 'cdnjs', 'googleapis',

@@ -36,7 +36,7 @@
         </record>
 
         <record id="action_qd_service_levels" model="ir.actions.act_window">
-            <field name="name">أصناف الخدمة</field>
+            <field name="name">Service Levels</field>
             <field name="res_model">quick.delivery.service.level</field>
             <field name="view_mode">list</field>
             <field name="context">{'active_test': False}</field>

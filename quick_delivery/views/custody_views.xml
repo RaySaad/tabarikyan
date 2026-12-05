@@ -9,7 +9,7 @@
         <!-- السؤال الذي لم تكن له شاشة: "ما مع المندوبين الآن؟" كان
              يُجاب بفلترة سجل الطلبات باليد في كل مرة. -->
         <record id="action_qd_custody" model="ir.actions.act_window">
-            <field name="name">عهدة المندوبين</field>
+            <field name="name">Driver Custody</field>
             <field name="res_model">quick.delivery.order</field>
             <field name="view_mode">list,form</field>
             <field name="domain">[('in_driver_custody', '=', True)]</field>

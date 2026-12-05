@@ -16,7 +16,7 @@
         </record>
 
         <record id="action_qd_sim_operators" model="ir.actions.act_window">
-            <field name="name">مشغّلو الاتصالات</field>
+            <field name="name">Telecom Operators</field>
             <field name="res_model">quick.delivery.sim.operator</field>
             <field name="view_mode">list</field>
             <field name="help" type="html">
@@ -129,7 +129,7 @@
         </record>
 
         <record id="action_qd_sims" model="ir.actions.act_window">
-            <field name="name">شرائح الاتصالات</field>
+            <field name="name">SIM Cards</field>
             <field name="res_model">quick.delivery.sim</field>
             <field name="view_mode">list,form</field>
             <field name="search_view_id" ref="view_qd_sim_search"/>
@@ -171,7 +171,7 @@
         </record>
 
         <record id="action_qd_sim_issue" model="ir.actions.act_window">
-            <field name="name">صرف شرائح لمندوب</field>
+            <field name="name">Issue SIMs to Driver</field>
             <field name="res_model">quick.delivery.sim.issue</field>
             <field name="view_mode">form</field>
             <field name="target">new</field>

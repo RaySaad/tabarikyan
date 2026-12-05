@@ -530,3 +530,12 @@ label.qd-label { display: block; font-size: .85rem; font-weight: 600; margin-bot
    المسح لا بعده. */
 .qd-scan--return { border: 2px solid var(--blue); background: #f4f8ff; }
 .qd-scan--return .qd-seg--on { background: var(--blue); }
+
+/* زرُّ اللغة: نصُّه اللغةُ الأخرى لا الحالية - فيُفهم بلا قراءة. */
+.qd-lang {
+    border: 1px solid rgba(255, 255, 255, .45); background: transparent;
+    color: #fff; border-radius: 8px; padding: 5px 10px;
+    font-family: inherit; font-size: .78rem; font-weight: 700;
+    min-height: 32px; margin-inline-end: 10px;
+}
+.qd-lang:active { background: rgba(255, 255, 255, .15); }

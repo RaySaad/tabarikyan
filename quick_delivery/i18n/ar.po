@@ -1,0 +1,224 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* quick_delivery
+#
+# العربيةُ هنا هي النصُّ الأصلي الذي كُتبت به الوحدة. ونُقل إلى هذا
+# الملف لأن أودو يعرّف الإنجليزية لغةَ المصدر ولا يُترجم إليها، فلا
+# سبيلَ إلى الإنجليزية إلا بعكس الاتجاه.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0\n"
+"Report-Msgid-Bugs-To: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Branches & Warehouses</field>"
+msgstr "<field name=\"name\">الفروع والمستودعات</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Customer Messages</field>"
+msgstr "<field name=\"name\">رسائل العملاء</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Delivery Manager</field>"
+msgstr "<field name=\"name\">مدير التوصيل</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Delivery Operations Centre</field>"
+msgstr "<field name=\"name\">مركز عمليات التوصيل</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Delivery</field>"
+msgstr "<field name=\"name\">التوصيل</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Dispatch Room</field>"
+msgstr "<field name=\"name\">غرفة العمليات</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Driver Custody</field>"
+msgstr "<field name=\"name\">عهدة المندوبين</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Driver Notifications</field>"
+msgstr "<field name=\"name\">إشعارات المندوبين</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Drivers</field>"
+msgstr "<field name=\"name\">المندوبون</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Issue SIMs to Driver</field>"
+msgstr "<field name=\"name\">صرف شرائح لمندوب</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Merchant Accounts</field>"
+msgstr "<field name=\"name\">حسابات التجّار</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Merchant Webhooks</field>"
+msgstr "<field name=\"name\">إبلاغات التاجر (Webhook)</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Notification Devices</field>"
+msgstr "<field name=\"name\">أجهزة الإشعارات</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Order Declines</field>"
+msgstr "<field name=\"name\">التخلّي عن الطلبات</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Parcels - Delivered &amp; Returned</field>"
+msgstr "<field name=\"name\">الطرود - ما سُلّم وما رجع</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Service Levels</field>"
+msgstr "<field name=\"name\">أصناف الخدمة</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Telecom Operators</field>"
+msgstr "<field name=\"name\">مشغّلو الاتصالات</field>"
+
+#. module: quick_delivery
+msgid "<field name=\"name\">Warehouse Loads</field>"
+msgstr "<field name=\"name\">حمولات المستودع</field>"
+
+#. module: quick_delivery
+msgid "All Delivery Orders"
+msgstr "جميع طلبات التوصيل"
+
+#. module: quick_delivery
+msgid "Branches and Warehouses"
+msgstr "الفروع والمستودعات"
+
+#. module: quick_delivery
+msgid "Configuration"
+msgstr "الإعدادات"
+
+#. module: quick_delivery
+msgid "Customer Messages"
+msgstr "رسائل العملاء"
+
+#. module: quick_delivery
+msgid "Customer Messaging Channels"
+msgstr "قنوات إبلاغ العميل"
+
+#. module: quick_delivery
+msgid "Delivery"
+msgstr "التوصيل"
+
+#. module: quick_delivery
+msgid "Delivery orders: dispatch room sees all"
+msgstr "طلبات التوصيل: غرفة العمليات ترى الكل"
+
+#. module: quick_delivery
+msgid "Dispatch Room and Live Map"
+msgstr "غرفة العمليات والخريطة الحية"
+
+#. module: quick_delivery
+msgid "Driver Custody"
+msgstr "عهدة المندوبين"
+
+#. module: quick_delivery
+msgid "Driver Notifications"
+msgstr "إشعارات المندوبين"
+
+#. module: quick_delivery
+msgid "Driver Records"
+msgstr "بطاقات المندوبين"
+
+#. module: quick_delivery
+msgid "Drivers"
+msgstr "المندوبون"
+
+#. module: quick_delivery
+msgid "Home"
+msgstr "الرئيسية"
+
+#. module: quick_delivery
+msgid "Issue SIMs to Driver"
+msgstr "صرف شرائح لمندوب"
+
+#. module: quick_delivery
+msgid "Merchant Accounts"
+msgstr "حسابات التجّار"
+
+#. module: quick_delivery
+msgid "Merchant Inbox"
+msgstr "الوارد من التجّار"
+
+#. module: quick_delivery
+msgid "Merchant System Inbox"
+msgstr "الوارد من أنظمة التجّار"
+
+#. module: quick_delivery
+msgid "Merchant Webhooks"
+msgstr "إبلاغات التاجر (Webhook)"
+
+#. module: quick_delivery
+msgid "Merchants"
+msgstr "التجّار"
+
+#. module: quick_delivery
+msgid "Messaging"
+msgstr "الرسائل"
+
+#. module: quick_delivery
+msgid "Messaging Channels"
+msgstr "قنوات الإبلاغ"
+
+#. module: quick_delivery
+msgid "Notification Devices"
+msgstr "أجهزة الإشعارات"
+
+#. module: quick_delivery
+msgid "Order Declines"
+msgstr "التخلّي عن الطلبات"
+
+#. module: quick_delivery
+msgid "Order Log"
+msgstr "سجل الطلبات"
+
+#. module: quick_delivery
+msgid "Orders"
+msgstr "الطلبات"
+
+#. module: quick_delivery
+msgid "Parcels - Delivered and Returned"
+msgstr "الطرود - ما سُلّم وما رجع"
+
+#. module: quick_delivery
+msgid "SIM Cards"
+msgstr "شرائح الاتصالات"
+
+#. module: quick_delivery
+msgid "SIM Log"
+msgstr "سجل الشرائح"
+
+#. module: quick_delivery
+msgid "SLA Dashboard and Live Map"
+msgstr "لوحة مراقبة 30 دقيقة + الخريطة"
+
+#. module: quick_delivery
+msgid "Service Levels"
+msgstr "أصناف الخدمة"
+
+#. module: quick_delivery
+msgid "Telecom Operators"
+msgstr "مشغّلو الاتصالات"
+
+#. module: quick_delivery
+msgid "Warehouse Loads"
+msgstr "حمولات المستودع"
+
+#. module: quick_delivery
+msgid "Webhook outbox: dispatch room sees all"
+msgstr "صادر الإبلاغ: غرفة العمليات ترى الكل"
+
