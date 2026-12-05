@@ -10,6 +10,7 @@
                 <field name="name"/>
                 <field name="merchant_order_id"/>
                 <field name="client_id"/>
+                <field name="broker_id" optional="hide"/>
                 <field name="store_name"/>
                 <field name="assign_attempts" string="مرات الإسناد"
                        optional="hide"/>
@@ -77,6 +78,12 @@
                     <group>
                         <group string="الحساب والخدمة">
                             <field name="client_id"/>
+                <field name="broker_id" optional="hide"/>
+                            <!-- القناةُ لا المالك: تُقرأ ممّا خُتم لحظةَ
+                                 الإنشاء، فلا تنقلب بتغيير بطاقة
+                                 التاجر بعد شهر. -->
+                            <field name="broker_id"
+                                   invisible="not broker_id"/>
                             <field name="merchant_order_id"/>
                             <field name="service_level_id"
                                    options="{'no_create': True}"/>
@@ -256,6 +263,7 @@
                        filter_domain="['|', ('name', 'ilike', self),
                                        ('merchant_order_id', 'ilike', self)]"/>
                 <field name="client_id"/>
+                <field name="broker_id" optional="hide"/>
                 <field name="customer_name"
                        filter_domain="['|', ('customer_name', 'ilike', self),
                                        ('customer_phone', 'ilike', self)]"

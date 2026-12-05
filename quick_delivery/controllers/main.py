@@ -280,8 +280,11 @@ class QuickCommerceController(http.Controller):
                 readonly=False)
     @api_endpoint
     def create_qcommerce_order(self, **kwargs):
-        client = self._qd_authenticate()
+        # الحمولة تُقرأ قبل حلّ المالك: معرِّفُ التاجر فيها لا في
+        # الترويسة. والمفتاحُ يُتحقَّق أولاً داخل _qd_authenticate،
+        # فلا تُقرأ حمولةُ مجهول.
         data = _body_json()
+        client, broker = self._qd_authenticate(data)
         store = data.get('store') or {}
         cust = data.get('customer') or {}
         pay = data.get('payment') or {}
@@ -317,6 +320,7 @@ class QuickCommerceController(http.Controller):
 
         order = Order.create({
             'client_id': client.id,
+            'broker_id': broker.id or False,
             'merchant_order_id': merchant_order_id,
             'sla_minutes': sla_minutes,
             **self._qd_service_vals(client, data, sla_minutes),
@@ -442,11 +446,19 @@ class QuickCommerceController(http.Controller):
             raise BadRequest(str(error), 400, code=error.qd_code)
 
     # ------------------------------------------------------------------
-    def _qd_authenticate(self):
-        """التاجر من ترويسة X-API-Key.
+    def _qd_authenticate(self, data=None):
+        """صاحبُ الطلب من ترويسة X-API-Key - لا بالضرورة حاملُه.
 
-        الحدّ على العنوان **قبل** التحقّق من المفتاح: وإلا صار تخمين
-        المفاتيح بلا حدّ، وكل محاولة تُنفّذ بصمة.
+        والمفتاح يُثبت **المُرسِل**، وقد لا يكون المالك: الوسيط
+        مفتاحُه واحدٌ لعشرات التجّار. فيُقرأ المعرِّفُ من الحمولة
+        ويُحلّ التاجر، ويُعاد الاثنان - المالكُ والقناة.
+
+        ويُرجع (التاجر، الوسيط) حين تُمرَّر الحمولة، والتاجرَ وحده
+        حين لا تُمرَّر: فمسارُ الإلغاء لا يُنشئ شحنةً ولا يحتاج
+        ختمَ قناة.
+
+        والحدّ على العنوان **قبل** التحقّق من المفتاح: وإلا صار
+        تخمين المفاتيح بلا حدّ، وكل محاولة تُنفّذ بصمة.
         """
         api_key = (request.httprequest.headers.get('X-API-Key') or '').strip()
         if not api_key:
@@ -457,7 +469,32 @@ class QuickCommerceController(http.Controller):
         if not client:
             raise BadRequest('Invalid API Key', 401)
         _throttle('orders', 'client-%s' % client.id)
-        return client
+
+        if not client.qd_is_broker:
+            # تاجرٌ يُرسل بمفتاحه: المُرسِلُ هو المالك كما كان.
+            return (client, client.browse()) if data is not None else client
+
+        ref = ''
+        if isinstance(data, dict):
+            ref = str(data.get('merchant_ref')
+                      or data.get('merchantRef')
+                      or (data.get('merchant') or {}).get('ref')
+                      or '').strip()
+        if not ref:
+            raise BadRequest(
+                'merchant_ref is required: this key belongs to a broker '
+                'sending on behalf of several merchants', 400,
+                code='merchant_ref_required')
+        merchant = request.env['res.partner'].sudo(
+        )._qd_merchant_of_broker(client, ref)
+        if not merchant:
+            # لا يُقال "تاجرٌ غير معروف" فحسب: الوسيط يُرسل عن
+            # عشرات، والجوابُ يجب أن يُميّز "ليس من تجّاري" من
+            # "لم أُسجّله بعد" - وكلاهما إصلاحُه عندنا لا عنده.
+            raise BadRequest(
+                'Unknown merchant_ref for this broker: %s' % ref, 404,
+                code='unknown_merchant')
+        return (merchant, client) if data is not None else merchant
 
     def _qd_find_order(self, client, order_ref):
         """برقم التاجر أولاً ثم برقم التتبّع - أيّهما كان بيده.

@@ -140,12 +140,81 @@ class TestStoreResolution(QuickDeliveryCommon):
         self.assertFalse(order.store_id)
         self.assertEqual(order.store_name, 'فرع العليا')
 
-    def test_a_broker_without_a_store_code_is_refused(self):
-        """الوسيط بلا كودٍ طردٌ لا نعرف من أين نحمله."""
-        self.client.qd_account_kind = 'broker'
+    def test_an_order_via_a_broker_without_a_store_code_is_refused(self):
+        """الشرطُ انتقل من **الحساب** إلى **القناة**: الوسيط لم
+        يبقَ نوعَ حساب. ومَن يُرسل عن غيره لا يقف في المتجر، فبلا
+        كودٍ لا نعرف من أيّ فرعٍ نستلم."""
+        broker = self.env['res.partner'].create(
+            {'name': 'وسيط', 'qd_is_broker': True})
         with self.assertRaises(StoreError) as caught:
-            self._order()
+            self._order(broker_id=broker.id)
         self.assertEqual(caught.exception.qd_code, 'store_code_required')
+
+    def test_a_merchant_without_branches_via_a_broker_still_passes(self):
+        """التدرّج يبقى: تاجرٌ لم يُملأ جدولُ فروعه يعمل كأمس ولو
+        وصل طردُه عبر وسيط - فالكودُ يُطلب لما يُعرف لا لما يُجهل."""
+        broker = self.env['res.partner'].create(
+            {'name': 'وسيط ٢', 'qd_is_broker': True})
+        plain = self.env['res.partner'].create({
+            'name': 'تاجر بلا فروع', 'is_qcommerce_client': True,
+            'api_key': 'NOBRKEY-1-0123456789abcdefghij'})
+        order = self.Order.create({
+            'client_id': plain.id, 'broker_id': broker.id,
+            'merchant_order_id': 'VIA-1',
+            'store_name': 'فرع', 'store_lat': 24.71, 'store_lng': 46.67,
+            'customer_name': 'عميل', 'customer_phone': '0550000000',
+            'customer_lat': 24.72, 'customer_lng': 46.68})
+        self.assertEqual(order.broker_id, broker)
+        self.assertFalse(order.store_id)
+
+    def test_the_broker_has_a_place_to_be_added(self):
+        """الثغرةُ التي وقعت: بُني العَلَم ولم يُبنَ له موضع. وشاشةُ
+        التجّار تُرشّح "عميل توصيل"، فالوسيط لا يظهر فيها - وإنشاؤه
+        منها يُشعل عَلَم التاجر فيُعيده تاجراً، وهو ما أُزيل."""
+        action = self.env.ref('quick_delivery.action_qd_brokers')
+        self.assertIn("('qd_is_broker', '=', True)", action.domain)
+        self.assertIn('default_qd_is_broker', action.context)
+        menu = self.env.ref('quick_delivery.menu_qd_brokers')
+        self.assertEqual(menu.action.id, action.id)
+
+    def test_the_broker_flag_is_not_pulled_while_merchants_hang_on_it(self):
+        """ولولا هذا القيد لانقطعت شحناتُ تجّاره **صامتةً**: مفتاحُه
+        يبقى صحيحاً فيُقبل، ثم لا يُحلّ له تاجرٌ فيُردّ كلُّ طلبٍ
+        بـunknown_merchant - ويُقال "الربط كان يعمل أمس" بلا سببٍ
+        ظاهر."""
+        broker = self.env['res.partner'].create(
+            {'name': 'وسيط له تجّار', 'qd_is_broker': True})
+        self.client.write({'qd_broker_id': broker.id,
+                           'qd_broker_ref': 'HANGREF'})
+        with self.assertRaises(ValidationError):
+            broker.qd_is_broker = False
+        self.assertEqual(broker.qd_brokered_count, 1)
+
+    def test_a_merchant_with_a_broker_needs_a_reference(self):
+        """قناةٌ بلا معرّفٍ بابٌ مفتوحٌ على لا شيء: مفتاحُ الوسيط
+        واحدٌ لعشرات التجّار."""
+        broker = self.env['res.partner'].create(
+            {'name': 'وسيط بلا معرّف', 'qd_is_broker': True})
+        with self.assertRaises(ValidationError):
+            self.client.qd_broker_id = broker.id
+
+    def test_an_account_is_not_its_own_broker(self):
+        with self.assertRaises(ValidationError):
+            self.client.write({'qd_is_broker': True,
+                               'qd_broker_id': self.client.id,
+                               'qd_broker_ref': 'SELF'})
+
+    def test_the_broker_is_stamped_not_looked_up(self):
+        """القناةُ تتغيّر - يُلغى التعاقد مع الوسيط - ولو قُرئت من
+        بطاقة التاجر لانقلب تاريخُ ما مضى."""
+        broker = self.env['res.partner'].create(
+            {'name': 'وسيط ينتهي', 'qd_is_broker': True})
+        self.client.write({'qd_broker_id': broker.id,
+                           'qd_broker_ref': 'RB-1'})
+        order = self._order(store_code='RYD-NKH', broker_id=broker.id)
+        self.client.write({'qd_broker_id': False, 'qd_broker_ref': False})
+        order.invalidate_recordset()
+        self.assertEqual(order.broker_id, broker)
 
     def test_a_direct_merchant_without_a_store_code_is_accepted(self):
         """تاجرُ الفرع الواحد لا يُرسل كوداً ولا حاجةَ به."""
@@ -170,8 +239,11 @@ class TestStoreResolution(QuickDeliveryCommon):
         self.assertFalse(order.store_id)
         self.assertFalse(order.is_warehouse)
 
-    def test_a_broker_driver_stock_order_is_not_asked_for_a_code(self):
-        self.client.qd_account_kind = 'broker'
+    def test_a_brokered_driver_stock_order_is_not_asked_for_a_code(self):
+        broker = self.env['res.partner'].create(
+            {'name': 'وسيط شرائح', 'qd_is_broker': True})
+        self.client.write({'qd_broker_id': broker.id,
+                           'qd_broker_ref': 'SIMREF'})
         operator = self.env['quick.delivery.sim.operator'].create({
             'name': 'مشغّل', 'code': 'TSTOP2'})
         order = self._order(origin_type='driver_stock',
@@ -258,9 +330,17 @@ class TestStoreHttp(HttpCase):
             'client_id': cls.client.id, 'code': 'HTTP-D1',
             'name': 'مستودع الحمولة', 'fulfilment': 'warehouse',
             'lat': 21.4000, 'lng': 39.2000})
+        # وسيطٌ يُرسل عن هذا التاجر: مفتاحُه مفتاحُه، والنسبةُ
+        # للتاجر لا له.
+        cls.BROKER_KEY = 'BRKRKEY-1-0123456789abcdefghij'
+        cls.broker = cls.env['res.partner'].create({
+            'name': 'وسيط الاختبار', 'qd_is_broker': True,
+            'api_key': cls.BROKER_KEY})
+        cls.client.write({'qd_broker_id': cls.broker.id,
+                          'qd_broker_ref': 'MERCH-1'})
         cls.env.cr.flush()
 
-    def _post(self, ref, store, **extra):
+    def _post(self, ref, store, key=None, **extra):
         body = {
             'order_id': ref,
             'store': store,
@@ -271,7 +351,7 @@ class TestStoreHttp(HttpCase):
         return self.url_open(
             API_URL, data=json.dumps(body).encode('utf-8'),
             headers={'Content-Type': 'application/json',
-                     'X-API-Key': self.KEY})
+                     'X-API-Key': key or self.KEY})
 
     def test_a_code_alone_is_enough(self):
         """الثمرة العملية: حمولةٌ أقصر، وخطأٌ أقلّ."""
@@ -296,13 +376,76 @@ class TestStoreHttp(HttpCase):
         self.assertEqual(response.status_code, 400)
         self.assertEqual(response.json()['code'], 'unknown_store')
 
-    def test_a_broker_without_a_code_is_refused_with_its_code(self):
-        self.client.qd_account_kind = 'broker'
-        self.env.cr.flush()
+    def test_an_order_via_a_broker_without_a_code_is_refused(self):
+        """الوسيط لا يقف في المتجر: بلا كودٍ لا نعرف من أيّ فرعٍ
+        نستلم."""
         response = self._post('ST-4', {'store_name': 'فرع',
-                                       'lat': 21.5, 'lng': 39.1})
-        self.assertEqual(response.status_code, 400)
+                                       'lat': 21.5, 'lng': 39.1},
+                              key=self.BROKER_KEY, merchant_ref='MERCH-1')
+        self.assertEqual(response.status_code, 400, response.text)
         self.assertEqual(response.json()['code'], 'store_code_required')
+
+    def test_a_brokered_order_belongs_to_the_merchant_not_the_broker(self):
+        """وهذا الغرضُ كلّه: الفاتورةُ والتقريرُ وصنفُ الخدمة
+        تُقرأ من بطاقة التاجر - لا من بطاقة من أوصل الطلب."""
+        response = self._post('ST-BRK', {'store_code': 'HTTP-B1'},
+                              key=self.BROKER_KEY, merchant_ref='MERCH-1')
+        self.assertEqual(response.status_code, 201, response.text)
+        order = self.env['quick.delivery.order'].search(
+            [('merchant_order_id', '=', 'ST-BRK')])
+        self.assertEqual(order.client_id, self.client)
+        self.assertEqual(order.broker_id, self.broker)
+
+    def test_a_broker_key_without_a_merchant_ref_is_refused(self):
+        """مفتاحُ الوسيط واحدٌ لعشرات التجّار: بلا معرّفٍ لا يُعرف
+        صاحبُ الطرد، ولا يُخمَّن."""
+        response = self._post('ST-NOREF', {'store_code': 'HTTP-B1'},
+                              key=self.BROKER_KEY)
+        self.assertEqual(response.status_code, 400, response.text)
+        self.assertEqual(response.json()['code'], 'merchant_ref_required')
+
+    def test_an_unknown_merchant_ref_is_refused(self):
+        response = self._post('ST-BADREF', {'store_code': 'HTTP-B1'},
+                              key=self.BROKER_KEY, merchant_ref='NOPE')
+        self.assertEqual(response.status_code, 404, response.text)
+        self.assertEqual(response.json()['code'], 'unknown_merchant')
+
+    def test_a_broker_cannot_create_for_another_brokers_merchant(self):
+        """**الحارسُ الذي يفتحه هذا الفصل**: مفتاحُ الوسيط صار
+        يعبر الحسابات، فلو لم يُقصر البحثُ على تجّاره لأنشأ شحنةً
+        تُحاسَب على تاجرِ وسيطٍ آخر."""
+        other_broker = self.env['res.partner'].sudo().create({
+            'name': 'وسيط آخر', 'qd_is_broker': True,
+            'api_key': 'OTHRKEY-1-0123456789abcdefghij'})
+        self.env.cr.flush()
+        response = self._post('ST-CROSS', {'store_code': 'HTTP-B1'},
+                              key='OTHRKEY-1-0123456789abcdefghij',
+                              merchant_ref='MERCH-1')
+        self.assertEqual(response.status_code, 404, response.text)
+        self.assertEqual(response.json()['code'], 'unknown_merchant')
+        self.assertTrue(other_broker.id)
+
+    def test_two_merchants_may_use_the_same_order_number(self):
+        """العيبُ الذي أُصلح: التكرار كان يُفحص بـ(حاملُ المفتاح +
+        رقم الطلب). فتاجران يُرسلان عبر وسيطٍ رقمَ '1001' - وأرقامُ
+        الطلبات تبدأ من 1 عند كثيرٍ من الأنظمة - كان الثاني يُردّ
+        بـ200 و**ببيان شحنة التاجر الأول**. لا رسالةَ خطأ، وطردُ
+        غيرِه في يده."""
+        second = self.env['res.partner'].sudo().create({
+            'name': 'تاجر ثانٍ عبر الوسيط', 'is_qcommerce_client': True,
+            'qd_broker_id': self.broker.id, 'qd_broker_ref': 'MERCH-2'})
+        self.env['quick.delivery.store'].sudo().create({
+            'client_id': second.id, 'code': 'HTTP-B1',
+            'name': 'فرع الثاني', 'lat': 21.5, 'lng': 39.2})
+        self.env.cr.flush()
+        first = self._post('1001', {'store_code': 'HTTP-B1'},
+                           key=self.BROKER_KEY, merchant_ref='MERCH-1')
+        self.assertEqual(first.status_code, 201, first.text)
+        again = self._post('1001', {'store_code': 'HTTP-B1'},
+                           key=self.BROKER_KEY, merchant_ref='MERCH-2')
+        self.assertEqual(again.status_code, 201, again.text)
+        self.assertNotEqual(first.json()['tracking_number'],
+                            again.json()['tracking_number'])
 
     def test_neither_name_nor_code_is_refused(self):
         response = self._post('ST-5', {'lat': 21.5, 'lng': 39.1})

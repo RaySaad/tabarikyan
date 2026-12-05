@@ -96,6 +96,10 @@
               parent="menu_quick_clients_section"
               action="action_qcommerce_clients" sequence="1"
               groups="quick_delivery.group_qd_dispatcher"/>
+    <menuitem id="menu_qd_brokers" name="Brokers"
+              parent="menu_quick_clients_section"
+              action="action_qd_brokers" sequence="2"
+              groups="quick_delivery.group_qd_manager"/>
     <menuitem id="menu_qd_stores" name="Branches and Warehouses"
               parent="menu_quick_clients_section"
               action="action_qd_stores" sequence="2"

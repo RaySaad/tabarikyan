@@ -2,223 +2,208 @@
 # This file contains the translation of the following modules:
 # 	* quick_delivery
 #
-# العربيةُ هنا هي النصُّ الأصلي الذي كُتبت به الوحدة. ونُقل إلى هذا
-# الملف لأن أودو يعرّف الإنجليزية لغةَ المصدر ولا يُترجم إليها، فلا
-# سبيلَ إلى الإنجليزية إلا بعكس الاتجاه.
-#
 msgid ""
 msgstr ""
-"Project-Id-Version: Odoo Server 19.0\n"
+"Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-05 12:50+0000\n"
+"PO-Revision-Date: 2026-12-05 12:50+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
-"Plural-Forms: nplurals=6; plural=(n==0 ? 0 : n==1 ? 1 : n==2 ? 2 : n%100>=3 && n%100<=10 ? 3 : n%100>=11 ? 4 : 5);\n"
+"Plural-Forms: \n"
 
 #. module: quick_delivery
-msgid "<field name=\"name\">Branches & Warehouses</field>"
-msgstr "<field name=\"name\">الفروع والمستودعات</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Customer Messages</field>"
-msgstr "<field name=\"name\">رسائل العملاء</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Delivery Manager</field>"
-msgstr "<field name=\"name\">مدير التوصيل</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Delivery Operations Centre</field>"
-msgstr "<field name=\"name\">مركز عمليات التوصيل</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Delivery</field>"
-msgstr "<field name=\"name\">التوصيل</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Dispatch Room</field>"
-msgstr "<field name=\"name\">غرفة العمليات</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Driver Custody</field>"
-msgstr "<field name=\"name\">عهدة المندوبين</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Driver Notifications</field>"
-msgstr "<field name=\"name\">إشعارات المندوبين</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Drivers</field>"
-msgstr "<field name=\"name\">المندوبون</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Issue SIMs to Driver</field>"
-msgstr "<field name=\"name\">صرف شرائح لمندوب</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Merchant Accounts</field>"
-msgstr "<field name=\"name\">حسابات التجّار</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Merchant Webhooks</field>"
-msgstr "<field name=\"name\">إبلاغات التاجر (Webhook)</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Notification Devices</field>"
-msgstr "<field name=\"name\">أجهزة الإشعارات</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Order Declines</field>"
-msgstr "<field name=\"name\">التخلّي عن الطلبات</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Parcels - Delivered &amp; Returned</field>"
-msgstr "<field name=\"name\">الطرود - ما سُلّم وما رجع</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Service Levels</field>"
-msgstr "<field name=\"name\">أصناف الخدمة</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Telecom Operators</field>"
-msgstr "<field name=\"name\">مشغّلو الاتصالات</field>"
-
-#. module: quick_delivery
-msgid "<field name=\"name\">Warehouse Loads</field>"
-msgstr "<field name=\"name\">حمولات المستودع</field>"
-
-#. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_orders
 msgid "All Delivery Orders"
 msgstr "جميع طلبات التوصيل"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_qd_stores
+#: model:ir.ui.menu,name:quick_delivery.menu_qd_stores
 msgid "Branches and Warehouses"
 msgstr "الفروع والمستودعات"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_qd_brokers
+#: model:ir.ui.menu,name:quick_delivery.menu_qd_brokers
+msgid "Brokers"
+msgstr "الوسطاء"
+
+#. module: quick_delivery
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_config_section
 msgid "Configuration"
 msgstr "الإعدادات"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_messages
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_messages
 msgid "Customer Messages"
 msgstr "رسائل العملاء"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_channels
 msgid "Customer Messaging Channels"
 msgstr "قنوات إبلاغ العميل"
 
 #. module: quick_delivery
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_delivery_root
+#: model:res.groups.privilege,name:quick_delivery.res_groups_privilege_quick_delivery
 msgid "Delivery"
 msgstr "التوصيل"
 
 #. module: quick_delivery
-msgid "Delivery orders: dispatch room sees all"
-msgstr "طلبات التوصيل: غرفة العمليات ترى الكل"
+#: model:res.groups,name:quick_delivery.group_qd_manager
+msgid "Delivery Manager"
+msgstr "مدير التوصيل"
 
 #. module: quick_delivery
+#: model:ir.actions.client,name:quick_delivery.action_quick_delivery_home
+msgid "Delivery Operations Centre"
+msgstr "مركز عمليات التوصيل"
+
+#. module: quick_delivery
+#: model:res.groups,name:quick_delivery.group_qd_dispatcher
+msgid "Dispatch Room"
+msgstr "غرفة العمليات"
+
+#. module: quick_delivery
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_dashboard
 msgid "Dispatch Room and Live Map"
 msgstr "غرفة العمليات والخريطة الحية"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_qd_custody
+#: model:ir.ui.menu,name:quick_delivery.menu_qd_custody
 msgid "Driver Custody"
 msgstr "عهدة المندوبين"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_push
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_push
 msgid "Driver Notifications"
 msgstr "إشعارات المندوبين"
 
 #. module: quick_delivery
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_drivers
 msgid "Driver Records"
 msgstr "بطاقات المندوبين"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_drivers
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_drivers_section
 msgid "Drivers"
 msgstr "المندوبون"
 
 #. module: quick_delivery
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_home
 msgid "Home"
 msgstr "الرئيسية"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_qd_sim_issue
+#: model:ir.ui.menu,name:quick_delivery.menu_qd_sim_issue
 msgid "Issue SIMs to Driver"
 msgstr "صرف شرائح لمندوب"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_qcommerce_clients
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_clients
 msgid "Merchant Accounts"
 msgstr "حسابات التجّار"
 
 #. module: quick_delivery
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_inbox
 msgid "Merchant Inbox"
 msgstr "الوارد من التجّار"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_inbox
 msgid "Merchant System Inbox"
 msgstr "الوارد من أنظمة التجّار"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_webhooks
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_webhooks
 msgid "Merchant Webhooks"
 msgstr "إبلاغات التاجر (Webhook)"
 
 #. module: quick_delivery
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_clients_section
 msgid "Merchants"
 msgstr "التجّار"
 
 #. module: quick_delivery
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_messages_section
 msgid "Messaging"
 msgstr "الرسائل"
 
 #. module: quick_delivery
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_channels
 msgid "Messaging Channels"
 msgstr "قنوات الإبلاغ"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_push_sub
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_push_devices
 msgid "Notification Devices"
 msgstr "أجهزة الإشعارات"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_declines
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_declines
 msgid "Order Declines"
 msgstr "التخلّي عن الطلبات"
 
 #. module: quick_delivery
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_orders
 msgid "Order Log"
 msgstr "سجل الطلبات"
 
 #. module: quick_delivery
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_orders_section
 msgid "Orders"
 msgstr "الطلبات"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_qd_load_lines
+#: model:ir.ui.menu,name:quick_delivery.menu_qd_load_lines
 msgid "Parcels - Delivered and Returned"
 msgstr "الطرود - ما سُلّم وما رجع"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_qd_sims
+#: model:ir.ui.menu,name:quick_delivery.menu_quick_sims_section
 msgid "SIM Cards"
 msgstr "شرائح الاتصالات"
 
 #. module: quick_delivery
+#: model:ir.ui.menu,name:quick_delivery.menu_qd_sims
 msgid "SIM Log"
 msgstr "سجل الشرائح"
 
 #. module: quick_delivery
+#: model:ir.actions.client,name:quick_delivery.action_quick_sla_dashboard
 msgid "SLA Dashboard and Live Map"
 msgstr "لوحة مراقبة 30 دقيقة + الخريطة"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_qd_service_levels
+#: model:ir.ui.menu,name:quick_delivery.menu_qd_service_levels
 msgid "Service Levels"
 msgstr "أصناف الخدمة"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_qd_sim_operators
+#: model:ir.ui.menu,name:quick_delivery.menu_qd_sim_operators
 msgid "Telecom Operators"
 msgstr "مشغّلو الاتصالات"
 
 #. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_qd_loads
+#: model:ir.ui.menu,name:quick_delivery.menu_qd_loads
 msgid "Warehouse Loads"
 msgstr "حمولات المستودع"
-
-#. module: quick_delivery
-msgid "Webhook outbox: dispatch room sees all"
-msgstr "صادر الإبلاغ: غرفة العمليات ترى الكل"
-

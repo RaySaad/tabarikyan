@@ -79,6 +79,38 @@ class TestArabicCatalogue(TransactionCase):
         self.assertFalse(bad, 'مصدرٌ عربيّ لم يُعكس: %s'
                          % '، '.join(bad[:5]))
 
+    def test_every_entry_carries_its_reference(self):
+        """**العيب الذي وقع فعلاً**: ملفٌّ كُتب بيدٍ بلا أسطر مرجع.
+
+        فأودو يحتاج `#: model:ir.ui.menu,name:xmlid` ليعرف أيَّ
+        حقلٍ في أيِّ سجل يُترجم. وبدونها يُعامَل السطرُ كترجمةِ
+        **كود** - والقوائمُ والشاشاتُ والمجموعاتُ سجلاتٌ لا كود،
+        فلا تُترجم أبداً.
+
+        ولم يُرفض الملفّ ولم يُسجَّل خطأ: اُستورد صامتاً ولم يُطبَّق
+        شيء، ورأى الموظّفُ العربيّ قائمةً إنجليزية. **وصمتُ الفشل
+        هو ما يجعل هذا الحارس لازماً** - ولذلك يُولَّد الملفُّ من
+        مُصدِّر أودو نفسه، لا بيد.
+        """
+        text = io.open(self.po_path, encoding='utf-8').read()
+        blocks = [b for b in re.split(r'\n\n+', text) if 'msgid "' in b]
+        bare = []
+        for block in blocks:
+            key = re.search(r'^msgid "(.*)"', block, re.M)
+            if not key or not key.group(1):
+                continue          # الترويسة
+            if not re.search(r'^#: ', block, re.M):
+                bare.append(key.group(1))
+        self.assertFalse(bare, 'أسطرٌ بلا مرجع - لن تُطبَّق أبداً: %s'
+                         % '، '.join(bare[:5]))
+
+    def test_the_catalogue_covers_the_navigation(self):
+        """القائمةُ أولُ ما يراه الموظّف، وأولُ ما ظهر إنجليزياً."""
+        pairs = dict(self._pairs())
+        for term in ('Delivery', 'Orders', 'Drivers', 'Merchants',
+                     'Messaging', 'Configuration', 'SIM Cards'):
+            self.assertIn(term, pairs, 'القائمة "%s" بلا عربية' % term)
+
     def test_the_placeholders_match_on_both_sides(self):
         """حافظٌ يسقط من الترجمة يرفع KeyError في وجه المستخدم لحظةَ
         الخطأ - أي أن رسالة الخطأ نفسها تتحوّل إلى خطأ.

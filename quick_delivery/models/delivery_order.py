@@ -222,7 +222,10 @@ class ResPartner(models.Model):
             return self.browse()
         candidates = self.sudo().search([
             ('api_key_index', '=', key[:API_KEY_INDEX_SIZE]),
-            ('is_qcommerce_client', '=', True),
+            # الوسيطُ يحمل مفتاحاً ولا يكون تاجراً: فلو قُصر
+            # البحثُ على التجّار لرُدَّ مفتاحُه بـ401 وهو صحيح.
+            '|', ('is_qcommerce_client', '=', True),
+            ('qd_is_broker', '=', True),
         ])
         for client in candidates:
             stored = client.api_key_hash

@@ -321,12 +321,40 @@
         translateStatic();
         var btn = $('langBtn');
         if (btn) { btn.textContent = lang === 'en' ? 'العربية' : 'English'; }
+        langWatchers.forEach(function (fn) {
+            try { fn(lang); } catch (error) { }
+        });
     }
 
     function storedLang() {
         try { return window.localStorage.getItem(LANG_KEY); } catch (e) { }
         return null;
     }
+
+    /**
+     * سطحٌ مشترك للوحدات المُضافة بوراثة القالب.
+     *
+     * فشاشة "حسابي" سكربتٌ ثانٍ يُحمَّل بعد هذا، ولا يرى ما في نطاقه
+     * المحصور. ولو بنى جدولَ ترجمةٍ ثانياً لصار للتطبيق لغتان
+     * منفصلتان: يُبدّل المندوب اللغة فتتحوّل شاشةٌ وتبقى أخرى.
+     *
+     * وهو أربعُ دوالٍ لا أكثر - سطحٌ ضيّقٌ يُقرأ ويُحفظ: تُضيف
+     * الوحدةُ جدولَها، وتسأل عن اللغة، وتُترجم، وتُشعَر بالتبديل.
+     */
+    var langWatchers = [];
+
+    window.qdI18n = {
+        add: function (table) {
+            Object.keys(table).forEach(function (key) {
+                EN[key] = table[key];
+            });
+        },
+        t: function (text, vars) { return t(text, vars); },
+        lang: function () { return lang; },
+        onChange: function (fn) {
+            if (typeof fn === 'function') { langWatchers.push(fn); }
+        }
+    };
 
     var LANGS = ['ar', 'en'];
     var LANG_KEY = 'qd_driver_lang';

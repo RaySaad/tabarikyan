@@ -218,15 +218,28 @@ class QuickDeliveryStore(models.Model):
 class ResPartnerAccountKind(models.Model):
     _inherit = 'res.partner'
 
-    # الوسيط ليس متجراً: لذلك "نوعُ الحساب" لا "نوعُ المتجر". وقيمتان
-    # لا ثلاث: "سوبرماركت" و"مستودع" ليستا نوعَي حساب بل طريقتَي
-    # تنفيذ، وموضعُهما الفرع.
-    qd_account_kind = fields.Selection([
-        ('direct', 'متجر مباشر'),
-        ('broker', 'وسيط / مُجمِّع'),
-    ], string='نوع الحساب', default='direct', required=True,
-        help='الوسيط يُرسل عن متاجرَ غيره، فيلزمه كودُ فرعٍ في كل '
-             'طلب: بلا الكود لا نعرف من أين نستلم ولا كيف نُنفّذ.')
+    # الوساطةُ **صفةٌ لا نوعُ حساب**: والعَلَمان مستقلّان لأن
+    # الواقع قد يجمعهما - وسيطٌ يبيع بضاعته أيضاً. وكان حقلٌ واحد
+    # يجعلهما متضادَّين، فمَن كان وسيطاً لم يكن تاجراً، فاحتلّ
+    # الوسيطُ بطاقةَ تاجرٍ ونُسبت إليه شحناتُ غيره.
+    qd_is_broker = fields.Boolean(
+        string='وسيط', index=True,
+        help='يحمل مفتاحاً ويُرسل عن تجّارٍ غيره. ولا يُحاسَب ولا '
+             'تُنسب إليه شحنة - النسبةُ للتاجر صاحبها.')
+
+    # القناةُ على بطاقة التاجر: فارغٌ = عقدٌ مباشر بلا وسيطٍ بيننا.
+    # وتتغيّر مع الزمن - يُلغى التعاقد مع الوسيط ويُتعامل مباشرةً -
+    # ولذلك تُختم على الشحنة لحظةَ إنشائها: فتاريخُك يبقى صادقاً
+    # بعد أن يمضي الوسيط.
+    qd_broker_id = fields.Many2one(
+        'res.partner', string='يُرسل عبر وسيط', index=True,
+        ondelete='restrict', domain="[('qd_is_broker', '=', True)]",
+        help='الوسيط المسموح له بإنشاء طلبات هذا التاجر. وفارغٌ = '
+             'التاجر يُرسل بمفتاحه مباشرةً.')
+    qd_broker_ref = fields.Char(
+        string='معرّف التاجر عند الوسيط', index=True,
+        help='ما يُرسله الوسيط في كل طلب ليُعرف صاحبُه. يُطابَق '
+             'تماماً - فلا يُخمَّن تاجرٌ ولا تُنسب شحنةٌ لغير أهلها.')
 
     # بقي على الحساب بعد نزول العلَم إلى الفرع، لأنه لا يُستغنى عنه:
     # تاجرٌ لم يُملأ له جدولُ فروعٍ بعد يحتاج جواباً، وهذا هو. وحين
@@ -238,6 +251,16 @@ class ResPartnerAccountKind(models.Model):
         help='يُعمل به حين لا فرعَ مسجَّلاً لهذا الحساب. وما إن تُسجَّل '
              'الفروع فطريقةُ كلِّ فرعٍ هي حكمُه، ويُهمَل هذا.')
 
+    # تجّارُ هذا الوسيط: الوجهُ المقابل لـqd_broker_id. وبه تُقرأ
+    # بطاقةُ الوسيط جواباً عن السؤال الذي يُسأل عنه فعلاً - "عن مَن
+    # يُرسل هذا، وبأيّ معرّف؟" - بدل أن يُفتَّش عنه في بطاقات
+    # التجّار واحدةً واحدة.
+    qd_brokered_client_ids = fields.One2many(
+        'res.partner', 'qd_broker_id', string='يُرسل عن هؤلاء',
+        domain=[('is_qcommerce_client', '=', True)])
+    qd_brokered_count = fields.Integer(
+        string='عدد التجّار', compute='_compute_qd_brokered_count')
+
     qd_store_ids = fields.One2many('quick.delivery.store', 'client_id',
                                    string='الفروع والمستودعات')
     qd_store_count = fields.Integer(string='عدد الفروع',
@@ -247,6 +270,62 @@ class ResPartnerAccountKind(models.Model):
     def _compute_qd_store_count(self):
         for rec in self:
             rec.qd_store_count = len(rec.qd_store_ids)
+
+    @api.depends('qd_brokered_client_ids')
+    def _compute_qd_brokered_count(self):
+        for rec in self:
+            rec.qd_brokered_count = len(rec.qd_brokered_client_ids)
+
+    @api.constrains('qd_broker_id', 'qd_broker_ref', 'qd_is_broker')
+    def _check_broker_link(self):
+        for rec in self:
+            if rec.qd_broker_id and rec.qd_broker_id == rec:
+                raise ValidationError(_(
+                    '"%s": لا يكون الحساب وسيطَ نفسه.') % rec.name)
+            if rec.qd_broker_id and not (rec.qd_broker_ref or '').strip():
+                # بلا المعرّف لا يُعرف صاحبُ الطرد: مفتاحُ الوسيط
+                # واحدٌ لعشرات التجّار، فالقناةُ بلا معرّفٍ بابٌ
+                # مفتوحٌ على لا شيء.
+                raise ValidationError(_(
+                    '"%s": حُدّد وسيط بلا معرّفٍ عنده. اطلب من الوسيط '
+                    'المعرّف الذي يُرسله لهذا التاجر واكتبه.') % rec.name)
+            if rec.qd_broker_id and not rec.qd_broker_id.qd_is_broker:
+                raise ValidationError(_(
+                    '"%(name)s": "%(broker)s" ليس وسيطاً.')
+                    % {'name': rec.name, 'broker': rec.qd_broker_id.name})
+            if not rec.qd_is_broker and rec.qd_brokered_client_ids:
+                # ولولا هذا لانقطعت شحناتُ تجّاره صامتةً: مفتاحُه
+                # يبقى صحيحاً فيُقبل، ثم لا يُحلّ له تاجرٌ فيُردّ
+                # كلُّ طلبٍ بـunknown_merchant - ويُقال "الربط يعمل
+                # أمس ولا يعمل اليوم" بلا سببٍ ظاهر.
+                raise ValidationError(_(
+                    '"%(name)s" وسيطٌ لـ%(count)s تاجر: افصل التجّار '
+                    'عنه قبل سحب صفة الوسيط، وإلا رُدَّت طلباتُهم '
+                    'كلُّها.') % {'name': rec.name,
+                                  'count': len(rec.qd_brokered_client_ids)})
+
+    _broker_ref_uniq = models.Constraint(
+        'unique(qd_broker_id, qd_broker_ref)',
+        'هذا المعرّف مُستعمل لتاجرٍ آخر عند نفس الوسيط - ولو تكرّر '
+        'لنُسبت شحنةٌ لغير أهلها.')
+
+    @api.model
+    def _qd_merchant_of_broker(self, broker, ref):
+        """تاجرُ هذا الوسيط بهذا المعرّف، أو سجلٌّ فارغ.
+
+        **وهذا هو الحارس نفسه لا فحصٌ إلى جانبه**: النطاق يقصُر
+        البحثَ على تجّار هذا الوسيط، فلا يستطيع مفتاحُ وسيطٍ إنشاءَ
+        شحنةٍ تُحاسَب على تاجر وسيطُه غيرُه. وفحصٌ مكتوبٌ بعد البحث
+        يُنسى؛ ونطاقٌ في البحث لا يُنسى.
+        """
+        ref = (ref or '').strip()
+        if not broker or not ref:
+            return self.browse()
+        return self.sudo().search([
+            ('qd_broker_id', '=', broker.id),
+            ('qd_broker_ref', '=', ref),
+            ('is_qcommerce_client', '=', True),
+        ], limit=1)
 
     def action_qd_view_stores(self):
         self.ensure_one()
@@ -266,6 +345,13 @@ class QuickDeliveryOrderStore(models.Model):
     # الرابط إلى الفرع، والحقول النصّية تبقى لقطةً كما كانت: لو صارت
     # related لانتقل موقعُ شحنات الأمس يوم يُصحَّح إحداثيُّ فرع، وخرجت
     # مسافاتٌ ورسومٌ محسوبةٌ على موقعٍ لم تُسلَّم منه.
+    # مَن أوصل الطلب إلينا، لا مَن يملكه: يُختم لحظةَ الإنشاء ولا
+    # يُقرأ من بطاقة التاجر بعدها. فالقناةُ تتغيّر - يُلغى التعاقد
+    # مع الوسيط - ولو قُرئت من البطاقة لانقلب تاريخُ ما مضى.
+    broker_id = fields.Many2one(
+        'res.partner', string='وصلت عبر وسيط', readonly=True, index=True,
+        ondelete='restrict', copy=False)
+
     store_id = fields.Many2one(
         'quick.delivery.store', string='الفرع المسجَّل', readonly=True,
         index=True, ondelete='restrict', copy=False,
@@ -357,10 +443,14 @@ class QuickDeliveryOrderStore(models.Model):
                       '"%(code)s". راجع جدول الفروع أو أضفه.')
                     % {'client': client.name, 'code': code},
                     'unknown_store')
-        elif client.qd_account_kind == 'broker':
+        elif vals.get('broker_id') and client.qd_store_count:
+            # الشرطُ انتقل من الحساب إلى **القناة**: الوسيط لم يبقَ
+            # حساباً. ومَن يُرسل عن غيره لا يقف في المتجر، فبلا كودٍ
+            # لا نعرف من أيّ فرعٍ نستلم - وتاجرُ الفرع الواحد لا
+            # يُسأل عنه.
             raise StoreError(
-                _('حساب "%s" وسيط: كود الفرع (store_code) مطلوب في كل '
-                  'طلب - بلا كودٍ لا نعرف من أيّ متجرٍ نستلم.')
+                _('طلبُ "%s" وصل عبر وسيط: كود الفرع (store_code) '
+                  'مطلوب - بلا كودٍ لا نعرف من أيّ فرعٍ نستلم.')
                 % client.name,
                 'store_code_required')
         return Store.browse()

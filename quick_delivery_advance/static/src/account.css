@@ -137,3 +137,12 @@
     font-size: .9rem; font-weight: 600; line-height: 1.6;
 }
 .qa-error.hidden { display: none; }
+
+/* تأكيدُ رفع الطلب في الصفحة لا في نافذةٍ مكتومة: المندوب يرفع
+   سلفةً ولا يرى تأكيداً فيرفعها ثانيةً - والثاني يُرفض بـ"لديك طلب
+   لم يُحسم" فيحسب أن الأول لم يُرفع أصلاً. */
+.qa-notice {
+    margin: 0 0 12px; padding: 10px 12px; border-radius: 10px;
+    background: #e8f5e9; border: 1px solid #a5d6a7; color: #1b5e20;
+    font-size: .88rem; font-weight: 700; line-height: 1.6;
+}

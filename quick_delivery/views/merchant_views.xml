@@ -20,8 +20,17 @@
                     <group>
                         <group string="الحساب">
                             <field name="is_qcommerce_client"/>
-                            <field name="qd_account_kind"
-                                   invisible="not is_qcommerce_client"/>
+                            <!-- عَلَمان مستقلّان لا حقلٌ يُضادّهما:
+                                 وسيطٌ قد يبيع بضاعته أيضاً. -->
+                            <field name="qd_is_broker"
+                                   widget="boolean_toggle"/>
+                            <field name="qd_broker_id"
+                                   invisible="not is_qcommerce_client"
+                                   options="{'no_create': True}"/>
+                            <field name="qd_broker_ref"
+                                   required="qd_broker_id"
+                                   invisible="not qd_broker_id"
+                                   placeholder="المعرّف الذي يُرسله الوسيط"/>
                             <field name="qd_service_level_id"
                                    options="{'no_create': True}"
                                    invisible="not is_qcommerce_client"/>
@@ -44,12 +53,22 @@
                                    widget="boolean_toggle"/>
                         </group>
                     </group>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not qd_is_broker">
+                        <b>وسيط.</b> يحمل مفتاحاً ويُرسل عن تجّارٍ
+                        غيره. <b>ولا يُحاسَب ولا تُنسب إليه شحنة</b> -
+                        النسبةُ للتاجر صاحبها، وهذا الحسابُ قناةٌ لا
+                        مالك. ولا يُنشئ إلا لتاجرٍ وسيطُه هو.
+                    </div>
                     <div class="alert alert-info" role="alert"
-                         invisible="qd_account_kind != 'broker' or not is_qcommerce_client">
-                        <b>حساب وسيط.</b> يُرسل عن متاجرَ غيره، فكودُ
-                        الفرع (<code>store_code</code>) مطلوبٌ منه في كل
-                        طلب ويُرفض الطلب بدونه: بلا الكود لا نعرف من
-                        أيّ متجرٍ نستلم ولا كيف نُنفّذ.
+                         invisible="not qd_broker_id">
+                        <b>يصل عبر وسيط.</b> يُرسل الوسيط معرّف هذا
+                        التاجر في كل طلب، وكودُ الفرع
+                        (<code>store_code</code>) مطلوبٌ منه متى سُجّلت
+                        فروعُه: فهو لا يقف في المتجر. والفاتورةُ على
+                        هذا التاجر لا على الوسيط.
+                        <br/>وإن أُلغي التعاقد مع الوسيط فأفرِغ الحقل -
+                        وما مضى يبقى مختوماً بقناته.
                     </div>
                     <group string="الفروع والمستودعات"
                            invisible="not is_qcommerce_client">
@@ -161,7 +180,9 @@
             <list string="حسابات التجّار"
                   decoration-warning="not qd_is_configured">
                 <field name="name"/>
-                <field name="qd_account_kind" widget="badge"/>
+                <field name="qd_is_broker" widget="boolean_toggle"
+                       optional="show"/>
+                <field name="qd_broker_id" optional="show"/>
                 <field name="qd_store_count" string="فروع"/>
                 <field name="phone" optional="show"/>
                 <field name="qd_is_configured" string="الربط مكتمل"/>
@@ -263,14 +284,119 @@
                 <filter name="filter_not_configured" string="ربطه ناقص"
                         domain="[('qd_is_configured', '=', False)]"/>
                 <separator/>
-                <filter name="filter_direct" string="متاجر مباشرة"
-                        domain="[('qd_account_kind', '=', 'direct')]"/>
+                <filter name="filter_direct" string="عقدٌ مباشر"
+                        domain="[('qd_broker_id', '=', False),
+                                 ('is_qcommerce_client', '=', True)]"/>
+                <filter name="filter_via_broker" string="يصل عبر وسيط"
+                        domain="[('qd_broker_id', '!=', False)]"/>
                 <filter name="filter_broker" string="الوسطاء"
-                        domain="[('qd_account_kind', '=', 'broker')]"/>
+                        domain="[('qd_is_broker', '=', True)]"/>
                 <separator/>
-                <filter name="group_account_kind" string="نوع الحساب"
-                        context="{'group_by': 'qd_account_kind'}"/>
+                <filter name="group_broker" string="الوسيط"
+                        context="{'group_by': 'qd_broker_id'}"/>
             </search>
+        </field>
+    </record>
+
+    <!-- ============== الوسطاء: شاشةٌ مستقلة ==============
+         الوسيط ليس تاجراً، فلا يظهر في "حسابات التجّار" ولا يُنشأ
+         منها: ذلك السياق يُشعل عَلَم "عميل توصيل" فيُعيده تاجراً -
+         وهو ما أُزيل. فله موضعُه. -->
+    <record id="view_qd_broker_list" model="ir.ui.view">
+        <field name="name">res.partner.qd.broker.list</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <list string="الوسطاء">
+                <field name="name"/>
+                <field name="qd_brokered_count" string="تجّاره"/>
+                <field name="has_api_key" string="له مفتاح"/>
+                <field name="phone" optional="show"/>
+                <field name="email" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_qd_broker_form" model="ir.ui.view">
+        <field name="name">res.partner.qd.broker.form</field>
+        <field name="model">res.partner</field>
+        <field name="arch" type="xml">
+            <form string="وسيط">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="اسم الوسيط"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert">
+                        <b>الوسيط قناةٌ لا مالك.</b> يحمل مفتاحاً
+                        ويُرسل عن تجّارٍ غيره، <b>ولا يُحاسَب ولا
+                        تُنسب إليه شحنة</b> - الفاتورةُ على التاجر
+                        صاحبها. ويُرسل معرّف التاجر في كل طلب
+                        (<code>merchant_ref</code>)، ولا يُنشئ إلا
+                        لتاجرٍ وسيطُه هو.
+                    </div>
+                    <group>
+                        <group string="الهوية">
+                            <field name="qd_is_broker"
+                                   widget="boolean_toggle"/>
+                            <field name="phone"/>
+                            <field name="email"/>
+                        </group>
+                        <group string="المفتاح">
+                            <field name="has_api_key"/>
+                            <button name="action_qd_generate_api_key"
+                                    type="object" string="توليد مفتاح"
+                                    class="btn-primary"
+                                    invisible="has_api_key"/>
+                            <button name="action_qd_generate_api_key"
+                                    type="object" string="توليد مفتاح جديد"
+                                    confirm="المفتاح القديم يبطل فوراً - نظامُ الوسيط سيُرفض حتى تعطيه الجديد. أمتابع؟"
+                                    invisible="not has_api_key"/>
+                            <field name="api_key" password="True"
+                                   invisible="not api_key"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="يُرسل عن هؤلاء" name="qd_brokered">
+                            <!-- المعرّفُ هو المفتاح الحقيقي: يُطابَق
+                                 تماماً، وتكرارُه عند وسيطٍ واحد
+                                 يُنسب شحنةً لغير أهلها - فقيدُ
+                                 قاعدة البيانات يمنعه. -->
+                            <field name="qd_brokered_client_ids">
+                                <list string="تجّاره" editable="bottom">
+                                    <field name="name"/>
+                                    <field name="qd_broker_ref"
+                                           string="معرّفه عند الوسيط"
+                                           required="1"/>
+                                    <field name="qd_store_count"
+                                           string="فروعه"/>
+                                    <field name="qd_sms_customer"
+                                           string="نُراسل عميله"
+                                           widget="boolean_toggle"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_qd_brokers" model="ir.actions.act_window">
+        <field name="name">Brokers</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('qd_is_broker', '=', True)]</field>
+        <field name="context">{'default_qd_is_broker': True}</field>
+        <field name="view_ids" eval="[
+            (5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_qd_broker_list')}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('view_qd_broker_form')}),
+        ]"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">أضف أول وسيط</p>
+            <p>الوسيط يُرسل عن تجّارٍ غيره بمفتاحٍ واحد - مثل OTO.
+               <b>ولا تُنسب إليه شحنة ولا يُحاسَب</b>: الشحنة لصاحبها،
+               والفاتورة عليه. واربط كلَّ تاجرٍ بمعرّفه عند الوسيط،
+               فبلا المعرّف لا يُعرف صاحبُ الطرد.</p>
         </field>
     </record>
 
