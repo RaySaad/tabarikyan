@@ -1,9 +1,13 @@
 {
-    'name': 'Quick Commerce Delivery Pro (30-Min SLA + OTP + Wallet + Live Map)',
-    'version': '19.0.30.0.0',
+    # الاسم كان يصف أقدمَ حالةٍ فيه وحدها - ولا شيءَ فوريّاً في
+    # أكثر ما يُدار به اليوم: خطوطُ سير المستودعات، وحمولاتٌ
+    # بالعدد، وتسليمُ شرائح. و'30 دقيقة' صارت صنفَ خدمةٍ من
+    # أصنافٍ لا قاعدةً للكل.
+    'name': 'التوصيل',
+    'version': '19.0.31.0.0',
     'author': 'Tabarikyan',
     'category': 'Operations/Logistics',
-    'summary': 'Full 30-Min Supermarket Delivery: Auto-Dispatch, OTP POD, Driver COD Wallet, Failure Reasons & Live Map',
+    'summary': 'توصيلٌ فوري من الفروع، وخطوطُ سير المستودعات، وحمولاتٌ بالعدد، وتسليمُ شرائح - بتطبيق مندوبٍ وAPI للتجّار',
     'depends': ['base', 'web', 'bus', 'contacts'],
     'data': [
         'security/quick_delivery_security.xml',

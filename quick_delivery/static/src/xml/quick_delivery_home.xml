@@ -20,7 +20,7 @@
                                 <i class="fa fa-motorcycle fa-2x"/>
                             </div>
                             <div>
-                                <h3 class="fw-bold mb-1">مركز التوصيل الفوري</h3>
+                                <h3 class="fw-bold mb-1">مركز عمليات التوصيل</h3>
                                 <p class="mb-0 small">
                                     أهلاً <t t-esc="state.data.user_name"/> —
                                     اختر السوبرماركت الذي تتابعه

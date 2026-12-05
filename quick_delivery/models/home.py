@@ -25,7 +25,7 @@ class QuickDeliveryHome(models.AbstractModel):
     @api.model
     def get_home(self):
         if not self.env.user.has_group(DISPATCHER_GROUP):
-            raise AccessError(_('التوصيل الفوري محصور بفريق التوصيل.'))
+            raise AccessError(_('شاشات التوصيل محصورة بفريق التوصيل.'))
 
         Order = self.env['quick.delivery.order'].sudo()
         Driver = self.env['quick.delivery.driver'].sudo()

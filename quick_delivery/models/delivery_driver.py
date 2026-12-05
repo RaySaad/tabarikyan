@@ -48,7 +48,7 @@ LOCK_MINUTES = 15
 
 class QuickDeliveryDriver(models.Model):
     _name = 'quick.delivery.driver'
-    _description = 'مندوب توصيل فوري'
+    _description = 'مندوب توصيل'
     _order = 'name'
 
     name = fields.Char(string='اسم المندوب', required=True, index=True)

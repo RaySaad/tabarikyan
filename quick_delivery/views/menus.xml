@@ -15,7 +15,7 @@
     <!-- web_icon صراحةً: بدونه تعرض شاشة تطبيقات أودو الصندوق
          الافتراضي ولو كان static/description/icon.png موجوداً -
          الاحتياط التلقائي لا يُعتمد عليه. -->
-    <menuitem id="menu_quick_delivery_root" name="التوصيل الفوري"
+    <menuitem id="menu_quick_delivery_root" name="التوصيل"
               sequence="10" action="action_quick_delivery_home"
               web_icon="quick_delivery,static/description/icon.png"
               groups="quick_delivery.group_qd_dispatcher"/>

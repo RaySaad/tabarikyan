@@ -11,7 +11,7 @@
              ================================================================ -->
 
         <record id="res_groups_privilege_quick_delivery" model="res.groups.privilege">
-            <field name="name">التوصيل الفوري</field>
+            <field name="name">التوصيل</field>
             <field name="sequence">40</field>
         </record>
 
@@ -32,7 +32,7 @@
         <!-- المدير: زيادةً على ما سبق - مفاتيح الـAPI وأسرار الـWebhook
              ورموز المندوبين ورموز التحقق والحذف وتسوية العهدة. -->
         <record id="group_qd_manager" model="res.groups">
-            <field name="name">مدير التوصيل الفوري</field>
+            <field name="name">مدير التوصيل</field>
             <field name="privilege_id" ref="res_groups_privilege_quick_delivery"/>
             <field name="implied_ids" eval="[(4, ref('group_qd_dispatcher'))]"/>
         </record>

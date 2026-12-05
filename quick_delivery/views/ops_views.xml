@@ -4,7 +4,7 @@
     <!-- الصفحة الرئيسية: السوبرماركتات أيقوناتٍ، بنفس هوية مركز
          السداد البنكي. تُفتح بالضغط على التطبيق نفسه. -->
     <record id="action_quick_delivery_home" model="ir.actions.client">
-        <field name="name">مركز التوصيل الفوري</field>
+        <field name="name">مركز عمليات التوصيل</field>
         <field name="tag">quick_delivery_home</field>
     </record>
 
