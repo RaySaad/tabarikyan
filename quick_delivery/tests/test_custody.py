@@ -78,6 +78,20 @@ class TestCustodyScan(QuickDeliveryCommon):
             self.Order._qd_scan(self.driver, 'NOT-A-PARCEL')
         self.assertEqual(caught.exception.qd_code, 'unknown_code')
 
+    def test_an_unknown_code_is_written_to_the_log_with_what_was_scanned(self):
+        """جوابُ هذا الرفض في النصّ لا في الحالة: ملصقُ التاجر يحمل
+        رقمه الداخلي لا ما أرسله، أو الماسح يُلحق بادئة GS1. وبلا
+        سجلٍّ لا يُعرف ذلك إلا بأن يُقرأ الرمزُ من جوال المندوب
+        بالهاتف - مرةً مرة، فلا يُرى النمط أبداً."""
+        logger = 'odoo.addons.quick_delivery.models.custody'
+        with self.assertLogs(logger, level='WARNING') as caught:
+            with self.assertRaises(ScanError):
+                self.Order._qd_scan(self.driver, ']C100123456789')
+        joined = '\n'.join(caught.output)
+        self.assertIn(']C100123456789', joined,
+                      'السجل لا يحمل ما مسحه المندوب - وهو كلُّ الفائدة')
+        self.assertIn(self.driver.name, joined)
+
     def test_another_drivers_shipment_is_refused(self):
         """عزل العهدة - وبلا هذا الاختبار يصير المسح طقساً لا حارساً."""
         other = self.Driver.create({
