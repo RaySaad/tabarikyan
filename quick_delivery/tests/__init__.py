@@ -15,3 +15,4 @@ from . import test_claim
 from . import test_blind
 from . import test_i18n
 from . import test_views
+from . import test_presence

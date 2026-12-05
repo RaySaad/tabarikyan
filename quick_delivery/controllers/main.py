@@ -19,6 +19,11 @@ _logger = logging.getLogger(__name__)
 
 DISPATCHER_GROUP = 'quick_delivery.group_qd_dispatcher'
 
+# حدودُ كتابة الموقع. الموقعُ يُستهلك في الإسناد والخريطة وحدهما،
+# وكلاهما يحتمل دقيقةً من القِدَم.
+PRESENCE_MOVE_METRES = 150
+PRESENCE_MAX_AGE_SECONDS = 60
+
 # مجلد تطبيق المندوب: صفحة واحدة عامة لا تحمل بياناً، والبيانات تأتي
 # بعد الدخول عبر مسارات الـAPI بحاملِ رمز الجلسة.
 DRIVER_APP_DIR = 'quick_delivery/static/src/driver_app'
@@ -1348,8 +1353,55 @@ class QuickCommerceController(http.Controller):
     # ------------------------------------------------------------------
     # منطق مشترك
     # ------------------------------------------------------------------
+    def _qd_presence_needs_write(self, driver, lat, lng):
+        """أيستحقّ هذا الموقعُ كتابةً في قاعدة البيانات؟
+
+        الموقعُ المخزَّن يُستهلك في **موضعين لا ثالث لهما**: ترتيبُ
+        أقرب مندوب عند الإسناد، وخريطةُ غرفة العمليات. وكلاهما
+        يحتمل دقيقةً من القِدَم - نطاقُ الإسناد بالكيلومترات، وعينُ
+        الموظّف تنظر على مهل.
+
+        **وحارسُ المسافة لا يقرؤه أصلاً**: يأخذ الإحداثيات من جسم
+        الطلب لحظةَ الضغط. فالموقعُ القديم لا يُفسد إثباتَ وصولٍ ولا
+        تسليم - وهذه هي الحقيقة التي تجعل التخفيف مأموناً.
+
+        وكان كلُّ نبضةٍ تكتب: سبعٌ ونصف في الدقيقة لكل مندوب، وأكثرُ
+        مندوبيك **واقفون ينتظرون** - فتُكتب الإحداثيةُ نفسها سبع
+        مرات.
+        """
+        # أولُ موقع يُكتب دائماً: نطاقُ المرشّحين يشترط
+        # current_lat != 0، فمن لا موقعَ له لا يُسنَد إليه شيء أبداً.
+        if not driver.current_lat or not driver.current_lng:
+            return True
+        if not driver.last_ping:
+            return True
+        age = (fields.Datetime.now() - driver.last_ping).total_seconds()
+        # نبضةُ حياةٍ كل دقيقة ولو لم يتحرّك: من وقف ساعةً كان يظهر
+        # في غرفة العمليات بوقتِ نبضةٍ عمرها ساعة - فيبدو منقطعاً
+        # وهو عامل.
+        if age >= PRESENCE_MAX_AGE_SECONDS:
+            return True
+        if lat is None or lng is None:
+            return False
+        moved = self._qd_presence_move(driver, lat, lng)
+        return moved is None or moved >= PRESENCE_MOVE_METRES
+
+    def _qd_presence_move(self, driver, lat, lng):
+        try:
+            new_lat = _coordinate(lat, 'lat')
+            new_lng = _coordinate(lng, 'lng')
+        except BadRequest:
+            return None
+        Order = request.env['quick.delivery.order']
+        return Order._haversine(driver.current_lat, driver.current_lng,
+                                new_lat, new_lng) * 1000
+
     def _write_driver_presence(self, driver, lat=None, lng=None,
                                set_status=None):
+        # تغييرُ الحالة يُكتب دائماً: هو سببُ النداء لا أثرُه.
+        if set_status is None and not self._qd_presence_needs_write(
+                driver, lat, lng):
+            return
         vals = {'last_ping': fields.Datetime.now()}
         if lat is not None and lng is not None:
             vals['current_lat'] = _coordinate(lat, 'lat')
@@ -1376,7 +1428,9 @@ class QuickCommerceController(http.Controller):
         self._write_driver_presence(driver, lat, lng, set_status)
         Order = request.env['quick.delivery.order'].sudo()
         Load = request.env['quick.delivery.load'].sudo()
-        blind = Load._qd_find_blind_load(driver)
+        warehouse = driver.driver_kind == 'warehouse'
+        blind = (Load._qd_find_blind_load(driver) if warehouse
+                 else Load.browse())
         # كلّها لا واحدة: مندوب المستودع يحمل حمولة. و limit=1 كانت
         # تُعطيه طرفاً واحداً عشوائياً من عشرين، فلا يستطيع إغلاق
         # البقية أصلاً.
@@ -1410,7 +1464,8 @@ class QuickCommerceController(http.Controller):
             # حمولةُ اليوم التي يأخذ فيها بنفسه، إن فُتحت. والتطبيق
             # يحتاجها ليقول "معك ١٢ من حمولة QDL-0003" - فالرجل الذي
             # لا يرى عدَّ ما أخذه يعدُّه بيده على الكرتون.
-            'load': _load_payload(Load._qd_find_driver_load(driver)),
+            'load': _load_payload(Load._qd_find_driver_load(driver)
+                                  if warehouse else Load.browse()),
             # حمولةُ العدّ وما بقي في يده منها: لا عنوانَ ولا عميل -
             # رمزٌ وزرّان. وهذا كلُّ ما نملك عن هذه الطرود.
             'blind_load': _load_payload(blind),

@@ -350,6 +350,21 @@ class QuickDeliveryLoad(models.Model):
             # كُتب في التطبيق.
             rec.missing_count = results.count('open')
 
+    @api.constrains('driver_id')
+    def _check_driver_is_warehouse(self):
+        """الحمولةُ لمندوب مستودعٍ وحده - قيداً لا نطاقَ شاشة.
+
+        وكان النطاقُ على الحقل يُرشد الشاشة ولا يمنع الـAPI ولا
+        الاستيراد. ثم صار حالةُ المندوب تُقرأ بلا بحثٍ عن حمولاته
+        إن كان "فوري" - فلو أمكن أن تكون له حمولة لاختفت من جواله
+        **صامتةً**: لا خطأ، ولا سطرَ سجل، وطرودٌ في يده لا يراها.
+        """
+        for rec in self:
+            if rec.driver_id and rec.driver_id.driver_kind != 'warehouse':
+                raise ValidationError(_(
+                    '"%s" مندوبُ توصيلٍ فوري: الحمولة لمندوب المستودع '
+                    'وحده. حوّل نوعَ حسابه أولاً.') % rec.driver_id.name)
+
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
