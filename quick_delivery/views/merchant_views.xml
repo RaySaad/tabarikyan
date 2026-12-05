@@ -369,7 +369,12 @@
                                    invisible="not api_key"/>
                         </group>
                     </group>
+                    <!-- يُحصر بمجموعة المدير كالحقل الذي يقرؤه:
+                         عنصرٌ مرئيّ للجميع وشرطُه حقلٌ محصور يجعل
+                         الشاشة تنكسر لمن لا يراه - وأودو يُحذّر منه
+                         عند التحميل. -->
                     <div class="alert alert-info" role="alert"
+                         groups="quick_delivery.group_qd_manager"
                          invisible="webhook_url">
                         <b>بلا رابط إبلاغ.</b> لن يصل الوسيطَ تغيّرُ
                         حالة أيّ شحنة - وهو من يتتبّع لعميله. والقاعدة

@@ -14,3 +14,4 @@ from . import test_warehouse
 from . import test_claim
 from . import test_blind
 from . import test_i18n
+from . import test_views
