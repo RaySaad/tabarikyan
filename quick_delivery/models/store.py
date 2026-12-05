@@ -51,26 +51,26 @@ class StoreError(ValidationError):
 
 class QuickDeliveryStore(models.Model):
     _name = 'quick.delivery.store'
-    _description = 'فرع أو مستودع تاجر'
+    _description = 'Merchant branch or warehouse'
     _order = 'client_id, name'
 
-    name = fields.Char(string='اسم الفرع', required=True, index=True)
+    name = fields.Char(string='Branch name', required=True, index=True)
     # كودُ التاجر لا كودُنا: هو ما يُرسله نظامه في كل طلب، فلا يُولَّد
     # عندنا ولا يُعاد ترقيمه. ويُطابَق مُكبَّراً دائماً - 'nkh' و'NKH'
     # فرعٌ واحد، وقد يُرسله نظامه بحالةٍ غير التي سجّلناها بها.
     code = fields.Char(
-        string='كود الفرع عند التاجر', required=True, index=True,
+        string='Branch code at the merchant', required=True, index=True,
         help='ما يُرسله نظام التاجر في store_code. يُحفظ مُكبَّراً '
              'ويُطابَق مُكبَّراً، فحالةُ الحرف لا تصنع فرعاً ثانياً.')
     client_id = fields.Many2one(
-        'res.partner', string='الحساب / التاجر', required=True,
+        'res.partner', string='Account / Merchant', required=True,
         index=True, ondelete='cascade',
         domain="[('is_qcommerce_client', '=', True)]")
 
     fulfilment = fields.Selection([
         ('dispatch', 'إسناد فوري من الفرع'),
         ('warehouse', 'من المستودع بحمولة'),
-    ], string='طريقة التنفيذ', default='dispatch', required=True, index=True,
+    ], string='Fulfilment method', default='dispatch', required=True, index=True,
         help='صفةُ نقطة الاستلام لا صفةُ الحساب: حسابٌ واحد قد يجمع '
              'فروعاً تُسنَد فوراً ومستودعاتٍ تنتظر حمولة.')
 
@@ -93,25 +93,25 @@ class QuickDeliveryStore(models.Model):
         ('by_ops', 'المستودع يمسح على اسم المندوب'),
         ('by_driver', 'المندوب يمسح ويأخذ بنفسه'),
         ('by_driver_blind', 'المندوب يأخذ بالعدد - بلا معلومات شحنة'),
-    ], string='مَن يُحمِّل', default='by_ops', required=True, index=True,
+    ], string='Who loads', default='by_ops', required=True, index=True,
         help='يخصّ مستودعاتِ الحمولة وحدها. "المندوب يمسح ويأخذ" '
              'لمستودعٍ ليس لنا فيه أمين والشحنات مُسجَّلة عندنا. '
              '"بالعدد" لمستودعٍ لا نحمل عن شحناته شيئاً: المندوب يمسح '
              'الرموز، ولا نعرف إلا ما أخذ وما سلّم وما أرجع.')
     max_claim = fields.Integer(
-        string='حدُّ ما يأخذه بنفسه', default=0,
+        string='Self-claim ceiling', default=0,
         help='أقصى ما يمسحه مندوبٌ واحد في حمولةٍ من هذا المستودع. '
              'صفرٌ = بلا حدّ. والحدُّ ليس تضييقاً: الخدمةُ الذاتية بلا '
              'سقفٍ تجعل أوّلَ الواصلين يأخذ الرفَّ كلّه.')
 
     lat = fields.Float(string='Lat', digits=(10, 7), required=True)
     lng = fields.Float(string='Lng', digits=(10, 7), required=True)
-    city = fields.Char(string='المدينة')
-    city_code = fields.Char(string='كود المدينة', index=True)
+    city = fields.Char(string='City')
+    city_code = fields.Char(string='City code', index=True)
 
-    active = fields.Boolean(string='نشط', default=True)
-    note = fields.Text(string='ملاحظات')
-    order_count = fields.Integer(string='عدد الطلبات',
+    active = fields.Boolean(string='Active', default=True)
+    note = fields.Text(string='Notes')
+    order_count = fields.Integer(string='Order count',
                                  compute='_compute_order_count')
 
     _code_per_client = models.Constraint(
@@ -223,7 +223,7 @@ class ResPartnerAccountKind(models.Model):
     # يجعلهما متضادَّين، فمَن كان وسيطاً لم يكن تاجراً، فاحتلّ
     # الوسيطُ بطاقةَ تاجرٍ ونُسبت إليه شحناتُ غيره.
     qd_is_broker = fields.Boolean(
-        string='وسيط', index=True,
+        string='Broker', index=True,
         help='يحمل مفتاحاً ويُرسل عن تجّارٍ غيره. ولا يُحاسَب ولا '
              'تُنسب إليه شحنة - النسبةُ للتاجر صاحبها.')
 
@@ -232,12 +232,12 @@ class ResPartnerAccountKind(models.Model):
     # ولذلك تُختم على الشحنة لحظةَ إنشائها: فتاريخُك يبقى صادقاً
     # بعد أن يمضي الوسيط.
     qd_broker_id = fields.Many2one(
-        'res.partner', string='يُرسل عبر وسيط', index=True,
+        'res.partner', string='Sends via a broker', index=True,
         ondelete='restrict', domain="[('qd_is_broker', '=', True)]",
         help='الوسيط المسموح له بإنشاء طلبات هذا التاجر. وفارغٌ = '
              'التاجر يُرسل بمفتاحه مباشرةً.')
     qd_broker_ref = fields.Char(
-        string='معرّف التاجر عند الوسيط', index=True,
+        string='Merchant ref at the broker', index=True,
         help='ما يُرسله الوسيط في كل طلب ليُعرف صاحبُه. يُطابَق '
              'تماماً - فلا يُخمَّن تاجرٌ ولا تُنسب شحنةٌ لغير أهلها.')
 
@@ -247,7 +247,7 @@ class ResPartnerAccountKind(models.Model):
     qd_fulfilment = fields.Selection([
         ('dispatch', 'إسناد فوري من الفرع'),
         ('warehouse', 'من المستودع بحمولة'),
-    ], string='طريقة التنفيذ (بلا فروع)', default='dispatch', required=True,
+    ], string='Fulfilment method (no branches)', default='dispatch', required=True,
         help='يُعمل به حين لا فرعَ مسجَّلاً لهذا الحساب. وما إن تُسجَّل '
              'الفروع فطريقةُ كلِّ فرعٍ هي حكمُه، ويُهمَل هذا.')
 
@@ -256,14 +256,14 @@ class ResPartnerAccountKind(models.Model):
     # يُرسل هذا، وبأيّ معرّف؟" - بدل أن يُفتَّش عنه في بطاقات
     # التجّار واحدةً واحدة.
     qd_brokered_client_ids = fields.One2many(
-        'res.partner', 'qd_broker_id', string='يُرسل عن هؤلاء',
+        'res.partner', 'qd_broker_id', string='Sends for these',
         domain=[('is_qcommerce_client', '=', True)])
     qd_brokered_count = fields.Integer(
-        string='عدد التجّار', compute='_compute_qd_brokered_count')
+        string='Merchant count', compute='_compute_qd_brokered_count')
 
     qd_store_ids = fields.One2many('quick.delivery.store', 'client_id',
-                                   string='الفروع والمستودعات')
-    qd_store_count = fields.Integer(string='عدد الفروع',
+                                   string='Branches and Warehouses')
+    qd_store_count = fields.Integer(string='Branch count',
                                     compute='_compute_qd_store_count')
 
     @api.depends('qd_store_ids')
@@ -348,17 +348,17 @@ class QuickDeliveryOrderStore(models.Model):
     # يُقرأ من بطاقة التاجر بعدها. فالقناةُ تتغيّر - يُلغى التعاقد
     # مع الوسيط - ولو قُرئت من البطاقة لانقلب تاريخُ ما مضى.
     broker_id = fields.Many2one(
-        'res.partner', string='وصلت عبر وسيط', readonly=True, index=True,
+        'res.partner', string='Arrived via broker', readonly=True, index=True,
         ondelete='restrict', copy=False)
 
     store_id = fields.Many2one(
-        'quick.delivery.store', string='الفرع المسجَّل', readonly=True,
+        'quick.delivery.store', string='Registered branch', readonly=True,
         index=True, ondelete='restrict', copy=False,
         help='الفرع الذي حُلَّ من store_code وقت الإنشاء. فارغٌ لحسابٍ '
              'لا فروعَ له بعد، ولما كانت بضاعته مع المندوب.')
 
     is_warehouse = fields.Boolean(
-        string='شحنة مستودع', readonly=True, copy=False, index=True,
+        string='Warehouse shipment', readonly=True, copy=False, index=True,
         help='تُقرأ من الفرع - أو من بطاقة الحساب حين لا فرع - عند '
              'الإنشاء، ولا تتغيّر بعدها: لو كانت حيّةً لانقلب تصنيف '
              'شحنات الأمس يوم يُغيَّر تعاقد التاجر.')

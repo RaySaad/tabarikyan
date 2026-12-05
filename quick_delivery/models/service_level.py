@@ -56,17 +56,17 @@ class ServiceLevelError(ValidationError):
 
 class QuickDeliveryServiceLevel(models.Model):
     _name = 'quick.delivery.service.level'
-    _description = 'صنف خدمة التوصيل'
+    _description = 'Delivery service level'
     _order = 'sequence, name'
 
-    name = fields.Char(string='الصنف', required=True, translate=False)
+    name = fields.Char(string='Service level', required=True, translate=False)
     code = fields.Char(
-        string='الكود', required=True,
+        string='Code', required=True,
         help='ما يُرسله نظام الوسيط في حقل service_level - اكتبه كما '
              'يكتبونه هم بالحرف.')
-    sequence = fields.Integer(string='الترتيب', default=10)
+    sequence = fields.Integer(string='Order', default=10)
     active = fields.Boolean(
-        string='نخدمه', default=True,
+        string='We serve', default=True,
         help='أطفئه لتوقف بيع الصنف: يُرفض على الباب برمز '
              'service_level_unavailable بدل أن يُقبل ثم لا يُنفَّذ.')
 
@@ -75,16 +75,16 @@ class QuickDeliveryServiceLevel(models.Model):
     dispatch_mode = fields.Selection([
         ('immediate', 'إسناد فوري - مندوب لطلب'),
         ('batched', 'خط سير مُجمَّع - مندوب لعدة طرود'),
-    ], string='طريقة الإسناد', default='immediate', required=True,
+    ], string='Assignment method', default='immediate', required=True,
         help='المُجمَّع غير منفَّذ في الشيفرة بعد، فلا يُفعَّل صنفٌ به.')
 
     max_sla_minutes = fields.Integer(
-        string='أقصى مدة مقبولة (دقيقة)', default=120,
+        string='Maximum allowed time (min)', default=120,
         help='أطول مدة يقبلها الباب لهذا الصنف. ما تجاوزها يُرفض لا '
              'يُقصَّر: لو قُصّر صامتاً لظنّ الوسيط مدةً وظننا أخرى، '
              'ووصلت الشكوى من العميل لا من النظام.')
 
-    order_count = fields.Integer(string='عدد الطلبات',
+    order_count = fields.Integer(string='Order count',
                                  compute='_compute_order_count')
 
     _code_uniq = models.Constraint(
@@ -139,7 +139,7 @@ class QuickDeliveryOrderServiceLevel(models.Model):
     _inherit = 'quick.delivery.order'
 
     service_level_id = fields.Many2one(
-        'quick.delivery.service.level', string='صنف الخدمة',
+        'quick.delivery.service.level', string='Service level',
         index=True, ondelete='restrict',
         help='يصل من نظام الوسيط، أو الصنف الافتراضي على بطاقة التاجر.')
 
@@ -203,6 +203,6 @@ class QuickDeliveryClientServiceLevel(models.Model):
     _inherit = 'res.partner'
 
     qd_service_level_id = fields.Many2one(
-        'quick.delivery.service.level', string='صنف الخدمة الافتراضي',
+        'quick.delivery.service.level', string='Default service level',
         help='يُستخدم حين لا يُرسل نظام التاجر الصنف. اتركه فارغاً لمن '
              'يُرسله في كل طلب.')

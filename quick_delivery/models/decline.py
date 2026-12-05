@@ -19,22 +19,22 @@ _logger = logging.getLogger(__name__)
 
 class QuickDeliveryDecline(models.Model):
     _name = 'quick.delivery.decline'
-    _description = 'تخلٍّ عن طلب'
+    _description = 'Order decline'
     _order = 'id desc'
 
-    order_id = fields.Many2one('quick.delivery.order', string='الطلب',
+    order_id = fields.Many2one('quick.delivery.order', string='Order',
                                required=True, ondelete='cascade', index=True)
-    driver_id = fields.Many2one('quick.delivery.driver', string='المندوب',
+    driver_id = fields.Many2one('quick.delivery.driver', string='Driver',
                                 required=True, ondelete='cascade', index=True)
     client_id = fields.Many2one(related='order_id.client_id', store=True,
-                                string='الشركة')
+                                string='Company')
     kind = fields.Selection([
-        ('declined', 'رفض صراحةً'),
-        ('timeout', 'لم يستجب'),
+        ('declined', 'Explicitly declined'),
+        ('timeout', 'No response'),
         ('released', 'سُحب من غرفة العمليات'),
-    ], string='النوع', required=True, default='declined', index=True)
-    reason = fields.Char(string='السبب')
-    seconds_waited = fields.Integer(string='ثوانٍ قبل السحب')
+    ], string='Type', required=True, default='declined', index=True)
+    reason = fields.Char(string='Reason')
+    seconds_waited = fields.Integer(string='Seconds before reassignment')
 
     # مرةٌ واحدة لكل مندوب في كل طلب: التدوير يستبعده بعدها، فلا معنى
     # لسجلٍّ ثانٍ، ولو أعادته غرفة العمليات يدوياً.

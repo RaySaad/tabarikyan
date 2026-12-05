@@ -67,12 +67,12 @@ class QuickDeliveryDriverKind(models.Model):
     driver_kind = fields.Selection([
         ('instant', 'توصيل فوري'),
         ('warehouse', 'مستودع - خط سير'),
-    ], string='نوع المندوب', default='instant', required=True, index=True,
+    ], string='Driver type', default='instant', required=True, index=True,
         help='مندوب المستودع لا يدخل الإسناد التلقائي: يأخذ حمولته '
              'صباحاً ولا تُقطع عليه بطلب سوبرماركت بين طرفين.')
 
     load_ids = fields.One2many('quick.delivery.load', 'driver_id',
-                               string='الحمولات')
+                               string='Loads')
 
 
 class QuickDeliveryStoreProximity(models.Model):
@@ -141,7 +141,7 @@ class QuickDeliveryOrderWarehouse(models.Model):
     # is_warehouse نفسه يُعلَن في store.py مع طريقة التنفيذ التي
     # تُشتقّ منها: مَن يقرر أمرُه أحقُّ بتعريفه ممّن يستهلكه.
     load_line_ids = fields.One2many('quick.delivery.load.line', 'order_id',
-                                    string='سطور الحمولة')
+                                    string='Load lines')
 
     def auto_assign_nearest_driver(self, max_radius_km=None):
         """شحنة المستودع لا تُسنَد تلقائياً - تنتظر مسحةَ التحميل.
@@ -253,78 +253,78 @@ class QuickDeliveryOrderWarehouse(models.Model):
 
 class QuickDeliveryLoad(models.Model):
     _name = 'quick.delivery.load'
-    _description = 'حمولة مندوب مستودع'
+    _description = 'Warehouse driver load'
     _order = 'date desc, id desc'
 
-    name = fields.Char(string='رقم الحمولة', required=True, copy=False,
+    name = fields.Char(string='Load number', required=True, copy=False,
                        readonly=True, default='New', index=True)
     driver_id = fields.Many2one(
-        'quick.delivery.driver', string='المندوب', required=True,
+        'quick.delivery.driver', string='Driver', required=True,
         index=True, ondelete='restrict',
         domain=[('driver_kind', '=', 'warehouse')])
-    date = fields.Date(string='التاريخ', required=True,
+    date = fields.Date(string='Date', required=True,
                        default=fields.Date.context_today, index=True)
     state = fields.Selection([
         ('draft', 'تحميل'),
         ('out', 'مع المندوب'),
         ('done', 'مُقفَلة'),
-    ], string='الحالة', default='draft', required=True, index=True)
+    ], string='Status', default='draft', required=True, index=True)
     line_ids = fields.One2many('quick.delivery.load.line', 'load_id',
-                               string='الطرود')
+                               string='Parcels')
     # حمولةٌ فتحها المندوب بمسحته، لا أمينُ مستودع. وتُفتح على "مع
     # المندوب" مباشرةً لا على "تحميل": فـ"تحميل ← تأكيد" تمثّل لحظةَ
     # التسليم عند الكاونتر، ولا كاونترَ هنا - كلُّ مسحةٍ هي تسليمُ
     # طرفٍ بعينه. ولو طُلب التأكيد لبقي زرٌّ يُنسى، فتبقى الحمولة
     # في "تحميل" أبداً ولا تُقفَل ولا تُجرَد.
     self_claimed = fields.Boolean(
-        string='أخذها المندوب بنفسه', readonly=True, copy=False, index=True,
+        string='Taken by the driver', readonly=True, copy=False, index=True,
         help='فُتحت بمسحة المندوب في مستودعٍ ليس لنا فيه أمين.')
     # حمولةٌ بالعدد: لا شحناتٍ مُسجَّلة عندنا، ورموزٌ لم نرَها قبل
     # أن يمسحها. فلا عميلَ ولا عنوانَ ولا تحصيلَ ولا إبلاغَ تاجر -
     # والسؤالُ الذي تُجيبه واحد: كم أخذ، وكم سلّم، وكم أرجع.
     blind = fields.Boolean(
-        string='بالعدد - بلا معلومات شحنة', readonly=True, copy=False,
+        string='By count - no shipment data', readonly=True, copy=False,
         index=True)
     store_id = fields.Many2one(
-        'quick.delivery.store', string='المستودع', index=True,
+        'quick.delivery.store', string='Warehouse', index=True,
         ondelete='restrict', readonly=True, copy=False,
         help='من أين أخذ. وبه نعرف أيَّ تاجرٍ يُحاسَب، وبإحداثياته '
              'يُمنع المسحُ من بعيد.')
     client_id = fields.Many2one(
-        related='store_id.client_id', string='التاجر', store=True,
+        related='store_id.client_id', string='Merchant', store=True,
         index=True)
     # الضابطُ الوحيد الباقي في وضع العدد: بلا هذا الحقل تكون كلُّ
     # الأرقام من فمٍ واحد - إقرارُ المندوب - والمراقبةُ حينها شكلٌ
     # لا مضمون. فعددُ التاجر يُكتب كما قاله، ويُقارَن.
     merchant_declared_count = fields.Integer(
-        string='التاجر يقول', copy=False,
+        string='The merchant says', copy=False,
         help='ما يقوله مستودعُ التاجر أنه سلّمه للمندوب. صفرٌ = لم '
              'يُسأل. والفرقُ عن "خرج معه" يظهر وحده.')
     declared_gap = fields.Integer(
-        string='الفرق عن قول التاجر', compute='_compute_declared_gap',
+        string='Gap from the merchant count', compute='_compute_declared_gap',
         store=True, index=True,
         help='قولُ التاجر ناقصاً ما مسحه المندوب. موجبٌ = طرودٌ '
              'سلّمها التاجر ولم تُمسح.')
     unverified_count = fields.Integer(
-        string='أُخذ بلا تحقّق موقع', compute='_compute_counts', store=True,
+        string='Taken without a verified position', compute='_compute_counts', store=True,
         help='طرودٌ مسحها المندوب ولم يُثبت جهازُه قربَه من المستودع '
              '(جوفُ المستودع يقتل الـGPS). ليست تهمة - لكنها ما '
              'يُراجَع إن اختلّ الجرد.')
-    note = fields.Text(string='ملاحظات')
-    closed_at = fields.Datetime(string='وقت الإقفال', readonly=True,
+    note = fields.Text(string='Notes')
+    closed_at = fields.Datetime(string='Closed at', readonly=True,
                                 copy=False)
 
     # مخزَّنة لا محسوبةً في الطيران: "أرني الحمولات التي فيها ناقص"
     # بحثٌ لا عرض، والمحسوب غير المخزَّن لا يُبحث فيه. وسطر النتيجة
     # مخزَّن أيضاً، فإعادة الحساب تتسلسل من تسليم الطرف إلى عدّاد
     # الحمولة بلا نداءٍ يدوي.
-    issued_count = fields.Integer(string='خرج معه', compute='_compute_counts',
+    issued_count = fields.Integer(string='Taken out', compute='_compute_counts',
                                   store=True)
-    delivered_count = fields.Integer(string='سُلّم',
+    delivered_count = fields.Integer(string='Delivered',
                                      compute='_compute_counts', store=True)
-    returned_count = fields.Integer(string='رجع', compute='_compute_counts',
+    returned_count = fields.Integer(string='Returned', compute='_compute_counts',
                                     store=True)
-    missing_count = fields.Integer(string='غير محسوب',
+    missing_count = fields.Integer(string='Unaccounted',
                                    compute='_compute_counts', store=True,
                                    index=True)
 
@@ -737,68 +737,68 @@ class QuickDeliveryLoad(models.Model):
 
 class QuickDeliveryLoadLine(models.Model):
     _name = 'quick.delivery.load.line'
-    _description = 'طرف في حمولة'
+    _description = 'Parcel in a load'
     _order = 'id'
 
-    load_id = fields.Many2one('quick.delivery.load', string='الحمولة',
+    load_id = fields.Many2one('quick.delivery.load', string='Load',
                               required=True, index=True, ondelete='cascade')
     # غيرُ مطلوب: سطرُ العدّ لا شحنةَ له - رمزٌ لم نرَه قبل أن
     # يُمسح، ولا عميلَ له ولا عنوان.
-    order_id = fields.Many2one('quick.delivery.order', string='الشحنة',
+    order_id = fields.Many2one('quick.delivery.order', string='Shipment',
                                index=True, ondelete='restrict')
     parcel_code = fields.Char(
-        string='رمز الطرف', readonly=True, index=True, copy=False,
+        string='Parcel code', readonly=True, index=True, copy=False,
         help='ما قرأه الماسح في وضع العدّ. هو كلُّ ما نعرفه عن هذا '
              'الطرف - لا عميلَ ولا عنوان.')
     blind = fields.Boolean(related='load_id.blind', store=True, index=True,
-                           string='بالعدد')
+                           string='By count')
     client_id = fields.Many2one(related='load_id.client_id', store=True,
-                                string='التاجر', index=True)
+                                string='Merchant', index=True)
     # مآلٌ يُكتب لا يُشتَق: في وضع العدّ لا حالةَ شحنةٍ تُقرأ، فإقرارُ
     # المندوب هو الخبر كلّه - ويُختم بوقته وموقعه.
     outcome = fields.Selection([
-        ('open', 'ما زال معه'),
-        ('delivered', 'سُلّم'),
+        ('open', 'Still with him'),
+        ('delivered', 'Delivered'),
         ('returned', 'رجع للمستودع'),
-    ], string='إقرار المندوب', default='open', required=True, index=True,
+    ], string='Driver declaration', default='open', required=True, index=True,
         copy=False)
-    outcome_at = fields.Datetime(string='وقت الإقرار', readonly=True,
+    outcome_at = fields.Datetime(string='Declared at', readonly=True,
                                  copy=False)
-    outcome_lat = fields.Float(string='Lat الإقرار', digits=(10, 7),
+    outcome_lat = fields.Float(string='Declaration Lat', digits=(10, 7),
                                readonly=True, copy=False)
-    outcome_lng = fields.Float(string='Lng الإقرار', digits=(10, 7),
+    outcome_lng = fields.Float(string='Declaration Lng', digits=(10, 7),
                                readonly=True, copy=False)
     # الضغطُ الخاطئ يحدث: "سُلّم" مكان "رجع" ويدٌ مشغولة بالكرتون.
     # فالتغييرُ مسموح والحمولةُ مفتوحة - ومُعلَّمٌ. ومنعُه يجعله
     # يتصل بغرفة العمليات، فيُغيَّر بلا أثرٍ أصلاً.
-    outcome_changed = fields.Boolean(string='غُيّر الإقرار', readonly=True,
+    outcome_changed = fields.Boolean(string='Declaration changed', readonly=True,
                                      copy=False, index=True)
     driver_id = fields.Many2one(related='load_id.driver_id', store=True,
-                                string='المندوب', index=True)
-    scan_code = fields.Char(string='الرمز الممسوح', readonly=True)
+                                string='Driver', index=True)
+    scan_code = fields.Char(string='Scanned code', readonly=True)
     claimed_by_driver = fields.Boolean(
-        string='أخذه المندوب بنفسه', readonly=True, copy=False, index=True)
+        string='Taken by the driver', readonly=True, copy=False, index=True)
     claim_distance_m = fields.Integer(
-        string='بُعده عن المستودع (م)', readonly=True, copy=False,
+        string='Distance from the warehouse (m)', readonly=True, copy=False,
         help='مسافةُ المندوب عن المستودع لحظةَ المسح. صفرٌ حين لم '
              'يُتحقَّق منها.')
     claim_unverified = fields.Boolean(
-        string='بلا تحقّق موقع', readonly=True, copy=False,
+        string='No position check', readonly=True, copy=False,
         help='مُسح بلا قراءة موقعٍ يُحتجّ بها. مُتوقَّعٌ داخل '
              'المستودعات المعدنية، ويُراجَع إن اختلّ الجرد.')
-    scanned_at = fields.Datetime(string='وقت التحميل', readonly=True,
+    scanned_at = fields.Datetime(string='Loaded at', readonly=True,
                                  default=fields.Datetime.now)
-    returned_at = fields.Datetime(string='وقت الإرجاع', readonly=True,
+    returned_at = fields.Datetime(string='Return time', readonly=True,
                                   copy=False)
     customer_name = fields.Char(related='order_id.customer_name',
-                                string='العميل')
+                                string='Customer')
     order_state = fields.Selection(related='order_id.state',
-                                   string='حالة الشحنة')
+                                   string='Shipment status')
     result = fields.Selection([
-        ('open', 'ما زال معه'),
-        ('delivered', 'سُلّم'),
-        ('returned', 'رجع'),
-    ], string='المآل', compute='_compute_result', store=True, index=True)
+        ('open', 'Still with him'),
+        ('delivered', 'Delivered'),
+        ('returned', 'Returned'),
+    ], string='Outcome', compute='_compute_result', store=True, index=True)
 
     # الطرف لا يُمسح مرتين في حمولةٍ واحدة: المسح السريع يُكرّر
     # بالخطأ، ولولا القيد لانتفخ "خرج معه" وظهر فرقٌ ليس فرقاً.

@@ -85,13 +85,13 @@ def normalize_phone(phone):
 
 class QuickDeliveryChannel(models.Model):
     _name = 'quick.delivery.channel'
-    _description = 'قناة إبلاغ العميل'
+    _description = 'Customer messaging channel'
     _order = 'sequence, id'
 
-    name = fields.Char(string='الاسم', required=True)
-    active = fields.Boolean(string='مفعّلة', default=True)
+    name = fields.Char(string='Name', required=True)
+    active = fields.Boolean(string='Active', default=True)
     sequence = fields.Integer(
-        string='ترتيب المحاولة', default=10,
+        string='Attempt order', default=10,
         help='تُجرَّب القنوات بالترتيب حتى تنجح واحدة. ضع واتساب أولاً '
              'والرسالة النصية بعده.')
     kind = fields.Selection([
@@ -100,56 +100,56 @@ class QuickDeliveryChannel(models.Model):
         ('msegat', 'رسالة نصية - مسجات'),
         ('unifonic', 'رسالة نصية - يونيفونك'),
         ('generic', 'رسالة نصية - مزوّد آخر'),
-    ], string='النوع', required=True, default='whatsapp')
+    ], string='Type', required=True, default='whatsapp')
     is_whatsapp = fields.Boolean(compute='_compute_is_whatsapp')
 
     # ------------------------------------------------------- واتساب
     wa_account_id = fields.Integer(
-        string='حساب واتساب في أودو',
+        string='WhatsApp account in Odoo',
         help='مُعرّف سجل "حساب Whatsapp للأعمال" في أودو. يُقرأ منه رمز '
              'الوصول ومعرّف الرقم، فتبقى بيانات الاعتماد في مكان واحد.')
-    wa_account_label = fields.Char(string='الحساب',
+    wa_account_label = fields.Char(string='Account',
                                    compute='_compute_wa_account_label')
     wa_phone_uid = fields.Char(
-        string='معرّف الرقم (تجاوز يدوي)',
+        string='Message id (manual override)',
         groups='quick_delivery.group_qd_manager',
         help='يُستعمل حين لا يكون موديول واتساب مثبّتاً - أو للتجربة.')
     wa_token = fields.Char(
-        string='رمز الوصول (تجاوز يدوي)', copy=False,
+        string='Arrival code (manual override)', copy=False,
         groups='quick_delivery.group_qd_manager')
     wa_template_name = fields.Char(
-        string='اسم القالب المعتمَد',
+        string='Approved template name',
         help='اسم القالب كما اعتمدته ميتا بالحرف. الرسالة خارج نافذة '
              'الأربع والعشرين ساعة لا تُرسل إلا بقالب معتمَد.')
-    wa_language = fields.Char(string='لغة القالب', default='ar')
+    wa_language = fields.Char(string='Template language', default='ar')
     graph_version = fields.Char(
-        string='إصدار واجهة ميتا', default=DEFAULT_GRAPH_VERSION,
+        string='Meta API version', default=DEFAULT_GRAPH_VERSION,
         help='إصدارات الواجهة تُسحب بعد مدة - يُغيَّر هنا بلا تعديل كود.')
 
     # -------------------------------------------------- رسالة نصية
-    endpoint_url = fields.Char(string='رابط المزوّد')
-    api_key = fields.Char(string='مفتاح المزوّد', copy=False,
+    endpoint_url = fields.Char(string='Provider URL')
+    api_key = fields.Char(string='Provider key', copy=False,
                           groups='quick_delivery.group_qd_manager')
     sender_name = fields.Char(
-        string='اسم المُرسِل',
+        string='Sender name',
         help='اسم المُرسِل المعتمد لدى هيئة الاتصالات عبر مزوّدك. '
              'الإرسال باسم غير معتمد يُرفض من الشبكة لا من الكود.')
     headers_json = fields.Text(
-        string='الترويسات (JSON)',
+        string='Headers (JSON)',
         default='{"Content-Type": "application/json"}',
         help='يُستبدل فيها {api_key} و{sender}.')
     body_template = fields.Text(
-        string='قالب الجسم',
+        string='Body template',
         help='يُستبدل فيه {phone} و{message} و{sender} و{api_key}.')
 
     message_template = fields.Text(
-        string='نص الرسالة', default=DEFAULT_SMS_TEMPLATE, required=True,
+        string='Message text', default=DEFAULT_SMS_TEMPLATE, required=True,
         help='للرسائل النصية: النص كاملاً.\n'
              'لواتساب: ترتيب المتغيّرات في القالب المعتمَد، سطرٌ لكل '
              'متغيّر.\n'
              'المتغيّرات: {otp} {driver} {merchant} {order} {tracking_url} '
              '{cod_amount}')
-    test_number = fields.Char(string='رقم للتجربة')
+    test_number = fields.Char(string='Test number')
 
     @api.depends('kind')
     def _compute_is_whatsapp(self):
@@ -329,31 +329,31 @@ class QuickDeliveryMessage(models.Model):
     رسالةٌ برمز طلبٍ ارتدّت معاملته تُربك العميل ولا يمكن سحبها.
     """
     _name = 'quick.delivery.message'
-    _description = 'صادر رسائل العملاء'
+    _description = 'Customer message outbox'
     _order = 'id desc'
 
-    order_id = fields.Many2one('quick.delivery.order', string='الطلب',
+    order_id = fields.Many2one('quick.delivery.order', string='Order',
                                required=True, ondelete='cascade', index=True)
     client_id = fields.Many2one(related='order_id.client_id', store=True,
-                                string='السوبرماركت', index=True)
-    phone = fields.Char(string='الجوال', required=True)
-    body = fields.Text(string='النص', required=True)
+                                string='Merchant', index=True)
+    phone = fields.Char(string='Mobile', required=True)
+    body = fields.Text(string='Text', required=True)
     kind = fields.Selection([
         ('otp', 'رمز الاستلام'),
-    ], string='النوع', default='otp', required=True, index=True)
+    ], string='Type', default='otp', required=True, index=True)
     channel_id = fields.Many2one('quick.delivery.channel',
-                                 string='القناة التي نجحت', readonly=True)
+                                 string='Channel that succeeded', readonly=True)
     state = fields.Selection([
         ('pending', 'بانتظار الإرسال'),
         ('sent', 'أُرسلت'),
-        ('failed', 'فشلت نهائياً'),
-    ], default='pending', required=True, index=True, string='الحالة')
-    attempts = fields.Integer(string='عدد المحاولات', default=0)
-    next_attempt_at = fields.Datetime(string='المحاولة القادمة',
+        ('failed', 'Failed permanently'),
+    ], default='pending', required=True, index=True, string='Status')
+    attempts = fields.Integer(string='Attempts', default=0)
+    next_attempt_at = fields.Datetime(string='Next attempt',
                                       default=fields.Datetime.now, index=True)
-    last_error = fields.Text(string='آخر خطأ')
-    response_code = fields.Integer(string='رمز الاستجابة')
-    sent_at = fields.Datetime(string='وقت الإرسال')
+    last_error = fields.Text(string='Last error')
+    response_code = fields.Integer(string='Response code')
+    sent_at = fields.Datetime(string='Sent at')
 
     _one_per_kind = models.Constraint(
         'unique(order_id, kind)',

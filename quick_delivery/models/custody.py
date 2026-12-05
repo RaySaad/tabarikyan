@@ -58,15 +58,15 @@ class QuickDeliveryOrderCustody(models.Model):
     _inherit = 'quick.delivery.order'
 
     custody_at = fields.Datetime(
-        string='دخلت العهدة', readonly=True, copy=False,
+        string='Entered custody', readonly=True, copy=False,
         help='لحظة أخذ المندوب الشحنة من الفرع.')
     custody_scan_code = fields.Char(
-        string='الرمز الممسوح', readonly=True, copy=False,
+        string='Scanned code', readonly=True, copy=False,
         help='ما قرأه الماسح بالحرف. يُحفظ كما وصل لا مُطبَّعاً: حين '
              'يختلف عن رقمنا يكون الاختلاف نفسه هو الجواب - ملصق '
              'التاجر يحمل رقمه لا رقمنا.')
     in_driver_custody = fields.Boolean(
-        string='في عهدة مندوب', compute='_compute_in_driver_custody',
+        string='In driver custody', compute='_compute_in_driver_custody',
         store=True, index=True)
 
     @api.depends('state', 'driver_id')
@@ -216,10 +216,10 @@ class QuickDeliveryDriverCustody(models.Model):
     _inherit = 'quick.delivery.driver'
 
     custody_order_ids = fields.One2many(
-        'quick.delivery.order', 'driver_id', string='شحنات في عهدته',
+        'quick.delivery.order', 'driver_id', string='Shipments in his custody',
         domain=[('state', '=', CUSTODY_STATE)])
     custody_order_count = fields.Integer(
-        string='شحنات في العهدة', compute='_compute_custody_order_count',
+        string='Shipments in custody', compute='_compute_custody_order_count',
         compute_sudo=True)
 
     def _compute_custody_order_count(self):

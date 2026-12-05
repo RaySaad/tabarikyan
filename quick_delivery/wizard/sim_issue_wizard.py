@@ -16,15 +16,15 @@ from ..models.sim import normalise_serial
 
 class QuickDeliverySimIssue(models.TransientModel):
     _name = 'quick.delivery.sim.issue'
-    _description = 'صرف شرائح لمندوب'
+    _description = 'Issue SIMs to Driver'
 
     driver_id = fields.Many2one(
-        'quick.delivery.driver', string='المندوب', required=True,
+        'quick.delivery.driver', string='Driver', required=True,
         domain=[('is_sandbox', '=', False)])
     operator_id = fields.Many2one(
-        'quick.delivery.sim.operator', string='المشغّل', required=True)
+        'quick.delivery.sim.operator', string='Operator', required=True)
     serials = fields.Text(
-        string='الأرقام التسلسلية', required=True,
+        string='Serial numbers', required=True,
         help='رقم في كل سطر. يُقبل اللصق من ملف المشغّل أو المسح '
              'بالماسح. الموجود مسبقاً يُنقل إلى عهدة المندوب، '
              'والجديد يُسجَّل ثم يُصرف.')

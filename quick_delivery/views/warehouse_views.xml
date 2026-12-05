@@ -7,21 +7,21 @@
             <field name="name">quick.delivery.load.form</field>
             <field name="model">quick.delivery.load</field>
             <field name="arch" type="xml">
-                <form string="حمولة">
+                <form string="Load">
                     <header>
                         <button name="action_open_scan" type="object"
-                                string="امسح طرود التحميل"
+                                string="Scan parcels to load"
                                 class="btn-primary"
                                 invisible="state != 'draft'"/>
                         <button name="action_confirm" type="object"
-                                string="خرجت مع المندوب"
+                                string="Out with the driver"
                                 invisible="state != 'draft' or self_claimed"/>
                         <button name="action_open_scan" type="object"
-                                string="امسح الراجع"
+                                string="Scan returns"
                                 class="btn-primary"
                                 invisible="state != 'out'"/>
                         <button name="action_close" type="object"
-                                string="إقفال الحمولة"
+                                string="Close the load"
                                 invisible="state != 'out'"/>
                         <field name="state" widget="statusbar"/>
                     </header>
@@ -95,9 +95,9 @@
                             الإقفال، أو سجّل ما جرى له.
                         </div>
                         <notebook>
-                            <page string="الطرود" name="qd_load_lines">
+                            <page string="Parcels" name="qd_load_lines">
                                 <field name="line_ids" readonly="1">
-                                    <list string="الطرود"
+                                    <list string="Parcels"
                                           decoration-success="result == 'delivered'"
                                           decoration-muted="result == 'returned'"
                                           decoration-danger="result == 'open'">
@@ -133,7 +133,7 @@
                                     </list>
                                 </field>
                             </page>
-                            <page string="ملاحظات" name="qd_load_note">
+                            <page string="Notes" name="qd_load_note">
                                 <field name="note"
                                        placeholder="ما جرى للطرود الناقصة..."/>
                             </page>
@@ -147,7 +147,7 @@
             <field name="name">quick.delivery.load.list</field>
             <field name="model">quick.delivery.load</field>
             <field name="arch" type="xml">
-                <list string="الحمولات"
+                <list string="Loads"
                       decoration-danger="state == 'out' and missing_count &gt; 0"
                       decoration-muted="state == 'done'">
                     <field name="name"/>
@@ -171,30 +171,30 @@
             <field name="name">quick.delivery.load.search</field>
             <field name="model">quick.delivery.load</field>
             <field name="arch" type="xml">
-                <search string="بحث الحمولات">
+                <search string="Search loads">
                     <field name="name"/>
                     <field name="driver_id"/>
-                    <filter name="filter_open" string="لم تُقفل"
+                    <filter name="filter_open" string="Not closed"
                             domain="[('state', '!=', 'done')]"/>
-                    <filter name="filter_missing" string="فيها ناقص"
+                    <filter name="filter_missing" string="Has a shortfall"
                             domain="[('missing_count', '&gt;', 0)]"/>
                     <separator/>
-                    <filter name="filter_self_claimed" string="أخذها المندوب بنفسه"
+                    <filter name="filter_self_claimed" string="Taken by the driver"
                             domain="[('self_claimed', '=', True)]"/>
-                    <filter name="filter_unverified" string="فيها أخذٌ بلا تحقّق موقع"
+                    <filter name="filter_unverified" string="Contains unverified pickups"
                             domain="[('unverified_count', '&gt;', 0)]"/>
-                    <filter name="filter_blind" string="حمولات بالعدد"
+                    <filter name="filter_blind" string="Count-only loads"
                             domain="[('blind', '=', True)]"/>
-                    <filter name="filter_declared_gap" string="تخالف قول التاجر"
+                    <filter name="filter_declared_gap" string="Disagrees with the merchant"
                             domain="[('declared_gap', '!=', 0)]"/>
                     <separator/>
-                    <filter name="group_driver" string="المندوب"
+                    <filter name="group_driver" string="Driver"
                             context="{'group_by': 'driver_id'}"/>
-                    <filter name="group_date" string="التاريخ"
+                    <filter name="group_date" string="Date"
                             context="{'group_by': 'date'}"/>
-                    <filter name="group_client" string="التاجر"
+                    <filter name="group_client" string="Merchant"
                             context="{'group_by': 'client_id'}"/>
-                    <filter name="group_store" string="المستودع"
+                    <filter name="group_store" string="Warehouse"
                             context="{'group_by': 'store_id'}"/>
                 </search>
             </field>
@@ -218,7 +218,7 @@
             <field name="name">quick.delivery.load.scan.form</field>
             <field name="model">quick.delivery.load.scan</field>
             <field name="arch" type="xml">
-                <form string="مسح الطرود">
+                <form string="Scan parcels">
                     <group>
                         <field name="load_id" readonly="1"/>
                         <field name="driver_id" readonly="1"/>
@@ -231,14 +231,14 @@
                            invisible="not result"/>
                     <footer>
                         <button name="action_scan_out" type="object"
-                                string="حمّل على المندوب"
+                                string="Load onto the driver"
                                 class="btn-primary"
                                 invisible="not load_takes_out"/>
                         <button name="action_scan_return" type="object"
-                                string="سجّل الراجع"
+                                string="Record returns"
                                 class="btn-primary"
                                 invisible="load_state != 'out'"/>
-                        <button string="إغلاق" class="btn-secondary"
+                        <button string="Close" class="btn-secondary"
                                 special="cancel"/>
                     </footer>
                 </form>
@@ -254,7 +254,7 @@
             <field name="name">quick.delivery.load.line.list</field>
             <field name="model">quick.delivery.load.line</field>
             <field name="arch" type="xml">
-                <list string="الطرود" create="false"
+                <list string="Parcels" create="false"
                       decoration-success="result == 'delivered'"
                       decoration-muted="result == 'returned'"
                       decoration-danger="result == 'open'">
@@ -277,30 +277,30 @@
             <field name="name">quick.delivery.load.line.search</field>
             <field name="model">quick.delivery.load.line</field>
             <field name="arch" type="xml">
-                <search string="بحث الطرود">
+                <search string="Search parcels">
                     <field name="parcel_code"/>
                     <field name="client_id"/>
                     <field name="driver_id"/>
                     <field name="load_id"/>
-                    <filter name="filter_delivered" string="سُلّم"
+                    <filter name="filter_delivered" string="Delivered"
                             domain="[('result', '=', 'delivered')]"/>
-                    <filter name="filter_returned" string="رجع"
+                    <filter name="filter_returned" string="Returned"
                             domain="[('result', '=', 'returned')]"/>
-                    <filter name="filter_open" string="ما زال معه"
+                    <filter name="filter_open" string="Still with him"
                             domain="[('result', '=', 'open')]"/>
                     <separator/>
-                    <filter name="filter_blind" string="بالعدد"
+                    <filter name="filter_blind" string="By count"
                             domain="[('blind', '=', True)]"/>
-                    <filter name="filter_changed" string="إقرارٌ غُيّر"
+                    <filter name="filter_changed" string="Declaration changed"
                             domain="[('outcome_changed', '=', True)]"/>
                     <separator/>
-                    <filter name="group_client" string="التاجر"
+                    <filter name="group_client" string="Merchant"
                             context="{'group_by': 'client_id'}"/>
-                    <filter name="group_driver" string="المندوب"
+                    <filter name="group_driver" string="Driver"
                             context="{'group_by': 'driver_id'}"/>
-                    <filter name="group_result" string="المآل"
+                    <filter name="group_result" string="Outcome"
                             context="{'group_by': 'result'}"/>
-                    <filter name="group_month" string="الشهر"
+                    <filter name="group_month" string="Month"
                             context="{'group_by': 'scanned_at:month'}"/>
                 </search>
             </field>

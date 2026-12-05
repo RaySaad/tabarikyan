@@ -12,15 +12,15 @@
                 <field name="client_id"/>
                 <field name="broker_id" optional="hide"/>
                 <field name="store_name"/>
-                <field name="assign_attempts" string="مرات الإسناد"
+                <field name="assign_attempts" string="Times assigned"
                        optional="hide"/>
-                <field name="decline_count" string="تخلّى عنه"
+                <field name="decline_count" string="Declined by"
                        optional="hide"/>
-                <field name="notify_seconds" string="ثوانٍ حتى علم المندوب"
+                <field name="notify_seconds" string="Seconds until the driver saw it"
                        optional="hide"/>
-                <field name="delivery_distance" string="بُعده عن العميل (م)"
+                <field name="delivery_distance" string="Distance from the customer (m)"
                        optional="hide"/>
-                <field name="location_trusted" string="الموقع موثوق"
+                <field name="location_trusted" string="Position trusted"
                        optional="hide"/>
                 <field name="customer_name"/>
                 <field name="driver_id"/>
@@ -50,7 +50,7 @@
             <form>
                 <header>
                     <button name="auto_assign_nearest_driver"
-                            string="إسناد آلي لأقرب مندوب" type="object"
+                            string="Auto-assign to the nearest driver" type="object"
                             class="btn-primary"
                             invisible="state != 'searching_driver' or is_warehouse"/>
                     <field name="state" widget="statusbar"
@@ -76,7 +76,7 @@
                         العمليات، أو راجع سجلّ التخلّي.
                     </div>
                     <group>
-                        <group string="الحساب والخدمة">
+                        <group string="Account and service">
                             <field name="client_id"/>
                 <field name="broker_id" optional="hide"/>
                             <!-- القناةُ لا المالك: تُقرأ ممّا خُتم لحظةَ
@@ -90,7 +90,7 @@
                             <field name="sla_minutes"/>
                             <field name="sla_deadline"/>
                         </group>
-                        <group string="العميل والعنوان">
+                        <group string="Customer and address">
                             <field name="customer_name"/>
                             <field name="customer_phone"/>
                             <!-- سطر العنوان الوطني مجموعاً: يُنسخ
@@ -107,9 +107,9 @@
                         <!-- نقطة الاستلام أولاً: هي أول ما يُسأل عنه
                              حين يتصل مندوب، وهي التي تقرر هل تُسنَد
                              الشحنة أم تنتظر حمولة. -->
-                        <page string="الاستلام" name="qd_pickup">
+                        <page string="Pickup" name="qd_pickup">
                             <group>
-                                <group string="الفرع / المستودع"
+                                <group string="Branch / Warehouse"
                                        invisible="origin_type == 'driver_stock'">
                                     <field name="store_id"
                                            options="{'no_create': True}"/>
@@ -119,7 +119,7 @@
                                     <field name="store_lat"/>
                                     <field name="store_lng"/>
                                 </group>
-                                <group string="مصدر البضاعة">
+                                <group string="Goods origin">
                                     <field name="origin_type"/>
                                     <field name="sim_operator_id"
                                            invisible="origin_type != 'driver_stock'"
@@ -138,9 +138,9 @@
                                 حمولة مندوبٍ باسمه.
                             </div>
                         </page>
-                        <page string="التنفيذ" name="qd_execution">
+                        <page string="Fulfilment" name="qd_execution">
                             <group>
-                                <group string="المندوب والعهدة">
+                                <group string="Driver and custody">
                                     <field name="driver_id"/>
                                     <field name="accepted_at"
                                            invisible="not driver_id"/>
@@ -153,7 +153,7 @@
                                            invisible="not custody_scan_code"/>
                                     <field name="delivered_at"/>
                                 </group>
-                                <group string="إثبات التسليم">
+                                <group string="Proof of delivery">
                                     <field name="delivery_otp"/>
                                     <!-- يُعطى للعميل النهائي: يرى حالته
                                          ومندوبه ورمز تسليمه. الرمز في
@@ -164,7 +164,7 @@
                                            class="oe_avatar"/>
                                 </group>
                             </group>
-                            <group string="قياسات الإسناد والموقع">
+                            <group string="Dispatch and position metrics">
                                 <group>
                                     <field name="assign_attempts"
                                            invisible="assign_attempts == 0"/>
@@ -181,16 +181,16 @@
                                 </group>
                             </group>
                         </page>
-                        <page string="العنوان الوطني" name="qd_address">
+                        <page string="National address" name="qd_address">
                             <group>
-                                <group string="الموقع الوطني">
+                                <group string="National address">
                                     <field name="customer_short_address"
                                            placeholder="RRRD2929"/>
                                     <field name="customer_building_no"/>
                                     <field name="customer_street"/>
                                     <field name="customer_district"/>
                                 </group>
-                                <group string="المدينة والبريد">
+                                <group string="City and post">
                                     <field name="customer_city"/>
                                     <field name="customer_city_code"/>
                                     <field name="customer_postal_code"/>
@@ -207,15 +207,15 @@
                                 <code>customer.short_address</code>.
                             </div>
                         </page>
-                        <page string="المال" name="qd_money">
+                        <page string="Money" name="qd_money">
                             <group>
-                                <group string="الرسوم والعمولة">
+                                <group string="Fee and commission">
                                     <field name="delivery_fee"/>
                                     <field name="driver_commission"/>
                                     <field name="net_revenue"/>
                                     <field name="bags_count"/>
                                 </group>
-                                <group string="التحصيل">
+                                <group string="Collection">
                                     <field name="payment_method"/>
                                     <field name="cod_amount"/>
                                     <field name="is_cod_settled"/>
@@ -226,14 +226,14 @@
                         <!-- صفحةٌ لا تُفتح إلا حين تَلزم: التعذّر ليس
                              حالةَ أغلب الشحنات، وحقلاه الفارغان في كل
                              استمارةٍ ضجيج. -->
-                        <page string="التعذّر" name="qd_failure"
+                        <page string="Failure" name="qd_failure"
                               invisible="not failure_reason and state not in ('failed', 'cancelled')">
                             <group>
                                 <field name="failure_reason"/>
                                 <field name="failure_notes"/>
                             </group>
                         </page>
-                        <page string="الحمولة" name="qd_load"
+                        <page string="Load" name="qd_load"
                               invisible="not load_line_ids">
                             <field name="load_line_ids" readonly="1">
                                 <list>
@@ -258,8 +258,8 @@
             <!-- لم تكن للطلبات شاشة بحث إطلاقاً: مع سوبرماركت واحد
                  تُحتمل القائمة، ومع العثيم وبندة وغيرهما تصير غير
                  قابلة للقراءة - لا فلترة بالعميل ولا تجميع. -->
-            <search string="بحث الطلبات">
-                <field name="name" string="رقم التتبع أو طلب التاجر"
+            <search string="Search orders">
+                <field name="name" string="Tracking or merchant order number"
                        filter_domain="['|', ('name', 'ilike', self),
                                        ('merchant_order_id', 'ilike', self)]"/>
                 <field name="client_id"/>
@@ -267,42 +267,42 @@
                 <field name="customer_name"
                        filter_domain="['|', ('customer_name', 'ilike', self),
                                        ('customer_phone', 'ilike', self)]"
-                       string="العميل أو جواله"/>
+                       string="Customer or mobile"/>
                 <field name="driver_id"/>
                 <field name="store_id"/>
                 <field name="store_name"/>
-                <field name="customer_city_code" string="مدينة الوجهة"/>
+                <field name="customer_city_code" string="Destination city"/>
                 <field name="service_level_id"/>
                 <field name="customer_short_address"
-                       string="الرمز المختصر"/>
-                <field name="customer_district" string="الحي"/>
+                       string="Short address"/>
+                <field name="customer_district" string="District"/>
 
-                <filter name="filter_open" string="قيد التنفيذ"
+                <filter name="filter_open" string="In progress"
                         domain="[('state', 'in', ['searching_driver',
                                  'driver_assigned', 'arrived_at_store',
                                  'picked_up'])]"/>
-                <filter name="filter_unassigned" string="بلا مندوب"
+                <filter name="filter_unassigned" string="No driver"
                         domain="[('state', '=', 'searching_driver')]"/>
-                <filter name="filter_attention" string="يحتاج غرفة العمليات"
+                <filter name="filter_attention" string="Needs the dispatch room"
                         domain="[('needs_attention', '=', True)]"/>
-                <filter name="filter_in_custody" string="في عهدة مندوب"
+                <filter name="filter_in_custody" string="In driver custody"
                         domain="[('in_driver_custody', '=', True)]"/>
                 <separator/>
-                <filter name="filter_warehouse" string="شحنات المستودع"
+                <filter name="filter_warehouse" string="Warehouse shipments"
                         domain="[('is_warehouse', '=', True)]"/>
-                <filter name="filter_dispatch" string="شحنات الإسناد الفوري"
+                <filter name="filter_dispatch" string="Instant dispatch shipments"
                         domain="[('is_warehouse', '=', False)]"/>
                 <separator/>
-                <filter name="filter_live" string="استبعاد التجريبي"
+                <filter name="filter_live" string="Exclude sandbox"
                         domain="[('is_sandbox', '=', False)]"/>
-                <filter name="filter_sandbox" string="الطلبات التجريبية"
+                <filter name="filter_sandbox" string="Sandbox orders"
                         domain="[('is_sandbox', '=', True)]"/>
-                <filter name="filter_not_accepted" string="أُسند ولم يُقبل"
+                <filter name="filter_not_accepted" string="Assigned, not accepted"
                         domain="[('state', '=', 'driver_assigned'),
                                  ('accepted_at', '=', False)]"/>
-                <filter name="filter_untrusted_location" string="أُغلق بلا موقع موثوق"
+                <filter name="filter_untrusted_location" string="Closed without a trusted position"
                         domain="[('location_trusted', '=', False)]"/>
-                <filter name="filter_late" string="تجاوزت الوقت"
+                <filter name="filter_late" string="Past the deadline"
                         domain="[('sla_deadline', '&lt;',
                                   datetime.datetime.now()
                                   .strftime('%Y-%m-%d %H:%M:%S')),
@@ -310,44 +310,44 @@
                                   'driver_assigned', 'arrived_at_store',
                                   'picked_up'])]"/>
                 <separator/>
-                <filter name="filter_delivered" string="مسلَّمة"
+                <filter name="filter_delivered" string="Delivered"
                         domain="[('state', '=', 'delivered')]"/>
-                <filter name="filter_failed" string="تعذّر تسليمها"
+                <filter name="filter_failed" string="Delivery failed"
                         domain="[('state', 'in', ['failed', 'cancelled'])]"/>
                 <separator/>
-                <filter name="filter_cod" string="تحصيل نقدي"
+                <filter name="filter_cod" string="Cash on delivery"
                         domain="[('payment_method', '=', 'COD')]"/>
-                <filter name="filter_cod_unsettled" string="عهدة غير مسوّاة"
+                <filter name="filter_cod_unsettled" string="Unsettled custody"
                         domain="[('payment_method', '=', 'COD'),
                                  ('state', '=', 'delivered'),
                                  ('is_cod_settled', '=', False)]"/>
                 <separator/>
-                <filter name="filter_today" string="اليوم"
+                <filter name="filter_today" string="Today"
                         domain="[('create_date', '&gt;=',
                                   context_today().strftime('%Y-%m-%d 00:00:00'))]"/>
-                <filter name="filter_this_month" string="هذا الشهر"
+                <filter name="filter_this_month" string="This month"
                         domain="[('create_date', '&gt;=',
                                   (context_today() + relativedelta(day=1))
                                   .strftime('%Y-%m-%d 00:00:00'))]"/>
                 <separator/>
-                <filter name="group_client" string="السوبرماركت"
+                <filter name="group_client" string="Merchant"
                         context="{'group_by': 'client_id'}"/>
-                <filter name="group_state" string="الحالة"
+                <filter name="group_state" string="Status"
                         context="{'group_by': 'state'}"/>
-                <filter name="group_driver" string="المندوب"
+                <filter name="group_driver" string="Driver"
                         context="{'group_by': 'driver_id'}"/>
                 <!-- على الفرع المسجَّل لا على اسمه النصّي: الاسم
                      يُكتب في كل طرد فيتعدد رسمه، فينقسم الفرع الواحد
                      مجموعتَين في التقرير. -->
-                <filter name="group_store" string="الفرع"
+                <filter name="group_store" string="Branch"
                         context="{'group_by': 'store_id'}"/>
-                <filter name="group_service_level" string="صنف الخدمة"
+                <filter name="group_service_level" string="Service level"
                         context="{'group_by': 'service_level_id'}"/>
-                <filter name="group_district" string="الحي"
+                <filter name="group_district" string="District"
                         context="{'group_by': 'customer_district'}"/>
-                <filter name="group_payment" string="طريقة الدفع"
+                <filter name="group_payment" string="Payment method"
                         context="{'group_by': 'payment_method'}"/>
-                <filter name="group_month" string="الشهر"
+                <filter name="group_month" string="Month"
                         context="{'group_by': 'create_date:month'}"/>
             </search>
         </field>

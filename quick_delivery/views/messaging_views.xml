@@ -6,11 +6,11 @@
         <field name="name">quick.delivery.channel.list</field>
         <field name="model">quick.delivery.channel</field>
         <field name="arch" type="xml">
-            <list string="القنوات">
+            <list string="Channels">
                 <field name="sequence" widget="handle"/>
                 <field name="name"/>
                 <field name="kind"/>
-                <field name="wa_account_label" string="الحساب"
+                <field name="wa_account_label" string="Account"
                        invisible="not is_whatsapp"/>
                 <field name="wa_template_name" optional="show"/>
                 <field name="sender_name" optional="show"/>
@@ -27,7 +27,7 @@
             <form>
                 <header>
                     <button name="action_send_test" type="object"
-                            string="إرسال رسالة تجريبية" class="btn-primary"/>
+                            string="Send a test message" class="btn-primary"/>
                 </header>
                 <sheet>
                     <widget name="web_ribbon" title="معطّلة"
@@ -37,7 +37,7 @@
                         <h1><field name="name" placeholder="واتساب الرئيسي"/></h1>
                     </div>
                     <group>
-                        <group string="القناة">
+                        <group string="Channel">
                             <field name="kind"/>
                             <field name="sequence"/>
                             <field name="active" widget="boolean_toggle"/>
@@ -45,7 +45,7 @@
                             <field name="test_number"
                                    placeholder="05XXXXXXXX"/>
                         </group>
-                        <group string="واتساب" invisible="not is_whatsapp">
+                        <group string="WhatsApp" invisible="not is_whatsapp">
                             <!-- بيانات الاعتماد تُقرأ من حساب واتساب في
                                  أودو: مكان واحد تديره من شاشاته، ولا
                                  نستدعي دواله الداخلية. -->
@@ -60,7 +60,7 @@
                             <field name="wa_token" password="True"
                                    groups="quick_delivery.group_qd_manager"/>
                         </group>
-                        <group string="مزوّد الرسائل النصية"
+                        <group string="SMS provider"
                                invisible="is_whatsapp">
                             <field name="endpoint_url"/>
                             <field name="api_key" password="True"/>
@@ -68,7 +68,7 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="نص الرسالة">
+                        <page string="Message text">
                             <field name="message_template"/>
                             <div class="alert alert-info" role="alert">
                                 <b>للرسائل النصية:</b> النص كاملاً.<br/>
@@ -84,7 +84,7 @@
                                 <code>{cod_amount}</code>
                             </div>
                         </page>
-                        <page string="الجسم والترويسات"
+                        <page string="Body and headers"
                               invisible="is_whatsapp">
                             <field name="headers_json"/>
                             <field name="body_template"/>
@@ -118,14 +118,14 @@
         <field name="name">quick.delivery.message.list</field>
         <field name="model">quick.delivery.message</field>
         <field name="arch" type="xml">
-            <list string="رسائل العملاء" create="0"
+            <list string="Customer Messages" create="0"
                   decoration-danger="state == 'failed'"
                   decoration-muted="state == 'sent'">
                 <header>
                     <button name="action_retry" type="object"
-                            string="إعادة إرسال المحدَّد" class="btn-primary"/>
+                            string="Resend selected" class="btn-primary"/>
                 </header>
-                <field name="create_date" string="وقت الإنشاء"/>
+                <field name="create_date" string="Created at"/>
                 <field name="order_id"/>
                 <field name="client_id" optional="show"/>
                 <field name="phone"/>
@@ -146,18 +146,18 @@
         <field name="name">quick.delivery.message.search</field>
         <field name="model">quick.delivery.message</field>
         <field name="arch" type="xml">
-            <search string="بحث الرسائل">
+            <search string="Search messages">
                 <field name="order_id"/>
                 <field name="phone"/>
                 <field name="client_id"/>
-                <filter name="filter_not_sent" string="لم تُرسل بعد"
+                <filter name="filter_not_sent" string="Not sent yet"
                         domain="[('state', '!=', 'sent')]"/>
-                <filter name="filter_failed" string="فشلت نهائياً"
+                <filter name="filter_failed" string="Failed permanently"
                         domain="[('state', '=', 'failed')]"/>
                 <separator/>
-                <filter name="group_channel" string="القناة"
+                <filter name="group_channel" string="Channel"
                         context="{'group_by': 'channel_id'}"/>
-                <filter name="group_state" string="الحالة"
+                <filter name="group_state" string="Status"
                         context="{'group_by': 'state'}"/>
             </search>
         </field>

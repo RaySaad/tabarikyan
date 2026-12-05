@@ -45,19 +45,19 @@ class QuickDeliveryOrderAddress(models.Model):
     _inherit = 'quick.delivery.order'
 
     customer_short_address = fields.Char(
-        string='الرمز المختصر', size=8, index=True,
+        string='Short address', size=8, index=True,
         help='العنوان الوطني: أربعة أحرف وأربعة أرقام (مثل RRRD2929). '
              'يُلصق في أي تطبيق خرائط فيصل إلى المبنى بعينه.')
-    customer_district = fields.Char(string='الحي')
-    customer_street = fields.Char(string='الشارع')
-    customer_building_no = fields.Char(string='رقم المبنى')
-    customer_postal_code = fields.Char(string='الرمز البريدي')
-    customer_extra_no = fields.Char(string='الرقم الإضافي')
+    customer_district = fields.Char(string='District')
+    customer_street = fields.Char(string='Street')
+    customer_building_no = fields.Char(string='Building number')
+    customer_postal_code = fields.Char(string='Postal code')
+    customer_extra_no = fields.Char(string='Additional number')
 
     # للمندوب سطرٌ واحد يقرؤه ويُنسخ بضغطة، لا ستة حقول يجمعها بعينه
     # وهو واقف. ومخزَّن لأنه يُبحث فيه ويُطبع في قوائم الحمولة.
     customer_full_address = fields.Char(
-        string='العنوان الوطني', compute='_compute_customer_full_address',
+        string='National address', compute='_compute_customer_full_address',
         store=True)
 
     @api.depends('customer_building_no', 'customer_street',

@@ -35,14 +35,14 @@ DEFAULTS = {
 
 class QuickDeliveryThrottle(models.Model):
     _name = 'quick.delivery.throttle'
-    _description = 'عدّاد معدّل الطلبات'
+    _description = 'Rate limit counter'
     _order = 'id desc'
 
-    scope = fields.Char(string='المسار', required=True, index=True)
-    ident = fields.Char(string='المُعرّف', required=True, index=True)
-    window_start = fields.Datetime(string='بداية النافذة', required=True)
-    hits = fields.Integer(string='عدد النداءات', default=0)
-    blocked_hits = fields.Integer(string='نداءات مرفوضة', default=0)
+    scope = fields.Char(string='Endpoint', required=True, index=True)
+    ident = fields.Char(string='Identifier', required=True, index=True)
+    window_start = fields.Datetime(string='Window start', required=True)
+    hits = fields.Integer(string='Call count', default=0)
+    blocked_hits = fields.Integer(string='Rejected calls', default=0)
 
     _scope_ident_uniq = models.Constraint(
         'unique(scope, ident)',

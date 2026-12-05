@@ -18,15 +18,15 @@
         <field name="name">quick.delivery.decline.list</field>
         <field name="model">quick.delivery.decline</field>
         <field name="arch" type="xml">
-            <list string="التخلّي عن الطلبات" create="0" edit="0">
-                <field name="create_date" string="الوقت"/>
+            <list string="Order Declines" create="0" edit="0">
+                <field name="create_date" string="Time"/>
                 <field name="driver_id"/>
                 <field name="order_id"/>
                 <field name="client_id" optional="show"/>
                 <field name="kind" widget="badge"
                        decoration-danger="kind == 'timeout'"
                        decoration-warning="kind == 'declined'"/>
-                <field name="seconds_waited" string="ثوانٍ قبل السحب"/>
+                <field name="seconds_waited" string="Seconds before reassignment"/>
                 <field name="reason"/>
             </list>
         </field>
@@ -39,13 +39,13 @@
             <search>
                 <field name="driver_id"/>
                 <field name="order_id"/>
-                <filter name="filter_timeout" string="لم يستجب"
+                <filter name="filter_timeout" string="No response"
                         domain="[('kind', '=', 'timeout')]"/>
-                <filter name="filter_declined" string="رفض صراحةً"
+                <filter name="filter_declined" string="Explicitly declined"
                         domain="[('kind', '=', 'declined')]"/>
-                <filter name="group_driver" string="المندوب"
+                <filter name="group_driver" string="Driver"
                         context="{'group_by': 'driver_id'}"/>
-                <filter name="group_kind" string="النوع"
+                <filter name="group_kind" string="Type"
                         context="{'group_by': 'kind'}"/>
             </search>
         </field>
@@ -63,16 +63,16 @@
         <field name="name">quick.delivery.push.list</field>
         <field name="model">quick.delivery.push</field>
         <field name="arch" type="xml">
-            <list string="إشعارات المندوبين" create="0"
+            <list string="Driver Notifications" create="0"
                   decoration-danger="state == 'failed'"
                   decoration-warning="state == 'no_device'"
                   decoration-muted="state == 'sent'">
                 <header>
                     <button name="action_retry" type="object"
-                            string="أعد الإرسال"
+                            string="Resend"
                             groups="quick_delivery.group_qd_manager"/>
                 </header>
-                <field name="create_date" string="وقت الإنشاء"/>
+                <field name="create_date" string="Created at"/>
                 <field name="driver_id"/>
                 <field name="order_id"/>
                 <field name="kind"/>
@@ -80,8 +80,8 @@
                        decoration-success="state == 'sent'"
                        decoration-danger="state == 'failed'"
                        decoration-warning="state == 'no_device'"/>
-                <field name="device_count" string="أجهزة"/>
-                <field name="attempts" string="محاولات"/>
+                <field name="device_count" string="Devices"/>
+                <field name="attempts" string="Attempts"/>
                 <field name="sent_at" optional="show"/>
                 <field name="last_error" optional="hide"/>
             </list>
@@ -95,13 +95,13 @@
             <search>
                 <field name="driver_id"/>
                 <field name="order_id"/>
-                <filter name="filter_not_sent" string="لم يصل"
+                <filter name="filter_not_sent" string="Did not arrive"
                         domain="[('state', '!=', 'sent')]"/>
-                <filter name="filter_no_device" string="بلا جهاز مسجَّل"
+                <filter name="filter_no_device" string="No registered device"
                         domain="[('state', '=', 'no_device')]"/>
-                <filter name="group_driver" string="المندوب"
+                <filter name="group_driver" string="Driver"
                         context="{'group_by': 'driver_id'}"/>
-                <filter name="group_state" string="الحالة"
+                <filter name="group_state" string="Status"
                         context="{'group_by': 'state'}"/>
             </search>
         </field>
@@ -118,12 +118,12 @@
         <field name="name">quick.delivery.push.subscription.list</field>
         <field name="model">quick.delivery.push.subscription</field>
         <field name="arch" type="xml">
-            <list string="أجهزة الإشعارات" create="0"
+            <list string="Notification Devices" create="0"
                   decoration-muted="not active">
                 <field name="driver_id"/>
-                <field name="user_agent" string="الجهاز"/>
+                <field name="user_agent" string="Device"/>
                 <field name="last_sent_at"/>
-                <field name="fail_count" string="إخفاقات"/>
+                <field name="fail_count" string="Failures"/>
                 <field name="last_error" optional="hide"/>
                 <field name="active" widget="boolean_toggle"/>
             </list>

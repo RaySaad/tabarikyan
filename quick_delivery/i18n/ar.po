@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 12:50+0000\n"
-"PO-Revision-Date: 2026-12-05 12:50+0000\n"
+"POT-Creation-Date: 2026-12-05 23:45+0000\n"
+"PO-Revision-Date: 2026-12-05 23:45+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -17,21 +17,396 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_api_url
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_api_url
+msgid "API endpoint"
+msgstr "مسار الـAPI"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__load_takes_out
+msgid "Accepts loading"
+msgstr "يُقبل التحميل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__wa_account_label
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_channel_list
+msgid "Account"
+msgstr "الحساب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__client_id
+msgid "Account / Merchant"
+msgstr "الحساب / التاجر"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Account and service"
+msgstr "الحساب والخدمة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__active
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__active
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__active
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_operator__active
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__active
+msgid "Active"
+msgstr "نشط"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__delivered_at
+msgid "Actual delivery time"
+msgstr "وقت التسليم الفعلي"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_extra_no
+msgid "Additional number"
+msgstr "الرقم الإضافي"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__title
+msgid "Address"
+msgstr "العنوان"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__address_notes
+msgid "Address notes"
+msgstr "وصف العنوان"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_orders
 msgid "All Delivery Orders"
 msgstr "جميع طلبات التوصيل"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__cod_amount
+msgid "Amount to collect (SAR)"
+msgstr "مبلغ التحصيل (SAR)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__app_lang
+msgid "App language"
+msgstr "لغة التطبيق"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__wa_template_name
+msgid "Approved template name"
+msgstr "اسم القالب المعتمَد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__wa_token
+msgid "Arrival code (manual override)"
+msgstr "رمز الوصول (تجاوز يدوي)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__received_at
+msgid "Arrived at"
+msgstr "وقت الوصول"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__broker_id
+msgid "Arrived via broker"
+msgstr "وصلت عبر وسيط"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_search
+msgid "Arrives via a broker"
+msgstr "يصل عبر وسيط"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__assigned_at
+msgid "Assigned at"
+msgstr "وقت الإسناد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__driver_id
+msgid "Assigned driver"
+msgstr "المندوب المسند"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Assigned, not accepted"
+msgstr "أُسند ولم يُقبل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__dispatch_mode
+msgid "Assignment method"
+msgstr "طريقة الإسناد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__sequence
+msgid "Attempt order"
+msgstr "ترتيب المحاولة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__attempts
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__attempts
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__attempts
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_list
+msgid "Attempts"
+msgstr "محاولات"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Auto-assign to the nearest driver"
+msgstr "إسناد آلي لأقرب مندوب"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+msgid "Available now"
+msgstr "متاح الآن"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_search
+msgid "Awaiting mapping"
+msgstr "بانتظار التحويل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__bags_count
+msgid "Bags"
+msgstr "عدد الأكياس"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_channel_form
+msgid "Body and headers"
+msgstr "الجسم والترويسات"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__raw_body
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_form
+msgid "Body as received"
+msgstr "الجسم كما وصل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__body_template
+msgid "Body template"
+msgstr "قالب الجسم"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Branch"
+msgstr "الفرع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_form
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Branch / Warehouse"
+msgstr "فرع / مستودع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__store_lat
+msgid "Branch Lat"
+msgstr "Lat الفرع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__store_lng
+msgid "Branch Lng"
+msgstr "Lng الفرع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__store_city
+msgid "Branch city"
+msgstr "مدينة الفرع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__store_city_code
+msgid "Branch city code"
+msgstr "كود مدينة الفرع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__store_code
+msgid "Branch code"
+msgstr "كود الفرع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__code
+msgid "Branch code at the merchant"
+msgstr "كود الفرع عند التاجر"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_store_count
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_store_count
+msgid "Branch count"
+msgstr "عدد الفروع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__store_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__name
+msgid "Branch name"
+msgstr "اسم الفرع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_search
+msgid "Branch or warehouse"
+msgstr "فرع أو مستودع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_list
+msgid "Branches"
+msgstr "فروع"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_qd_stores
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_store_ids
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_store_ids
 #: model:ir.ui.menu,name:quick_delivery.menu_qd_stores
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_list
 msgid "Branches and Warehouses"
 msgstr "الفروع والمستودعات"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_is_broker
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_is_broker
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_form
+msgid "Broker"
+msgstr "وسيط"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_qd_brokers
 #: model:ir.ui.menu,name:quick_delivery.menu_qd_brokers
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_list
 msgid "Brokers"
 msgstr "الوسطاء"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_building_no
+msgid "Building number"
+msgstr "رقم المبنى"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__blind
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_line_search
+msgid "By count"
+msgstr "بالعدد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__blind
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_search
+msgid "By count - no shipment data"
+msgstr "بالعدد - بلا معلومات شحنة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_throttle__hits
+msgid "Call count"
+msgstr "عدد النداءات"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_issue_form
+msgid "Cancel"
+msgstr "إلغاء"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_list
+msgid "Capture mode"
+msgstr "وضع الالتقاط"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_capture_mode
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_capture_mode
+msgid "Capture mode (during integration)"
+msgstr "وضع الالتقاط (أثناء الربط)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__cod_custody_balance
+msgid "Cash custody (COD)"
+msgstr "عهدة التحصيل النقدي (COD)"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Cash on delivery"
+msgstr "تحصيل نقدي"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_channel_form
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_message_search
+msgid "Channel"
+msgstr "القناة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__channel_id
+msgid "Channel that succeeded"
+msgstr "القناة التي نجحت"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_channel_list
+msgid "Channels"
+msgstr "القنوات"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__city
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_search
+msgid "City"
+msgstr "المدينة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "City and post"
+msgstr "المدينة والبريد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__city_code
+msgid "City code"
+msgstr "كود المدينة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_scan_form
+msgid "Close"
+msgstr "إغلاق"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_form
+msgid "Close the load"
+msgstr "إقفال الحمولة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_search
+msgid "Closed"
+msgstr "المُغلقة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__closed_at
+msgid "Closed at"
+msgstr "وقت الإقفال"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Closed without a trusted position"
+msgstr "أُغلق بلا موقع موثوق"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__code
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_operator__code
+msgid "Code"
+msgstr "الكود"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Collection"
+msgstr "التحصيل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__client_id
+msgid "Company"
+msgstr "الشركة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__client_id
+msgid "Company / Merchant"
+msgstr "الشركة / السوبرماركت"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__delivery_fee
+msgid "Computed delivery fee (SAR)"
+msgstr "رسم التوصيل المحتسب (SAR)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__driver_commission
+msgid "Computed driver commission (SAR)"
+msgstr "عمولة المندوب المحتسبة (SAR)"
 
 #. module: quick_delivery
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_config_section
@@ -39,8 +414,70 @@ msgid "Configuration"
 msgstr "الإعدادات"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__fail_count
+msgid "Consecutive failures"
+msgstr "إخفاقات متتالية"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
+msgid "Contains unverified pickups"
+msgstr "فيها أخذٌ بلا تحقّق موقع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
+msgid "Count-only loads"
+msgstr "حمولات بالعدد"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_message_list
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_list
+msgid "Created at"
+msgstr "وقت الإنشاء"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__current_lat
+msgid "Current latitude"
+msgstr "خط العرض الحالي"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__current_lng
+msgid "Current longitude"
+msgstr "خط الطول الحالي"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "Current session"
+msgstr "الجلسة الحالية"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__is_cod_settled
+msgid "Custody settled"
+msgstr "تمت تسوية العهدة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__cod_settled_at
+msgid "Custody settlement date"
+msgstr "تاريخ تسوية العهدة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__customer_name
+msgid "Customer"
+msgstr "العميل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_lat
+msgid "Customer Lat"
+msgstr "Lat العميل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_lng
+msgid "Customer Lng"
+msgstr "Lng العميل"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_messages
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_messages
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_message_list
 msgid "Customer Messages"
 msgstr "رسائل العملاء"
 
@@ -48,6 +485,124 @@ msgstr "رسائل العملاء"
 #: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_channels
 msgid "Customer Messaging Channels"
 msgstr "قنوات إبلاغ العميل"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Customer and address"
+msgstr "العميل والعنوان"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_city
+msgid "Customer city"
+msgstr "مدينة العميل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_city_code
+msgid "Customer city code"
+msgstr "كود مدينة العميل"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_message
+msgid "Customer message outbox"
+msgstr "صادر رسائل العملاء"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_channel
+msgid "Customer messaging channel"
+msgstr "قناة إبلاغ العميل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_phone
+msgid "Customer mobile"
+msgstr "جوال العميل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_name
+msgid "Customer name"
+msgstr "اسم العميل"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Customer or mobile"
+msgstr "العميل أو جواله"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__tracking_url
+msgid "Customer tracking link"
+msgstr "رابط تتبع العميل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__date
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
+msgid "Date"
+msgstr "التاريخ"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__outcome_lat
+msgid "Declaration Lat"
+msgstr "Lat الإقرار"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__outcome_lng
+msgid "Declaration Lng"
+msgstr "Lng الإقرار"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__outcome_changed
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_line_search
+msgid "Declaration changed"
+msgstr "غُيّر الإقرار"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__outcome_at
+msgid "Declared at"
+msgstr "وقت الإقرار"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__decline_ids
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_list
+msgid "Declined by"
+msgstr "من تخلّى عنه"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_dedicated_driver_ids
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_dedicated_driver_ids
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
+msgid "Dedicated drivers"
+msgstr "المندوبون المخصَّصون"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+msgid "Dedicated to a company"
+msgstr "مخصَّص لشركة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_service_level_id
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_service_level_id
+msgid "Default service level"
+msgstr "صنف الخدمة الافتراضي"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__delivered_count
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_load_line__outcome__delivered
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_load_line__result__delivered
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_sim__state__delivered
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_line_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Delivered"
+msgstr "مسلَّمة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__customer_name
+msgid "Delivered to"
+msgstr "سُلِّمت إلى"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_today_delivered
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_today_delivered
+msgid "Delivered today"
+msgstr "سُلّمت اليوم"
 
 #. module: quick_delivery
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_delivery_root
@@ -66,6 +621,115 @@ msgid "Delivery Operations Centre"
 msgstr "مركز عمليات التوصيل"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__is_qcommerce_client
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__is_qcommerce_client
+msgid "Delivery client"
+msgstr "عميل توصيل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__delivered_at
+msgid "Delivery date"
+msgstr "تاريخ التسليم"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__sla_deadline
+msgid "Delivery deadline"
+msgstr "الحد الأقصى للتسليم"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_driver
+msgid "Delivery driver"
+msgstr "مندوب توصيل"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Delivery failed"
+msgstr "تعذّر تسليمها"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__delivery_fee_per_order
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__delivery_fee_per_order
+msgid "Delivery fee per order (SAR)"
+msgstr "رسوم التوصيل للطلب (SAR)"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_home
+msgid "Delivery home page"
+msgstr "الصفحة الرئيسية للتوصيل الفوري"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_service_level
+msgid "Delivery service level"
+msgstr "صنف خدمة التوصيل"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_order
+msgid "Delivery shipment"
+msgstr "شحنة توصيل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__url
+msgid "Destination"
+msgstr "الوجهة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Destination city"
+msgstr "مدينة الوجهة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "Details and app sign-in"
+msgstr "البيانات ودخول التطبيق"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__session_device
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__user_agent
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_sub_list
+msgid "Device"
+msgstr "الجهاز"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__p256dh
+msgid "Device key"
+msgstr "مفتاح الجهاز"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_push_subscription
+msgid "Device subscribed to driver notifications"
+msgstr "جهاز مشترك في إشعارات المندوب"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_list
+msgid "Devices"
+msgstr "أجهزة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__device_count
+msgid "Devices reached"
+msgstr "أجهزة وصلتها"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__push_device_count
+msgid "Devices receiving notifications"
+msgstr "أجهزة تصلها الإشعارات"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_search
+msgid "Did not arrive"
+msgstr "لم يصل"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_search
+msgid "Direct contract"
+msgstr "عقدٌ مباشر"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
+msgid "Disagrees with the merchant"
+msgstr "تخالف قول التاجر"
+
+#. module: quick_delivery
 #: model:res.groups,name:quick_delivery.group_qd_dispatcher
 msgid "Dispatch Room"
 msgstr "غرفة العمليات"
@@ -76,6 +740,51 @@ msgid "Dispatch Room and Live Map"
 msgstr "غرفة العمليات والخريطة الحية"
 
 #. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Dispatch and position metrics"
+msgstr "قياسات الإسناد والموقع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__store_arrival_distance
+msgid "Distance from the branch (m)"
+msgstr "بُعده عن الفرع (م)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__delivery_distance
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_list
+msgid "Distance from the customer (m)"
+msgstr "بُعده عن العميل (م)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__claim_distance_m
+msgid "Distance from the warehouse (m)"
+msgstr "بُعده عن المستودع (م)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_district
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "District"
+msgstr "الحي"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__driver_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__driver_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__driver_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__driver_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__driver_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__driver_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__driver_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_issue__driver_id
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_line_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_decline_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_search
+msgid "Driver"
+msgstr "المندوب"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_qd_custody
 #: model:ir.ui.menu,name:quick_delivery.menu_qd_custody
 msgid "Driver Custody"
@@ -84,6 +793,7 @@ msgstr "عهدة المندوبين"
 #. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_push
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_push
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_list
 msgid "Driver Notifications"
 msgstr "إشعارات المندوبين"
 
@@ -93,10 +803,258 @@ msgid "Driver Records"
 msgstr "بطاقات المندوبين"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__accepted_at
+msgid "Driver accepted at"
+msgstr "وقت قبول المندوب"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Driver and custody"
+msgstr "المندوب والعهدة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__commission_per_order
+msgid "Driver commission per order (SAR)"
+msgstr "عمولة المندوب للطلب (SAR)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__outcome
+msgid "Driver declaration"
+msgstr "إقرار المندوب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__phone
+msgid "Driver mobile"
+msgstr "جوال المندوب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__name
+msgid "Driver name"
+msgstr "اسم المندوب"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_push
+msgid "Driver notification outbox"
+msgstr "صادر إشعارات المندوبين"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "Driver orders"
+msgstr "طلبات المندوب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__driver_status
+msgid "Driver status"
+msgstr "حالة المندوب"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_search
+msgid "Driver takes it himself"
+msgstr "يأخذ المندوب بنفسه"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__driver_kind
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+msgid "Driver type"
+msgstr "نوع المندوب"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_drivers
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_drivers_section
 msgid "Drivers"
 msgstr "المندوبون"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__today_earnings
+msgid "Earnings today (SAR)"
+msgstr "أرباح اليوم (SAR)"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "End device sessions"
+msgstr "إنهاء جلسات الأجهزة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_throttle__scope
+msgid "Endpoint"
+msgstr "المسار"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__endpoint_code
+msgid "Endpoint code"
+msgstr "رمز المسار"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__custody_at
+msgid "Entered custody"
+msgstr "دخلت العهدة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_webhook_list
+msgid "Event time"
+msgstr "وقت الحدث"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Exclude sandbox"
+msgstr "استبعاد التجريبي"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_decline__kind__declined
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_decline_search
+msgid "Explicitly declined"
+msgstr "رفض صراحةً"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
+msgid "Express Delivery"
+msgstr "التوصيل السريع"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_message__state__failed
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_webhook__state__failed
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_message_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_webhook_search
+msgid "Failed permanently"
+msgstr "فشلت نهائياً"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__login_fail_count
+msgid "Failed sign-in attempts"
+msgstr "محاولات دخول فاشلة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Failure"
+msgstr "التعذّر"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__failure_notes
+msgid "Failure notes"
+msgstr "ملاحظات التعذر"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__error
+msgid "Failure reason"
+msgstr "سبب التعذّر"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_sub_list
+msgid "Failures"
+msgstr "إخفاقات"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Fee and commission"
+msgstr "الرسوم والعمولة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_month_fees
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_month_fees
+msgid "Fees this month (SAR)"
+msgstr "رسوم الشهر (SAR)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__remote_addr
+msgid "From address"
+msgstr "من عنوان"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Fulfilment"
+msgstr "التنفيذ"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__fulfilment
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_search
+msgid "Fulfilment method"
+msgstr "طريقة التنفيذ"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_fulfilment
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_fulfilment
+msgid "Fulfilment method (no branches)"
+msgstr "طريقة التنفيذ (بلا فروع)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__declared_gap
+msgid "Gap from the merchant count"
+msgstr "الفرق عن قول التاجر"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "Generate a PIN"
+msgstr "توليد رمز دخول"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_form
+msgid "Generate a key"
+msgstr "توليد مفتاح"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_form
+msgid "Generate a new key"
+msgstr "توليد مفتاح جديد"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
+msgid "Generate a new link (revokes the old one)"
+msgstr "توليد رابط جديد (يُبطل القديم)"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
+msgid "Generate an API key"
+msgstr "توليد مفتاح API"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
+msgid "Generate an intake link"
+msgstr "توليد رابط استقبال"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__origin_type
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Goods origin"
+msgstr "مصدر البضاعة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__has_pin
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_list
+msgid "Has a PIN"
+msgstr "له رمز دخول"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_list
+msgid "Has a key"
+msgstr "له مفتاح"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
+msgid "Has a shortfall"
+msgstr "فيها ناقص"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__has_api_key
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__has_api_key
+msgid "Has an API key"
+msgstr "له مفتاح API"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__headers
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_form
+msgid "Headers"
+msgstr "الترويسات"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__headers_json
+msgid "Headers (JSON)"
+msgstr "الترويسات (JSON)"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "His loads"
+msgstr "حمولاته"
 
 #. module: quick_delivery
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_home
@@ -104,14 +1062,289 @@ msgid "Home"
 msgstr "الرئيسية"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_throttle__ident
+msgid "Identifier"
+msgstr "المُعرّف"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_form
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_form
+msgid "Identity"
+msgstr "الهوية"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_search
+msgid "Ignored"
+msgstr "مُهمَل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__in_driver_custody
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_sim__state__with_driver
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "In driver custody"
+msgstr "في عهدة مندوب"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "In his custody"
+msgstr "في عهدته"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_list
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "In progress"
+msgstr "قيد التنفيذ"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_sim__state__in_stock
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_search
+msgid "In stock"
+msgstr "في المخزن"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_list
+msgid "Inbox"
+msgstr "الوارد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_inbox_pending
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_inbox_pending
+msgid "Inbox rows with no order"
+msgstr "وارد لم يصر طلباً"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_inbox_count
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_inbox_count
+msgid "Incoming calls"
+msgstr "نداءات واردة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_search
+msgid "Instant dispatch branches"
+msgstr "فروع الإسناد الفوري"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Instant dispatch shipments"
+msgstr "شحنات الإسناد الفوري"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+msgid "Instant drivers"
+msgstr "مندوبو الفوري"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_intake_url
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_intake_url
+msgid "Intake URL"
+msgstr "رابط الاستقبال"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_intake_code
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_intake_code
+msgid "Intake endpoint code"
+msgstr "رمز مسار الاستقبال"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_form
+msgid "Integration"
+msgstr "الربط"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_is_configured
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_is_configured
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_list
+msgid "Integration complete"
+msgstr "الربط مكتمل"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_search
+msgid "Integration incomplete"
+msgstr "ربطه ناقص"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_issue_form
+msgid "Issue"
+msgstr "صرف"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_qd_sim_issue
+#: model:ir.model,name:quick_delivery.model_quick_delivery_sim_issue
 #: model:ir.ui.menu,name:quick_delivery.menu_qd_sim_issue
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_issue_form
 msgid "Issue SIMs to Driver"
 msgstr "صرف شرائح لمندوب"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__issued_at
+msgid "Issue date"
+msgstr "تاريخ الصرف"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_form
+msgid "Its branches"
+msgstr "فروعه"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_form
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_list
+msgid "Its merchants"
+msgstr "تجّاره"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_form
+msgid "Its ref at the broker"
+msgstr "معرّفه عند الوسيط"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
+msgid "Key and webhook"
+msgstr "المفتاح والإبلاغ"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__api_key_hash
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__api_key_hash
+msgid "Key hash"
+msgstr "بصمة المفتاح"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__api_key_index
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__api_key_index
+msgid "Key prefix"
+msgstr "بادئة المفتاح"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__last_error
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__last_error
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__last_error
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__last_error
+msgid "Last error"
+msgstr "آخر خطأ"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__last_ping
+msgid "Last position update"
+msgstr "آخر تحديث موقع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__sandbox_step_at
+msgid "Last simulation step"
+msgstr "آخر خطوة محاكاة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__last_sent_at
+msgid "Last successful send"
+msgstr "آخر إرسال ناجح"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_list
+msgid "Late"
+msgstr "متأخرة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_late_orders
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_late_orders
+msgid "Late now"
+msgstr "متأخرة الآن"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__load_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__load_id
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_form
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Load"
+msgstr "حمولة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__load_line_ids
+msgid "Load lines"
+msgstr "سطور الحمولة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__name
+msgid "Load number"
+msgstr "رقم الحمولة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_scan_form
+msgid "Load onto the driver"
+msgstr "حمّل على المندوب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__load_state
+msgid "Load status"
+msgstr "حالة الحمولة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__scanned_at
+msgid "Loaded at"
+msgstr "وقت التحميل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__load_ids
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_list
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "Loads"
+msgstr "الحمولات"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_service_level_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+msgid "Locked out"
+msgstr "الموقوفون"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__login_locked_until
+msgid "Locked until"
+msgstr "مقفول حتى"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_sim__state__lost
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_list
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_search
+msgid "Lost"
+msgstr "مفقودة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__attempts
+msgid "Mapping attempts"
+msgstr "محاولات التحويل"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_search
+msgid "Mapping failed"
+msgstr "تعذّر تحويله"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_form
+msgid "Mark as lost"
+msgstr "تعليم مفقودة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__max_sla_minutes
+msgid "Maximum allowed time (min)"
+msgstr "أقصى مدة مقبولة (دقيقة)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__client_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__client_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__client_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__client_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__client_id
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_line_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_webhook_search
+msgid "Merchant"
+msgstr "السوبرماركت"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_qcommerce_clients
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_clients
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_list
 msgid "Merchant Accounts"
 msgstr "حسابات التجّار"
 
@@ -128,13 +1361,58 @@ msgstr "الوارد من أنظمة التجّار"
 #. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_webhooks
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_webhooks
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_webhook_list
 msgid "Merchant Webhooks"
-msgstr "إبلاغات التاجر (Webhook)"
+msgstr "إبلاغات التاجر"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_store
+msgid "Merchant branch or warehouse"
+msgstr "فرع أو مستودع تاجر"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_brokered_count
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_brokered_count
+msgid "Merchant count"
+msgstr "عدد التجّار"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__merchant_order_id
+msgid "Merchant order number"
+msgstr "رقم طلب التاجر"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_broker_ref
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_broker_ref
+msgid "Merchant ref at the broker"
+msgstr "معرّف التاجر عند الوسيط"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__response_code
+msgid "Merchant response code"
+msgstr "رمز استجابة التاجر"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_webhook
+msgid "Merchant webhook outbox"
+msgstr "صادر إبلاغ التاجر (Webhook)"
 
 #. module: quick_delivery
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_clients_section
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_list
 msgid "Merchants"
 msgstr "التجّار"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__wa_phone_uid
+msgid "Message id (manual override)"
+msgstr "معرّف الرقم (تجاوز يدوي)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__message_template
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_channel_form
+msgid "Message text"
+msgstr "نص الرسالة"
 
 #. module: quick_delivery
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_messages_section
@@ -147,14 +1425,156 @@ msgid "Messaging Channels"
 msgstr "قنوات الإبلاغ"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__graph_version
+msgid "Meta API version"
+msgstr "إصدار واجهة ميتا"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__phone
+msgid "Mobile"
+msgstr "الجوال"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Money"
+msgstr "المال"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_line_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Month"
+msgstr "الشهر"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__name
+msgid "Name"
+msgstr "الاسم"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_full_address
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "National address"
+msgstr "الموقع الوطني"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_search
+msgid "Needs attention"
+msgstr "يحتاج معالجة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__needs_attention
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Needs the dispatch room"
+msgstr "يحتاج غرفة العمليات"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__net_revenue
+msgid "Net (SAR)"
+msgstr "الصافي (SAR)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__next_attempt_at
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__next_attempt_at
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__next_attempt_at
+msgid "Next attempt"
+msgstr "المحاولة القادمة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+msgid "No PIN"
+msgstr "بلا رمز دخول"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "No driver"
+msgstr "بلا مندوب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__claim_unverified
+msgid "No position check"
+msgstr "بلا تحقّق موقع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_search
+msgid "No registered device"
+msgstr "بلا جهاز مسجَّل"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_decline__kind__timeout
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_decline_search
+msgid "No response"
+msgstr "لم يستجب"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
+msgid "Not closed"
+msgstr "لم تُقفل"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_message_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_webhook_search
+msgid "Not sent yet"
+msgstr "لم يُرسل بعد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__note
+msgid "Note"
+msgstr "ملاحظة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__notes
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__note
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__note
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_form
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "Notes"
+msgstr "ملاحظات"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_push_sub
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__push_subscription_ids
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_push_devices
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_sub_list
 msgid "Notification Devices"
 msgstr "أجهزة الإشعارات"
 
 #. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+msgid "On a job"
+msgstr "في مهمة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
+msgid "Open inbox"
+msgstr "عرض الوارد"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
+msgid "Operation"
+msgstr "التشغيل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__operator_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_issue__operator_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_operator__name
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_search
+msgid "Operator"
+msgstr "المشغّل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__order_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__order_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__order_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__sequence
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__order_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__order_id
+msgid "Order"
+msgstr "الطلب"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_declines
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_declines
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_decline_list
 msgid "Order Declines"
 msgstr "التخلّي عن الطلبات"
 
@@ -164,9 +1584,76 @@ msgid "Order Log"
 msgstr "سجل الطلبات"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__order_count
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__order_count
+msgid "Order count"
+msgstr "عدد الطلبات"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_decline
+msgid "Order decline"
+msgstr "تخلٍّ عن طلب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__order_ids
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_orders_section
 msgid "Orders"
 msgstr "الطلبات"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__today_delivered_count
+msgid "Orders completed today"
+msgstr "طلبات اليوم المنجزة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_active_orders
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_active_orders
+msgid "Orders in progress"
+msgstr "طلبات جارية"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_month_orders
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_month_orders
+msgid "Orders this month"
+msgstr "طلبات الشهر"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_form
+msgid "Out with the driver"
+msgstr "خرجت مع المندوب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__result
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_line_search
+msgid "Outcome"
+msgstr "المآل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__pin
+msgid "PIN"
+msgstr "رمز الدخول (PIN)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__pin_hash
+msgid "PIN hash"
+msgstr "بصمة رمز الدخول"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__parcel_code
+msgid "Parcel code"
+msgstr "رمز الطرف"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_load_line
+msgid "Parcel in a load"
+msgstr "طرف في حمولة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__line_ids
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_form
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_line_list
+msgid "Parcels"
+msgstr "الطرود"
 
 #. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_qd_load_lines
@@ -175,10 +1662,212 @@ msgid "Parcels - Delivered and Returned"
 msgstr "الطرود - ما سُلّم وما رجع"
 
 #. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Past the deadline"
+msgstr "تجاوزت الوقت"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_payload_format
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_payload_format
+msgid "Payload format"
+msgstr "صيغة الربط"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__payload
+msgid "Payload sent"
+msgstr "المحتوى المُرسل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__payment_method
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Payment method"
+msgstr "طريقة الدفع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Pickup"
+msgstr "الاستلام"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_form
+msgid "Position"
+msgstr "الموقع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "Position and status"
+msgstr "الموقع والحالة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__location_trusted
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_list
+msgid "Position trusted"
+msgstr "الموقع موثوق"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_postal_code
+msgid "Postal code"
+msgstr "الرمز البريدي"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
+msgid "Proof of delivery"
+msgstr "إثبات التسليم"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__pod_method
+msgid "Proof of delivery method"
+msgstr "طريقة إثبات التسليم"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__pod_photo
+msgid "Proof of delivery photo"
+msgstr "صورة إثبات التسليم"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__endpoint_url
+msgid "Provider URL"
+msgstr "رابط المزوّد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__api_key
+msgid "Provider key"
+msgstr "مفتاح المزوّد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__endpoint
+msgid "Push endpoint"
+msgstr "نقطة الدفع"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_push_config
+msgid "Push keys"
+msgstr "مفاتيح الدفع"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_throttle
+msgid "Rate limit counter"
+msgstr "عدّاد معدّل الطلبات"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_inbox
+msgid "Raw inbox from the merchant system"
+msgstr "الوارد الخام من نظام التاجر"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__reason
+msgid "Reason"
+msgstr "السبب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__failure_reason
+msgid "Reason for failure / cancellation"
+msgstr "سبب تعذر التسليم / الإلغاء"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__dispatch_note
+msgid "Reason no driver was assigned"
+msgstr "سبب عدم الإسناد"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
+msgid "Receiving their orders"
+msgstr "استقبال الطلبات منهم"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__recipient_id_number
+msgid "Recipient ID"
+msgstr "هوية المستلم"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_scan_form
+msgid "Record returns"
+msgstr "سجّل الراجع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__store_id
+msgid "Registered branch"
+msgstr "الفرع المسجَّل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_throttle__blocked_hits
+msgid "Rejected calls"
+msgstr "نداءات مرفوضة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_form
+msgid "Reprocess"
+msgstr "إعادة المعالجة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_list
+msgid "Reprocess selected"
+msgstr "إعادة معالجة المحدَّد"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_list
+msgid "Resend"
+msgstr "أعد الإرسال"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_message_list
+msgid "Resend selected"
+msgstr "إعادة إرسال المحدَّد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__response_code
+msgid "Response code"
+msgstr "رمز الاستجابة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__result
+msgid "Result"
+msgstr "النتيجة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__order_id
+msgid "Resulting order"
+msgstr "الطلب الناتج"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_list
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "Return"
+msgstr "إرجاع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__returned_at
+msgid "Return time"
+msgstr "وقت الإرجاع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_form
+msgid "Return to stock"
+msgstr "إرجاع إلى المخزن"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__returned_count
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_load_line__result__returned
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_line_search
+msgid "Returned"
+msgstr "رجع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
+msgid "Rotate key (revokes the old one)"
+msgstr "تدوير المفتاح (يُبطل القديم)"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_form
+msgid "SIM"
+msgstr "شريحة"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_qd_sims
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_sims_section
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_list
 msgid "SIM Cards"
-msgstr "شرائح الاتصالات"
+msgstr "الشرائح"
 
 #. module: quick_delivery
 #: model:ir.ui.menu,name:quick_delivery.menu_qd_sims
@@ -186,24 +1875,560 @@ msgid "SIM Log"
 msgstr "سجل الشرائح"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__sim_id
+msgid "SIM handed over"
+msgstr "الشريحة المسلَّمة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__sim_operator_id
+msgid "SIM operator"
+msgstr "مشغّل الشريحة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__sim_count
+msgid "SIMs in custody"
+msgstr "شرائح في العهدة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__sim_ids
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "SIMs in his custody"
+msgstr "الشرائح في عهدته"
+
+#. module: quick_delivery
 #: model:ir.actions.client,name:quick_delivery.action_quick_sla_dashboard
 msgid "SLA Dashboard and Live Map"
 msgstr "لوحة مراقبة 30 دقيقة + الخريطة"
 
 #. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_channel_form
+msgid "SMS provider"
+msgstr "مزوّد الرسائل النصية"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_is_sandbox
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_is_sandbox
+msgid "Sandbox client"
+msgstr "عميل بيئة تجريبية"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__is_sandbox
+msgid "Sandbox driver"
+msgstr "مندوب تجريبي"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+msgid "Sandbox drivers"
+msgstr "المندوبون التجريبيون"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__is_sandbox
+msgid "Sandbox order"
+msgstr "طلب تجريبي"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Sandbox orders"
+msgstr "الطلبات التجريبية"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_load_scan
+msgid "Scan load parcels"
+msgstr "مسح طرود حمولة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_scan_form
+msgid "Scan parcels"
+msgstr "مسح الطرود"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_form
+msgid "Scan parcels to load"
+msgstr "امسح طرود التحميل"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_form
+msgid "Scan returns"
+msgstr "امسح الراجع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__scan_code
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__custody_scan_code
+msgid "Scanned code"
+msgstr "الرمز الممسوح"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__codes
+msgid "Scanned codes"
+msgstr "الرموز الممسوحة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_search
+msgid "Search SIMs"
+msgstr "بحث الشرائح"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_search
+msgid "Search branches"
+msgstr "بحث الفروع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+msgid "Search drivers"
+msgstr "بحث المندوبين"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_search
+msgid "Search in body"
+msgstr "بحث في الجسم"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_search
+msgid "Search inbox"
+msgstr "بحث الوارد"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
+msgid "Search loads"
+msgstr "بحث الحمولات"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_search
+msgid "Search merchant accounts"
+msgstr "بحث حسابات التجّار"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_message_search
+msgid "Search messages"
+msgstr "بحث الرسائل"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Search orders"
+msgstr "بحث الطلبات"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_line_search
+msgid "Search parcels"
+msgstr "بحث الطرود"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_service_level_search
+msgid "Search service levels"
+msgstr "بحث أصناف الخدمة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_webhook_search
+msgid "Search webhooks"
+msgstr "بحث الإبلاغات"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__seconds_waited
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_decline_list
+msgid "Seconds before reassignment"
+msgstr "ثوانٍ قبل السحب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__notify_seconds
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_list
+msgid "Seconds until the driver saw it"
+msgstr "ثوانٍ حتى علم المندوب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__driver_seen_at
+msgid "Seen by the driver"
+msgstr "علم به المندوب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__max_claim
+msgid "Self-claim ceiling"
+msgstr "حدُّ ما يأخذه بنفسه"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_channel_form
+msgid "Send a test message"
+msgstr "إرسال رسالة تجريبية"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_sms_customer
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_sms_customer
+msgid "Send the pickup code to the customer"
+msgstr "أرسل رمز الاستلام لعميله"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__sender_name
+msgid "Sender name"
+msgstr "اسم المُرسِل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_brokered_client_ids
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_brokered_client_ids
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_form
+msgid "Sends for these"
+msgstr "يُرسل عن هؤلاء"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_broker_id
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_broker_id
+msgid "Sends via a broker"
+msgstr "يُرسل عبر وسيط"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__sent_at
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__sent_at
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__sent_at
+msgid "Sent at"
+msgstr "وقت الإرسال"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__serial
+msgid "Serial number (ICCID)"
+msgstr "الرقم التسلسلي (ICCID)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_issue__serials
+msgid "Serial numbers"
+msgstr "الأرقام التسلسلية"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_service_level_search
+msgid "Served"
+msgstr "المخدوم"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__serves_all_clients
+msgid "Serves everyone"
+msgstr "يخدم الجميع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__client_ids
+msgid "Serves these companies"
+msgstr "يخدم هذه الشركات"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_qd_service_levels
 #: model:ir.ui.menu,name:quick_delivery.menu_qd_service_levels
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_service_level_list
 msgid "Service Levels"
 msgstr "أصناف الخدمة"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__service_level_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__name
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Service level"
+msgstr "صنف الخدمة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__session_expiry
+msgid "Session expiry"
+msgstr "انتهاء الجلسة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__session_token
+msgid "Session token"
+msgstr "رمز الجلسة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "Settle cash custody (COD)"
+msgstr "تسوية عهدة التحصيل (COD)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__order_id
+msgid "Shipment"
+msgstr "الشحنة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__order_state
+msgid "Shipment status"
+msgstr "حالة الشحنة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__custody_order_count
+msgid "Shipments in custody"
+msgstr "شحنات في العهدة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__custody_order_ids
+msgid "Shipments in his custody"
+msgstr "شحنات في عهدته"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_short_address
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Short address"
+msgstr "الرمز المختصر"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__login_key
+msgid "Sign-in key"
+msgstr "مفتاح الدخول"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__auth
+msgid "Signing secret"
+msgstr "سرّ المصادقة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__state
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__state
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__state
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__state
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__state
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__state
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__state
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_message_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_search
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_webhook_search
+msgid "Status"
+msgstr "الحالة"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_load_line__outcome__open
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_load_line__result__open
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_line_search
+msgid "Still with him"
+msgstr "ما زال معه"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_street
+msgid "Street"
+msgstr "الشارع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__self_claimed
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__claimed_by_driver
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
+msgid "Taken by the driver"
+msgstr "أخذها المندوب بنفسه"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__issued_count
+msgid "Taken out"
+msgstr "خرج معه"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__unverified_count
+msgid "Taken without a verified position"
+msgstr "أُخذ بلا تحقّق موقع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__sla_minutes
+msgid "Target delivery time (min)"
+msgstr "مدة التوصيل المستهدفة (دقيقة)"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
+msgid "Technical integration"
+msgstr "الربط التقني"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_qd_sim_operators
 #: model:ir.ui.menu,name:quick_delivery.menu_qd_sim_operators
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_operator_list
 msgid "Telecom Operators"
 msgstr "مشغّلو الاتصالات"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_sim
+msgid "Telecom SIM"
+msgstr "شريحة اتصالات"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_sim_operator
+msgid "Telecom operator"
+msgstr "مشغّل اتصالات"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__wa_language
+msgid "Template language"
+msgstr "لغة القالب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__test_number
+msgid "Test number"
+msgstr "رقم للتجربة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "Test the notification now"
+msgstr "جرّب الإشعار الآن"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__body
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__body
+msgid "Text"
+msgstr "النص"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__merchant_declared_count
+msgid "The merchant says"
+msgstr "التاجر يقول"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "This month"
+msgstr "هذا الشهر"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_decline_list
+msgid "Time"
+msgstr "الوقت"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__missed_assignments
+msgid "Timeouts without a response"
+msgstr "مهلات بلا استجابة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__assign_attempts
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_list
+msgid "Times assigned"
+msgstr "مرات الإسناد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__decline_count
+msgid "Times declined"
+msgstr "مرات التخلّي"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Today"
+msgstr "اليوم"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__tracking_token
+msgid "Tracking link token"
+msgstr "رمز رابط التتبع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__name
+msgid "Tracking number"
+msgstr "رقم التتبع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Tracking or merchant order number"
+msgstr "رقم التتبع أو طلب التاجر"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__kind
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__kind
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__kind
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__kind
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_decline_search
+msgid "Type"
+msgstr "النوع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__missing_count
+msgid "Unaccounted"
+msgstr "غير محسوب"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Unsettled custody"
+msgstr "عهدة غير مسوّاة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__vehicle_plate
+msgid "Vehicle plate"
+msgstr "لوحة المركبة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__delivery_otp
+msgid "Verification code (OTP)"
+msgstr "رمز التحقق (OTP)"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "Wallet and custody"
+msgstr "المحفظة والعهدة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__store_id
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
+msgid "Warehouse"
+msgstr "المستودع"
 
 #. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_qd_loads
 #: model:ir.ui.menu,name:quick_delivery.menu_qd_loads
 msgid "Warehouse Loads"
 msgstr "حمولات المستودع"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_load
+msgid "Warehouse driver load"
+msgstr "حمولة مندوب مستودع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+msgid "Warehouse drivers"
+msgstr "مندوبو المستودع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__is_warehouse
+msgid "Warehouse shipment"
+msgstr "شحنة مستودع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
+msgid "Warehouse shipments"
+msgstr "شحنات المستودع"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_search
+msgid "Warehouses"
+msgstr "المستودعات"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_form
+msgid "We message its customer"
+msgstr "نُراسل عميله"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__active
+msgid "We serve"
+msgstr "نخدمه"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__target_id
+msgid "Webhook target"
+msgstr "وجهة الإبلاغ"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__result_note
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_list
+msgid "What happened"
+msgstr "ما حدث"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_channel_form
+msgid "WhatsApp"
+msgstr "واتساب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__wa_account_id
+msgid "WhatsApp account in Odoo"
+msgstr "حساب واتساب في أودو"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__load_mode
+msgid "Who loads"
+msgstr "مَن يُحمِّل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_throttle__window_start
+msgid "Window start"
+msgstr "بداية النافذة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__otp_attempts
+msgid "Wrong code attempts"
+msgstr "محاولات الرمز الخاطئة"

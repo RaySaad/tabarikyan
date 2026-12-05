@@ -20,7 +20,7 @@ TONES = ('blue', 'green', 'violet', 'amber', 'cyan', 'red')
 
 class QuickDeliveryHome(models.AbstractModel):
     _name = 'quick.delivery.home'
-    _description = 'الصفحة الرئيسية للتوصيل الفوري'
+    _description = 'Delivery home page'
 
     @api.model
     def get_home(self):

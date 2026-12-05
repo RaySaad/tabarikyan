@@ -6,19 +6,19 @@
         <field name="name">quick.delivery.inbox.list</field>
         <field name="model">quick.delivery.inbox</field>
         <field name="arch" type="xml">
-            <list string="الوارد" create="0"
+            <list string="Inbox" create="0"
                   decoration-danger="state == 'failed'"
                   decoration-muted="state in ('mapped', 'ignored')">
                 <header>
                     <button name="action_replay" type="object"
-                            string="إعادة معالجة المحدَّد" class="btn-primary"/>
+                            string="Reprocess selected" class="btn-primary"/>
                 </header>
                 <field name="received_at"/>
                 <field name="client_id"/>
                 <field name="remote_addr" optional="show"/>
                 <field name="order_id" optional="show"/>
                 <field name="attempts" optional="hide"/>
-                <field name="result_note" string="ما حدث" optional="show"/>
+                <field name="result_note" string="What happened" optional="show"/>
                 <field name="error" optional="show"/>
                 <field name="state" widget="badge"
                        decoration-success="state == 'mapped'"
@@ -38,7 +38,7 @@
             <form create="0">
                 <header>
                     <button name="action_replay" type="object"
-                            string="إعادة المعالجة" class="btn-primary"
+                            string="Reprocess" class="btn-primary"
                             invisible="state in ('mapped', 'ignored')"/>
                     <field name="state" widget="statusbar"/>
                 </header>
@@ -58,13 +58,13 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="الجسم كما وصل">
+                        <page string="Body as received">
                             <!-- هذا هو الدليل: ما أرسله التاجر حرفياً،
                                  ومنه يُكتب المُحوّل. -->
                             <field name="raw_body" widget="text"
                                    options="{'resizable': true}"/>
                         </page>
-                        <page string="الترويسات">
+                        <page string="Headers">
                             <!-- الأسرار مقنَّعة: نعرف أي ترويسة
                                  استعملوها وشكلها، ولا نحتفظ بسرّهم. -->
                             <field name="headers" widget="json"/>
@@ -79,21 +79,21 @@
         <field name="name">quick.delivery.inbox.search</field>
         <field name="model">quick.delivery.inbox</field>
         <field name="arch" type="xml">
-            <search string="بحث الوارد">
+            <search string="Search inbox">
                 <field name="client_id"/>
-                <field name="raw_body" string="بحث في الجسم"/>
-                <filter name="filter_pending" string="بانتظار التحويل"
+                <field name="raw_body" string="Search in body"/>
+                <filter name="filter_pending" string="Awaiting mapping"
                         domain="[('state', '=', 'received')]"/>
-                <filter name="filter_failed" string="تعذّر تحويله"
+                <filter name="filter_failed" string="Mapping failed"
                         domain="[('state', '=', 'failed')]"/>
-                <filter name="filter_not_mapped" string="يحتاج معالجة"
+                <filter name="filter_not_mapped" string="Needs attention"
                         domain="[('state', 'not in', ['mapped', 'ignored'])]"/>
-                <filter name="filter_ignored" string="مُهمَل"
+                <filter name="filter_ignored" string="Ignored"
                         domain="[('state', '=', 'ignored')]"/>
                 <separator/>
-                <filter name="group_client" string="السوبرماركت"
+                <filter name="group_client" string="Merchant"
                         context="{'group_by': 'client_id'}"/>
-                <filter name="group_state" string="الحالة"
+                <filter name="group_state" string="Status"
                         context="{'group_by': 'state'}"/>
             </search>
         </field>
@@ -117,10 +117,10 @@
         <field name="name">quick.delivery.webhook.list</field>
         <field name="model">quick.delivery.webhook</field>
         <field name="arch" type="xml">
-            <list string="إبلاغات التاجر" create="0"
+            <list string="Merchant Webhooks" create="0"
                   decoration-danger="state == 'failed'"
                   decoration-muted="state == 'sent'">
-                <field name="create_date" string="وقت الحدث"/>
+                <field name="create_date" string="Event time"/>
                 <field name="order_id"/>
                 <field name="client_id"/>
                 <field name="attempts"/>
@@ -148,17 +148,17 @@
         <field name="name">quick.delivery.webhook.search</field>
         <field name="model">quick.delivery.webhook</field>
         <field name="arch" type="xml">
-            <search string="بحث الإبلاغات">
+            <search string="Search webhooks">
                 <field name="order_id"/>
                 <field name="client_id"/>
-                <filter name="filter_not_sent" string="لم يُرسل بعد"
+                <filter name="filter_not_sent" string="Not sent yet"
                         domain="[('state', '!=', 'sent')]"/>
-                <filter name="filter_failed" string="فشل نهائياً"
+                <filter name="filter_failed" string="Failed permanently"
                         domain="[('state', '=', 'failed')]"/>
                 <separator/>
-                <filter name="group_client" string="السوبرماركت"
+                <filter name="group_client" string="Merchant"
                         context="{'group_by': 'client_id'}"/>
-                <filter name="group_state" string="الحالة"
+                <filter name="group_state" string="Status"
                         context="{'group_by': 'state'}"/>
             </search>
         </field>

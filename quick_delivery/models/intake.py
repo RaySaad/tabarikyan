@@ -42,14 +42,14 @@ class ResPartner(models.Model):
     _inherit = 'res.partner'
 
     qd_intake_code = fields.Char(
-        string='رمز مسار الاستقبال', copy=False, index=True, readonly=True,
+        string='Intake endpoint code', copy=False, index=True, readonly=True,
         help='الجزء العشوائي في رابط الاستقبال الخاص بهذا التاجر. '
              'الرابط نفسه سرّ، فلا يُخمَّن.')
     qd_intake_url = fields.Char(
-        string='رابط الاستقبال', compute='_compute_qd_intake_url',
+        string='Intake URL', compute='_compute_qd_intake_url',
         help='أعطِ هذا الرابط لنظام التاجر ليدفع عليه الطلبات.')
     qd_capture_mode = fields.Boolean(
-        string='وضع الالتقاط (أثناء الربط)', default=True,
+        string='Capture mode (during integration)', default=True,
         help='مفعّلاً: أي نداء يصل يُحفظ كما وصل ويُرد 202 ولو كانت '
              'صيغته مجهولة - فلا يضيع شيء أثناء الربط.\n'
              'مطفأً: المسار صارم، وصيغة خاطئة ترجع 400 فوراً. '
@@ -57,13 +57,13 @@ class ResPartner(models.Model):
              'يعني طلباً لن يصل أحداً والتاجر يظنّه مقبولاً.')
     qd_payload_format = fields.Selection(
         selection='_qd_payload_format_selection',
-        string='صيغة الربط', default='native', required=True,
+        string='Payload format', default='native', required=True,
         help='صيغة الطلب التي يرسلها هذا التاجر. لكل تاجر مُحوّله، '
              'فإضافة الثالث لا تمسّ الاثنين.')
     qd_inbox_count = fields.Integer(
-        string='نداءات واردة', compute='_compute_qd_inbox_count')
+        string='Incoming calls', compute='_compute_qd_inbox_count')
     qd_inbox_pending = fields.Integer(
-        string='وارد لم يصر طلباً', compute='_compute_qd_inbox_count')
+        string='Inbox rows with no order', compute='_compute_qd_inbox_count')
 
     @api.model
     def _qd_payload_format_selection(self):
@@ -89,7 +89,7 @@ class ResPartner(models.Model):
     # المسارُ الذي يُنادى بالمفتاح. يُعرض ولا يُحفظ: يتبع
     # web.base.url، فلو خُزّن لبقي يُشير إلى عنوان التجربة بعد
     # النقل إلى الإنتاج - ويُسلَّم للشريك خطأً.
-    qd_api_url = fields.Char(string='مسار الـAPI',
+    qd_api_url = fields.Char(string='API endpoint',
                              compute='_compute_qd_api_url')
 
     def _compute_qd_api_url(self):
@@ -138,17 +138,17 @@ class ResPartner(models.Model):
 
 class QuickDeliveryInbox(models.Model):
     _name = 'quick.delivery.inbox'
-    _description = 'الوارد الخام من نظام التاجر'
+    _description = 'Raw inbox from the merchant system'
     _order = 'id desc'
 
-    client_id = fields.Many2one('res.partner', string='السوبرماركت',
+    client_id = fields.Many2one('res.partner', string='Merchant',
                                 index=True, ondelete='cascade')
-    endpoint_code = fields.Char(string='رمز المسار', readonly=True)
-    received_at = fields.Datetime(string='وقت الوصول', readonly=True,
+    endpoint_code = fields.Char(string='Endpoint code', readonly=True)
+    received_at = fields.Datetime(string='Arrived at', readonly=True,
                                   default=fields.Datetime.now)
-    remote_addr = fields.Char(string='من عنوان', readonly=True)
-    headers = fields.Json(string='الترويسات', readonly=True)
-    raw_body = fields.Text(string='الجسم كما وصل', readonly=True)
+    remote_addr = fields.Char(string='From address', readonly=True)
+    headers = fields.Json(string='Headers', readonly=True)
+    raw_body = fields.Text(string='Body as received', readonly=True)
     state = fields.Selection([
         ('received', 'وصل - بانتظار التحويل'),
         ('mapped', 'نُفِّذ'),
@@ -157,12 +157,12 @@ class QuickDeliveryInbox(models.Model):
         # فيضيع العطل الحقيقي بينه.
         ('ignored', 'مُهمَل - حدث لا يخصّنا'),
         ('failed', 'تعذّر التحويل'),
-    ], string='الحالة', default='received', required=True, index=True)
-    error = fields.Text(string='سبب التعذّر', readonly=True)
-    result_note = fields.Char(string='ما حدث', readonly=True)
-    attempts = fields.Integer(string='محاولات التحويل', readonly=True,
+    ], string='Status', default='received', required=True, index=True)
+    error = fields.Text(string='Failure reason', readonly=True)
+    result_note = fields.Char(string='What happened', readonly=True)
+    attempts = fields.Integer(string='Mapping attempts', readonly=True,
                               default=0)
-    order_id = fields.Many2one('quick.delivery.order', string='الطلب الناتج',
+    order_id = fields.Many2one('quick.delivery.order', string='Resulting order',
                                readonly=True, ondelete='set null')
 
     # ------------------------------------------------------------------

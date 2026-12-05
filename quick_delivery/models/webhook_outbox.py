@@ -25,34 +25,34 @@ class QuickDeliveryWebhook(models.Model):
     أُرسل، ومتى، وكم محاولة، وآخر خطأ.
     """
     _name = 'quick.delivery.webhook'
-    _description = 'صادر إبلاغ التاجر (Webhook)'
+    _description = 'Merchant webhook outbox'
     _order = 'id desc'
 
-    order_id = fields.Many2one('quick.delivery.order', string='الطلب',
+    order_id = fields.Many2one('quick.delivery.order', string='Order',
                                required=True, ondelete='cascade', index=True)
     client_id = fields.Many2one(related='order_id.client_id', store=True,
-                                string='السوبرماركت', index=True)
+                                string='Merchant', index=True)
     # الوجهةُ على السطر لا على الطلب: الطلبُ الواصل عبر وسيطٍ له
     # وجهتان - التاجرُ يتابع بنظامه، والوسيطُ يتتبّع لعميله. وصفٌّ
     # واحد بوجهتين يعني أن فشلَ إحداهما يُعيد الإرسال إلى الأخرى،
     # فتصل الرسالة مرتين لمن وصلته.
     target_id = fields.Many2one(
-        'res.partner', string='وجهة الإبلاغ', index=True,
+        'res.partner', string='Webhook target', index=True,
         ondelete='cascade',
         help='من يُرسَل إليه هذا السطر. فارغٌ في الأسطر القديمة - '
              'وتُقرأ وجهتُها من التاجر كما كانت.')
-    payload = fields.Json(string='المحتوى المُرسل', required=True)
+    payload = fields.Json(string='Payload sent', required=True)
     state = fields.Selection([
         ('pending', 'بانتظار الإرسال'),
         ('sent', 'تم الإرسال'),
-        ('failed', 'فشل نهائياً'),
-    ], default='pending', required=True, index=True, string='الحالة')
-    attempts = fields.Integer(string='عدد المحاولات', default=0)
-    next_attempt_at = fields.Datetime(string='المحاولة القادمة',
+        ('failed', 'Failed permanently'),
+    ], default='pending', required=True, index=True, string='Status')
+    attempts = fields.Integer(string='Attempts', default=0)
+    next_attempt_at = fields.Datetime(string='Next attempt',
                                       default=fields.Datetime.now, index=True)
-    last_error = fields.Char(string='آخر خطأ')
-    sent_at = fields.Datetime(string='وقت الإرسال')
-    response_code = fields.Integer(string='رمز استجابة التاجر')
+    last_error = fields.Char(string='Last error')
+    sent_at = fields.Datetime(string='Sent at')
+    response_code = fields.Integer(string='Merchant response code')
 
     @api.model_create_multi
     def create(self, vals_list):

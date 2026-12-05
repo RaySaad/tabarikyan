@@ -29,13 +29,13 @@ def normalise_serial(value):
 
 class QuickDeliverySimOperator(models.Model):
     _name = 'quick.delivery.sim.operator'
-    _description = 'مشغّل اتصالات'
+    _description = 'Telecom operator'
     _order = 'name'
 
-    name = fields.Char(string='المشغّل', required=True)
-    code = fields.Char(string='الكود', required=True,
+    name = fields.Char(string='Operator', required=True)
+    code = fields.Char(string='Code', required=True,
                        help='يُرسله نظام العميل في الطلب - مثل STC.')
-    active = fields.Boolean(string='نشط', default=True)
+    active = fields.Boolean(string='Active', default=True)
 
     _code_uniq = models.Constraint(
         'unique(code)', 'كود المشغّل مستخدم بالفعل.')
@@ -51,33 +51,33 @@ class QuickDeliverySimOperator(models.Model):
 
 class QuickDeliverySim(models.Model):
     _name = 'quick.delivery.sim'
-    _description = 'شريحة اتصالات'
+    _description = 'Telecom SIM'
     _order = 'id desc'
     _rec_name = 'serial'
 
-    serial = fields.Char(string='الرقم التسلسلي (ICCID)', required=True,
+    serial = fields.Char(string='Serial number (ICCID)', required=True,
                          index=True, copy=False)
     operator_id = fields.Many2one('quick.delivery.sim.operator',
-                                  string='المشغّل', required=True,
+                                  string='Operator', required=True,
                                   index=True, ondelete='restrict')
     state = fields.Selection([
-        ('in_stock', 'في المخزن'),
-        ('with_driver', 'في عهدة مندوب'),
-        ('delivered', 'سُلِّمت'),
+        ('in_stock', 'In stock'),
+        ('with_driver', 'In driver custody'),
+        ('delivered', 'Delivered'),
         ('returned', 'أُرجعت'),
-        ('lost', 'مفقودة'),
-    ], string='الحالة', default='in_stock', required=True, index=True)
-    driver_id = fields.Many2one('quick.delivery.driver', string='المندوب',
+        ('lost', 'Lost'),
+    ], string='Status', default='in_stock', required=True, index=True)
+    driver_id = fields.Many2one('quick.delivery.driver', string='Driver',
                                 index=True, ondelete='restrict', copy=False)
-    order_id = fields.Many2one('quick.delivery.order', string='الطلب',
+    order_id = fields.Many2one('quick.delivery.order', string='Order',
                                readonly=True, copy=False, ondelete='restrict')
-    customer_name = fields.Char(string='سُلِّمت إلى',
+    customer_name = fields.Char(string='Delivered to',
                                 related='order_id.customer_name', store=True)
-    issued_at = fields.Datetime(string='تاريخ الصرف', readonly=True,
+    issued_at = fields.Datetime(string='Issue date', readonly=True,
                                 copy=False)
-    delivered_at = fields.Datetime(string='تاريخ التسليم', readonly=True,
+    delivered_at = fields.Datetime(string='Delivery date', readonly=True,
                                    copy=False)
-    note = fields.Char(string='ملاحظة')
+    note = fields.Char(string='Note')
 
     # القيد في قاعدة البيانات لا في بايثون: استيرادان متزامنان لنفس
     # الملف يمرّان كلاهما من فحصٍ في الكود فتُسجَّل الشريحة مرتين.
@@ -141,9 +141,9 @@ class QuickDeliveryDriverSim(models.Model):
     _inherit = 'quick.delivery.driver'
 
     sim_ids = fields.One2many('quick.delivery.sim', 'driver_id',
-                              string='الشرائح في عهدته',
+                              string='SIMs in his custody',
                               domain=[('state', '=', 'with_driver')])
-    sim_count = fields.Integer(string='شرائح في العهدة',
+    sim_count = fields.Integer(string='SIMs in custody',
                                compute='_compute_sim_count', compute_sudo=True)
 
     def _compute_sim_count(self):
@@ -161,13 +161,13 @@ class QuickDeliveryOrderSim(models.Model):
     _inherit = 'quick.delivery.order'
 
     sim_operator_id = fields.Many2one('quick.delivery.sim.operator',
-                                      string='مشغّل الشريحة', index=True,
+                                      string='SIM operator', index=True,
                                       ondelete='restrict')
-    sim_id = fields.Many2one('quick.delivery.sim', string='الشريحة المسلَّمة',
+    sim_id = fields.Many2one('quick.delivery.sim', string='SIM handed over',
                              readonly=True, copy=False)
     # مطلبٌ نظامي لا تحسيني: الشريحة تُربط بهوية مستلمها. والتحقق
     # الحيوي ليس عندنا ولا ندّعيه - هذا تسجيلٌ يُراجَع عند أي نزاع.
-    recipient_id_number = fields.Char(string='هوية المستلم', copy=False)
+    recipient_id_number = fields.Char(string='Recipient ID', copy=False)
 
     @api.constrains('origin_type', 'sim_operator_id')
     def _check_sim_operator(self):

@@ -5,7 +5,7 @@
         <field name="name">quick.delivery.store.list</field>
         <field name="model">quick.delivery.store</field>
         <field name="arch" type="xml">
-            <list string="الفروع والمستودعات" editable="bottom"
+            <list string="Branches and Warehouses" editable="bottom"
                   decoration-info="fulfilment == 'warehouse'">
                 <field name="client_id"/>
                 <field name="code"/>
@@ -25,7 +25,7 @@
         <field name="name">quick.delivery.store.form</field>
         <field name="model">quick.delivery.store</field>
         <field name="arch" type="xml">
-            <form string="فرع / مستودع">
+            <form string="Branch / Warehouse">
                 <sheet>
                     <widget name="web_ribbon" title="مُغلق"
                             bg_color="text-bg-danger" invisible="active"/>
@@ -35,7 +35,7 @@
                                    placeholder="اسم الفرع كما يعرفه التاجر"/></h1>
                     </div>
                     <group>
-                        <group string="الهوية">
+                        <group string="Identity">
                             <field name="client_id"
                                    options="{'no_create': True}"/>
                             <field name="code"
@@ -47,7 +47,7 @@
                                    invisible="load_mode == 'by_ops'"/>
                             <field name="active" widget="boolean_toggle"/>
                         </group>
-                        <group string="الموقع">
+                        <group string="Position">
                             <field name="lat"/>
                             <field name="lng"/>
                             <field name="city"/>
@@ -93,28 +93,28 @@
         <field name="name">quick.delivery.store.search</field>
         <field name="model">quick.delivery.store</field>
         <field name="arch" type="xml">
-            <search string="بحث الفروع">
+            <search string="Search branches">
                 <field name="name"/>
                 <field name="code"/>
                 <field name="client_id"/>
                 <field name="city"/>
-                <filter name="filter_dispatch" string="فروع الإسناد الفوري"
+                <filter name="filter_dispatch" string="Instant dispatch branches"
                         domain="[('fulfilment', '=', 'dispatch')]"/>
-                <filter name="filter_warehouse" string="المستودعات"
+                <filter name="filter_warehouse" string="Warehouses"
                         domain="[('fulfilment', '=', 'warehouse')]"/>
-                <filter name="filter_self_claim" string="يأخذ المندوب بنفسه"
+                <filter name="filter_self_claim" string="Driver takes it himself"
                         domain="[('load_mode', '=', 'by_driver')]"/>
-                <filter name="filter_blind" string="بالعدد - بلا معلومات شحنة"
+                <filter name="filter_blind" string="By count - no shipment data"
                         domain="[('load_mode', '=', 'by_driver_blind')]"/>
                 <separator/>
-                <filter name="filter_closed" string="المُغلقة"
+                <filter name="filter_closed" string="Closed"
                         domain="[('active', '=', False)]"/>
                 <separator/>
-                <filter name="group_client" string="الحساب"
+                <filter name="group_client" string="Account"
                         context="{'group_by': 'client_id'}"/>
-                <filter name="group_fulfilment" string="طريقة التنفيذ"
+                <filter name="group_fulfilment" string="Fulfilment method"
                         context="{'group_by': 'fulfilment'}"/>
-                <filter name="group_city" string="المدينة"
+                <filter name="group_city" string="City"
                         context="{'group_by': 'city'}"/>
             </search>
         </field>

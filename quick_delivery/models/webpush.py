@@ -162,7 +162,7 @@ def vapid_headers(endpoint, private_raw, public_raw, subject):
 # ======================================================================
 class QuickDeliveryPushConfig(models.AbstractModel):
     _name = 'quick.delivery.push.config'
-    _description = 'مفاتيح الدفع'
+    _description = 'Push keys'
 
     @api.model
     def _vapid_keys(self):
@@ -208,19 +208,19 @@ class QuickDeliveryPushConfig(models.AbstractModel):
 # ======================================================================
 class QuickDeliveryPushSubscription(models.Model):
     _name = 'quick.delivery.push.subscription'
-    _description = 'جهاز مشترك في إشعارات المندوب'
+    _description = 'Device subscribed to driver notifications'
     _order = 'id desc'
 
     driver_id = fields.Many2one(
-        'quick.delivery.driver', string='المندوب', required=True,
+        'quick.delivery.driver', string='Driver', required=True,
         ondelete='cascade', index=True)
-    endpoint = fields.Char(string='نقطة الدفع', required=True, index=True)
-    p256dh = fields.Char(string='مفتاح الجهاز', required=True)
-    auth = fields.Char(string='سرّ المصادقة', required=True)
-    user_agent = fields.Char(string='الجهاز')
-    fail_count = fields.Integer(string='إخفاقات متتالية')
-    last_error = fields.Char(string='آخر خطأ')
-    last_sent_at = fields.Datetime(string='آخر إرسال ناجح')
+    endpoint = fields.Char(string='Push endpoint', required=True, index=True)
+    p256dh = fields.Char(string='Device key', required=True)
+    auth = fields.Char(string='Signing secret', required=True)
+    user_agent = fields.Char(string='Device')
+    fail_count = fields.Integer(string='Consecutive failures')
+    last_error = fields.Char(string='Last error')
+    last_sent_at = fields.Datetime(string='Last successful send')
     active = fields.Boolean(default=True)
 
     # الجهاز الواحد نقطةٌ واحدة: إعادة فتح التطبيق تُحدِّث ولا تُكرّر،
@@ -247,7 +247,7 @@ class QuickDeliveryPushSubscription(models.Model):
             raise UserError(_('بيانات الاشتراك ناقصة.'))
         # نقطة الدفع يكتبها المتصفح، وجوالٌ مُخترَق قد يكتب عنواناً
         # داخلياً فيجعل الخادم بوّابةً إلى شبكته.
-        check_outbound_url(self.env, endpoint, 'نقطة الدفع')
+        check_outbound_url(self.env, endpoint, 'Push endpoint')
 
         existing = self.sudo().with_context(active_test=False).search(
             [('endpoint', '=', endpoint)], limit=1)
@@ -280,33 +280,33 @@ class QuickDeliveryPushSubscription(models.Model):
 # ======================================================================
 class QuickDeliveryPush(models.Model):
     _name = 'quick.delivery.push'
-    _description = 'صادر إشعارات المندوبين'
+    _description = 'Driver notification outbox'
     _order = 'id desc'
 
-    order_id = fields.Many2one('quick.delivery.order', string='الطلب',
+    order_id = fields.Many2one('quick.delivery.order', string='Order',
                                ondelete='cascade', index=True)
-    driver_id = fields.Many2one('quick.delivery.driver', string='المندوب',
+    driver_id = fields.Many2one('quick.delivery.driver', string='Driver',
                                 required=True, ondelete='cascade', index=True)
-    title = fields.Char(string='العنوان', required=True)
-    body = fields.Char(string='النص', required=True)
-    url = fields.Char(string='الوجهة')
+    title = fields.Char(string='Address', required=True)
+    body = fields.Char(string='Text', required=True)
+    url = fields.Char(string='Destination')
     kind = fields.Selection([
         ('new_order', 'طلب جديد'),
         ('test', 'تجربة'),
-    ], string='النوع', required=True, default='new_order')
+    ], string='Type', required=True, default='new_order')
 
     state = fields.Selection([
         ('pending', 'بالانتظار'),
         ('sent', 'أُرسل'),
         ('failed', 'أخفق'),
         ('no_device', 'لا جهاز مسجَّل'),
-    ], string='الحالة', default='pending', required=True, index=True)
-    attempts = fields.Integer(string='عدد المحاولات')
-    next_attempt_at = fields.Datetime(string='المحاولة القادمة',
+    ], string='Status', default='pending', required=True, index=True)
+    attempts = fields.Integer(string='Attempts')
+    next_attempt_at = fields.Datetime(string='Next attempt',
                                       default=fields.Datetime.now, index=True)
-    device_count = fields.Integer(string='أجهزة وصلتها')
-    last_error = fields.Text(string='آخر خطأ')
-    sent_at = fields.Datetime(string='وقت الإرسال')
+    device_count = fields.Integer(string='Devices reached')
+    last_error = fields.Text(string='Last error')
+    sent_at = fields.Datetime(string='Sent at')
 
     _one_per_order = models.Constraint(
         'unique(order_id, driver_id, kind)',
@@ -418,7 +418,7 @@ class QuickDeliveryPush(models.Model):
         """يُرسل إلى جهازٍ واحد. يُرجع (نجح، سبب الإخفاق)."""
         self.ensure_one()
         try:
-            check_outbound_url(self.env, device.endpoint, 'نقطة الدفع')
+            check_outbound_url(self.env, device.endpoint, 'Push endpoint')
         except OutboundUrlError as error:
             device._disable(str(error))
             return False, str(error)
@@ -479,9 +479,9 @@ class QuickDeliveryDriver(models.Model):
 
     push_subscription_ids = fields.One2many(
         'quick.delivery.push.subscription', 'driver_id',
-        string='أجهزة الإشعارات')
+        string='Notification Devices')
     push_device_count = fields.Integer(
-        string='أجهزة تصلها الإشعارات',
+        string='Devices receiving notifications',
         compute='_compute_push_device_count')
 
     @api.depends('push_subscription_ids.active')

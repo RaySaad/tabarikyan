@@ -7,7 +7,7 @@
             <field name="name">quick.delivery.service.level.list</field>
             <field name="model">quick.delivery.service.level</field>
             <field name="arch" type="xml">
-                <list string="أصناف الخدمة" editable="bottom"
+                <list string="Service Levels" editable="bottom"
                       decoration-muted="not active">
                     <field name="sequence" widget="handle"/>
                     <field name="name"/>
@@ -24,12 +24,12 @@
             <field name="name">quick.delivery.service.level.search</field>
             <field name="model">quick.delivery.service.level</field>
             <field name="arch" type="xml">
-                <search string="بحث أصناف الخدمة">
+                <search string="Search service levels">
                     <field name="name"/>
                     <field name="code"/>
-                    <filter name="filter_served" string="المخدوم"
+                    <filter name="filter_served" string="Served"
                             domain="[('active', '=', True)]"/>
-                    <filter name="filter_stopped" string="الموقوف"
+                    <filter name="filter_stopped" string="Locked out"
                             domain="[('active', '=', False)]"/>
                 </search>
             </field>

@@ -7,7 +7,7 @@
             <field name="name">quick.delivery.sim.operator.list</field>
             <field name="model">quick.delivery.sim.operator</field>
             <field name="arch" type="xml">
-                <list string="مشغّلو الاتصالات" editable="bottom">
+                <list string="Telecom Operators" editable="bottom">
                     <field name="name"/>
                     <field name="code"/>
                     <field name="active" widget="boolean_toggle"/>
@@ -31,7 +31,7 @@
             <field name="name">quick.delivery.sim.list</field>
             <field name="model">quick.delivery.sim</field>
             <field name="arch" type="xml">
-                <list string="الشرائح"
+                <list string="SIM Cards"
                       decoration-muted="state in ('delivered', 'returned')"
                       decoration-danger="state == 'lost'">
                     <field name="serial"/>
@@ -46,10 +46,10 @@
                            decoration-warning="state == 'with_driver'"
                            decoration-danger="state == 'lost'"/>
                     <button name="action_return_to_stock" type="object"
-                            string="إرجاع" icon="fa-undo"
+                            string="Return" icon="fa-undo"
                             invisible="state != 'with_driver'"/>
                     <button name="action_mark_lost" type="object"
-                            string="مفقودة" icon="fa-exclamation-triangle"
+                            string="Lost" icon="fa-exclamation-triangle"
                             confirm="ستبقى في عهدة المندوب للمساءلة. متابعة؟"
                             invisible="state in ('delivered', 'lost')"/>
                 </list>
@@ -60,13 +60,13 @@
             <field name="name">quick.delivery.sim.form</field>
             <field name="model">quick.delivery.sim</field>
             <field name="arch" type="xml">
-                <form string="شريحة">
+                <form string="SIM">
                     <header>
                         <button name="action_return_to_stock" type="object"
-                                string="إرجاع إلى المخزن"
+                                string="Return to stock"
                                 invisible="state != 'with_driver'"/>
                         <button name="action_mark_lost" type="object"
-                                string="تعليم مفقودة" class="btn-secondary"
+                                string="Mark as lost" class="btn-secondary"
                                 confirm="ستبقى في عهدة المندوب للمساءلة. متابعة؟"
                                 invisible="state in ('delivered', 'lost')"/>
                         <field name="state" widget="statusbar"/>
@@ -103,26 +103,26 @@
             <field name="name">quick.delivery.sim.search</field>
             <field name="model">quick.delivery.sim</field>
             <field name="arch" type="xml">
-                <search string="بحث الشرائح">
+                <search string="Search SIMs">
                     <field name="serial"/>
                     <field name="driver_id"/>
                     <field name="operator_id"/>
                     <field name="customer_name"/>
-                    <filter name="filter_in_stock" string="في المخزن"
+                    <filter name="filter_in_stock" string="In stock"
                             domain="[('state', '=', 'in_stock')]"/>
-                    <filter name="filter_with_driver" string="في عهدة مندوب"
+                    <filter name="filter_with_driver" string="In driver custody"
                             domain="[('state', '=', 'with_driver')]"/>
-                    <filter name="filter_delivered" string="سُلِّمت"
+                    <filter name="filter_delivered" string="Delivered"
                             domain="[('state', '=', 'delivered')]"/>
                     <separator/>
-                    <filter name="filter_lost" string="مفقودة"
+                    <filter name="filter_lost" string="Lost"
                             domain="[('state', '=', 'lost')]"/>
                     <separator/>
-                    <filter name="group_driver" string="المندوب"
+                    <filter name="group_driver" string="Driver"
                             context="{'group_by': 'driver_id'}"/>
-                    <filter name="group_operator" string="المشغّل"
+                    <filter name="group_operator" string="Operator"
                             context="{'group_by': 'operator_id'}"/>
-                    <filter name="group_state" string="الحالة"
+                    <filter name="group_state" string="Status"
                             context="{'group_by': 'state'}"/>
                 </search>
             </field>
@@ -145,7 +145,7 @@
             <field name="name">quick.delivery.sim.issue.form</field>
             <field name="model">quick.delivery.sim.issue</field>
             <field name="arch" type="xml">
-                <form string="صرف شرائح لمندوب">
+                <form string="Issue SIMs to Driver">
                     <group>
                         <field name="driver_id"
                                options="{'no_create': True}"/>
@@ -162,8 +162,8 @@
                     </div>
                     <footer>
                         <button name="action_issue" type="object"
-                                string="صرف" class="btn-primary"/>
-                        <button string="إلغاء" class="btn-secondary"
+                                string="Issue" class="btn-primary"/>
+                        <button string="Cancel" class="btn-secondary"
                                 special="cancel"/>
                     </footer>
                 </form>

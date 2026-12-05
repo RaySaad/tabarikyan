@@ -48,11 +48,11 @@ LOCK_MINUTES = 15
 
 class QuickDeliveryDriver(models.Model):
     _name = 'quick.delivery.driver'
-    _description = 'مندوب توصيل'
+    _description = 'Delivery driver'
     _order = 'name'
 
-    name = fields.Char(string='اسم المندوب', required=True, index=True)
-    active = fields.Boolean(string='نشط', default=True)
+    name = fields.Char(string='Driver name', required=True, index=True)
+    active = fields.Boolean(string='Active', default=True)
     # لغةُ تطبيقه. وأساطيل السعودية أكثرُ مندوبيها غيرُ ناطقين
     # بالعربية: شاشةٌ عربيةٌ فقط تجعل الرجل يحفظ مواضعَ الأزرار
     # ويضغط بالعادة لا بالقراءة - ويضغط الخطأ حين تتغيّر الشاشة.
@@ -63,36 +63,36 @@ class QuickDeliveryDriver(models.Model):
     app_lang = fields.Selection([
         ('ar', 'العربية'),
         ('en', 'English'),
-    ], string='لغة التطبيق', default='ar', required=True,
+    ], string='App language', default='ar', required=True,
         help='اللغة التي تُفتح بها شاشته أول مرة. يُبدّلها بنفسه من '
              'زرٍّ في أعلى التطبيق.')
     phone = fields.Char(
-        string='جوال المندوب', required=True,
+        string='Driver mobile', required=True,
         help='رقم الدخول إلى التطبيق. يُقبل بأي صيغة (05x أو +9665x أو '
              '009665x) - المقارنة على آخر تسع خانات.')
     # مفتاح الدخول: آخر تسع خانات من الأرقام وحدها. المندوب يكتب رقمه
     # كما يحفظه - 0551234567 أو +966551234567 - فلا يُحرم من الدخول
     # لاختلاف صيغة لا معنى له.
     login_key = fields.Char(
-        string='مفتاح الدخول', compute='_compute_login_key',
+        string='Sign-in key', compute='_compute_login_key',
         store=True, index=True, copy=False)
     # تخصيص المندوب لشركة: فارغ = يخدم الجميع، ومحدَّد = لا يصله طلب
     # غيرها. العثيم قد يشترط مندوبين مخصَّصين له، وبندة لا.
     client_ids = fields.Many2many(
         'res.partner', 'qd_driver_client_rel', 'driver_id', 'client_id',
-        string='يخدم هذه الشركات',
+        string='Serves these companies',
         domain=[('is_qcommerce_client', '=', True)],
         help='اتركه فارغاً ليخدم كل الشركات. وتحديدُ شركة يمنع عنه '
              'طلبات غيرها في الإسناد التلقائي.')
     serves_all_clients = fields.Boolean(
-        string='يخدم الجميع', compute='_compute_serves_all_clients',
+        string='Serves everyone', compute='_compute_serves_all_clients',
         search='_search_serves_all_clients')
-    vehicle_plate = fields.Char(string='لوحة المركبة')
-    notes = fields.Text(string='ملاحظات')
+    vehicle_plate = fields.Char(string='Vehicle plate')
+    notes = fields.Text(string='Notes')
     # مندوب تجريبي: لا يصله طلب عميل حقيقي أبداً، ولا يُسنَد الطلب
     # التجريبي إلى غيره. وهو ليس شخصاً: لا رمز دخول له ولا جوال يرنّ.
     is_sandbox = fields.Boolean(
-        string='مندوب تجريبي', index=True, copy=False,
+        string='Sandbox driver', index=True, copy=False,
         help='يُنشئه المحاكي لاختبار الربط مع شركاء التكامل. '
              'لا يظهر في غرفة العمليات ولا يصله طلب حقيقي.')
 
@@ -100,30 +100,30 @@ class QuickDeliveryDriver(models.Model):
     # بيانات الدخول
     # ------------------------------------------------------------------
     pin = fields.Char(
-        string='رمز الدخول (PIN)', compute='_compute_pin',
+        string='PIN', compute='_compute_pin',
         inverse='_inverse_pin', groups='quick_delivery.group_qd_manager',
         help='أربعة إلى ستة أرقام. يُخزَّن مُعمّى - فلا يُقرأ بعد كتابته '
              'ولا من قاعدة البيانات. إن نسيه المندوب يُولَّد غيره.')
     pin_hash = fields.Char(
-        string='بصمة رمز الدخول', copy=False,
+        string='PIN hash', copy=False,
         groups='quick_delivery.group_qd_manager')
     has_pin = fields.Boolean(
-        string='له رمز دخول', compute='_compute_has_pin',
+        string='Has a PIN', compute='_compute_has_pin',
         search='_search_has_pin', compute_sudo=True,
         help='مندوب بلا رمز لا يستطيع الدخول إلى التطبيق.')
     session_token = fields.Char(
-        string='رمز الجلسة', copy=False, index=True,
+        string='Session token', copy=False, index=True,
         groups='quick_delivery.group_qd_manager')
     session_expiry = fields.Datetime(
-        string='انتهاء الجلسة', copy=False,
+        string='Session expiry', copy=False,
         groups='quick_delivery.group_qd_manager')
     session_device = fields.Char(
-        string='الجهاز', copy=False, readonly=True,
+        string='Device', copy=False, readonly=True,
         groups='quick_delivery.group_qd_manager')
     login_fail_count = fields.Integer(
-        string='محاولات دخول فاشلة', copy=False, readonly=True)
+        string='Failed sign-in attempts', copy=False, readonly=True)
     login_locked_until = fields.Datetime(
-        string='مقفول حتى', copy=False, readonly=True)
+        string='Locked until', copy=False, readonly=True)
 
     # ------------------------------------------------------------------
     # الحالة والموقع
@@ -132,10 +132,10 @@ class QuickDeliveryDriver(models.Model):
         ('offline', 'غير متصل'),
         ('online', 'متاح للطلبات'),
         ('busy', 'في مهمة توصيل'),
-    ], default='offline', string='حالة المندوب', required=True, index=True)
-    current_lat = fields.Float(string='خط العرض الحالي', digits=(10, 7))
-    current_lng = fields.Float(string='خط الطول الحالي', digits=(10, 7))
-    last_ping = fields.Datetime(string='آخر تحديث موقع')
+    ], default='offline', string='Driver status', required=True, index=True)
+    current_lat = fields.Float(string='Current latitude', digits=(10, 7))
+    current_lng = fields.Float(string='Current longitude', digits=(10, 7))
+    last_ping = fields.Datetime(string='Last position update')
 
     # ------------------------------------------------------------------
     # المحفظة والعهدة
@@ -143,22 +143,22 @@ class QuickDeliveryDriver(models.Model):
     # مهلات متتالية بلا قبول. يُصفَّر عند أول قبول - من يستجيب اليوم
     # لا يُحاسَب بأمس.
     missed_assignments = fields.Integer(
-        string='مهلات بلا استجابة', readonly=True, copy=False)
+        string='Timeouts without a response', readonly=True, copy=False)
     commission_per_order = fields.Float(
-        string='عمولة المندوب للطلب (SAR)', default=8.0,
+        string='Driver commission per order (SAR)', default=8.0,
         groups='quick_delivery.group_qd_manager')
     cod_custody_balance = fields.Float(
-        string='عهدة التحصيل النقدي (COD)', compute='_compute_driver_wallet',
+        string='Cash custody (COD)', compute='_compute_driver_wallet',
         compute_sudo=True)
     today_delivered_count = fields.Integer(
-        string='طلبات اليوم المنجزة', compute='_compute_driver_wallet',
+        string='Orders completed today', compute='_compute_driver_wallet',
         compute_sudo=True)
     today_earnings = fields.Float(
-        string='أرباح اليوم (SAR)', compute='_compute_driver_wallet',
+        string='Earnings today (SAR)', compute='_compute_driver_wallet',
         compute_sudo=True)
 
     order_ids = fields.One2many('quick.delivery.order', 'driver_id',
-                                string='الطلبات')
+                                string='Orders')
 
     _login_key_uniq = models.Constraint(
         'unique(login_key)',

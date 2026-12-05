@@ -14,11 +14,11 @@
                 <field name="driver_kind" widget="badge"/>
                 <field name="vehicle_plate" optional="show"/>
                 <field name="client_ids" widget="many2many_tags"
-                       string="التجّار" optional="show"/>
+                       string="Merchants" optional="show"/>
                 <field name="driver_status" widget="badge"
                        decoration-success="driver_status == 'online'"
                        decoration-warning="driver_status == 'busy'"/>
-                <field name="has_pin" string="له رمز دخول"/>
+                <field name="has_pin" string="Has a PIN"/>
                 <field name="today_delivered_count"/>
                 <field name="cod_custody_balance" sum="إجمالي العهدة"/>
                 <field name="last_ping" optional="show"/>
@@ -33,19 +33,19 @@
             <form>
                 <header>
                     <button name="action_generate_pin" type="object"
-                            string="توليد رمز دخول" class="btn-primary"
+                            string="Generate a PIN" class="btn-primary"
                             groups="quick_delivery.group_qd_manager"
                             help="يُعرض الرمز مرة واحدة ثم يُخزَّن مُعمّى."/>
                     <button name="action_revoke_sessions" type="object"
-                            string="إنهاء جلسات الأجهزة"
+                            string="End device sessions"
                             groups="quick_delivery.group_qd_manager"
                             help="لجوال مفقود أو مندوب أُوقف: يخرج من التطبيق فوراً."/>
                     <button name="action_settle_driver_cod" type="object"
-                            string="تسوية عهدة التحصيل (COD)" class="btn-success"
+                            string="Settle cash custody (COD)" class="btn-success"
                             groups="quick_delivery.group_qd_manager"
                             invisible="cod_custody_balance == 0"/>
                     <button name="action_qd_test_push" type="object"
-                            string="جرّب الإشعار الآن"
+                            string="Test the notification now"
                             groups="quick_delivery.group_qd_manager"
                             invisible="push_device_count == 0"
                             help="يُرسل إشعاراً تجريبياً إلى جواله فوراً - قبل أن يضيع طلب حقيقي."/>
@@ -61,7 +61,7 @@
                         <h1><field name="name" placeholder="اسم المندوب"/></h1>
                     </div>
                     <group>
-                        <group string="البيانات ودخول التطبيق">
+                        <group string="Details and app sign-in">
                             <!-- أول ما يُسأل عنه: مندوب المستودع خارج
                                  الإسناد التلقائي تماماً، فنوعُه يقرر
                                  أيَّ عملٍ يصله أصلاً. -->
@@ -82,7 +82,7 @@
                                    placeholder="4 إلى 6 أرقام"
                                    groups="quick_delivery.group_qd_manager"/>
                         </group>
-                        <group string="الجلسة الحالية"
+                        <group string="Current session"
                                groups="quick_delivery.group_qd_manager">
                             <field name="session_expiry"/>
                             <field name="session_device"/>
@@ -91,12 +91,12 @@
                         </group>
                     </group>
                     <group>
-                        <group string="الموقع والحالة">
+                        <group string="Position and status">
                             <field name="current_lat"/>
                             <field name="current_lng"/>
                             <field name="last_ping"/>
                         </group>
-                        <group string="المحفظة والعهدة">
+                        <group string="Wallet and custody">
                             <field name="commission_per_order"/>
                             <field name="cod_custody_balance"/>
                             <field name="today_delivered_count"/>
@@ -104,7 +104,7 @@
                         </group>
                     </group>
                     <notebook>
-                        <page string="طلبات المندوب">
+                        <page string="Driver orders">
                             <field name="order_ids" readonly="1">
                                 <list>
                                     <field name="name"/>
@@ -116,11 +116,11 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="في عهدته" name="qd_custody_orders"
+                        <page string="In his custody" name="qd_custody_orders"
                               invisible="custody_order_count == 0">
                             <field name="custody_order_count" invisible="1"/>
                             <field name="custody_order_ids" readonly="1">
-                                <list string="في عهدته">
+                                <list string="In his custody">
                                     <field name="name"/>
                                     <field name="client_id"/>
                                     <field name="customer_name"/>
@@ -131,10 +131,10 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="حمولاته" name="qd_loads"
+                        <page string="His loads" name="qd_loads"
                               invisible="driver_kind != 'warehouse'">
                             <field name="load_ids" readonly="1">
-                                <list string="الحمولات"
+                                <list string="Loads"
                                       decoration-danger="state == 'out' and missing_count &gt; 0"
                                       decoration-muted="state == 'done'">
                                     <field name="name"/>
@@ -147,7 +147,7 @@
                                 </list>
                             </field>
                         </page>
-                        <page string="الشرائح في عهدته" name="qd_sims"
+                        <page string="SIMs in his custody" name="qd_sims"
                               invisible="sim_count == 0">
                             <field name="sim_count" invisible="1"/>
                             <field name="sim_ids" nolabel="1" readonly="1">
@@ -156,12 +156,12 @@
                                     <field name="operator_id"/>
                                     <field name="issued_at"/>
                                     <button name="action_return_to_stock"
-                                            type="object" string="إرجاع"
+                                            type="object" string="Return"
                                             icon="fa-undo"/>
                                 </list>
                             </field>
                         </page>
-                        <page string="ملاحظات" name="qd_notes">
+                        <page string="Notes" name="qd_notes">
                             <field name="notes" placeholder="..."/>
                         </page>
                     </notebook>
@@ -174,36 +174,36 @@
         <field name="name">quick.delivery.driver.search</field>
         <field name="model">quick.delivery.driver</field>
         <field name="arch" type="xml">
-            <search string="بحث المندوبين">
+            <search string="Search drivers">
                 <field name="name"/>
                 <field name="phone"/>
                 <field name="vehicle_plate"/>
-                <field name="client_ids" string="التاجر"/>
-                <filter name="filter_instant" string="مندوبو الفوري"
+                <field name="client_ids" string="Merchant"/>
+                <filter name="filter_instant" string="Instant drivers"
                         domain="[('driver_kind', '=', 'instant')]"/>
-                <filter name="filter_warehouse_driver" string="مندوبو المستودع"
+                <filter name="filter_warehouse_driver" string="Warehouse drivers"
                         domain="[('driver_kind', '=', 'warehouse')]"/>
                 <separator/>
-                <filter name="filter_online" string="متاح الآن"
+                <filter name="filter_online" string="Available now"
                         domain="[('driver_status', '=', 'online')]"/>
-                <filter name="filter_dedicated" string="مخصَّص لشركة"
+                <filter name="filter_dedicated" string="Dedicated to a company"
                         domain="[('serves_all_clients', '=', False)]"/>
-                <filter name="filter_busy" string="في مهمة"
+                <filter name="filter_busy" string="On a job"
                         domain="[('driver_status', '=', 'busy')]"/>
-                <filter name="filter_no_pin" string="بلا رمز دخول"
+                <filter name="filter_no_pin" string="No PIN"
                         domain="[('has_pin', '=', False)]"/>
                 <separator/>
-                <filter name="filter_real" string="استبعاد التجريبي"
+                <filter name="filter_real" string="Exclude sandbox"
                         domain="[('is_sandbox', '=', False)]"/>
-                <filter name="filter_sandbox_driver" string="المندوبون التجريبيون"
+                <filter name="filter_sandbox_driver" string="Sandbox drivers"
                         domain="[('is_sandbox', '=', True)]"/>
                 <separator/>
-                <filter name="filter_archived" string="الموقوفون"
+                <filter name="filter_archived" string="Locked out"
                         domain="[('active', '=', False)]"/>
                 <separator/>
-                <filter name="group_status" string="الحالة"
+                <filter name="group_status" string="Status"
                         context="{'group_by': 'driver_status'}"/>
-                <filter name="group_kind" string="نوع المندوب"
+                <filter name="group_kind" string="Driver type"
                         context="{'group_by': 'driver_kind'}"/>
             </search>
         </field>
