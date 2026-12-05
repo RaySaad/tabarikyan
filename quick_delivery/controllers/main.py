@@ -285,11 +285,12 @@ class QuickCommerceController(http.Controller):
                 readonly=False)
     @api_endpoint
     def create_qcommerce_order(self, **kwargs):
-        # الحمولة تُقرأ قبل حلّ المالك: معرِّفُ التاجر فيها لا في
-        # الترويسة. والمفتاحُ يُتحقَّق أولاً داخل _qd_authenticate،
-        # فلا تُقرأ حمولةُ مجهول.
+        # الترتيب مقصود: المفتاحُ والحدّ أولاً، ثم الحمولة، ثم
+        # نسبُ التاجر منها. وعكسُه يجعل محلِّل JSON يعمل لمجهولٍ
+        # بلا حدّ - وهو انحدارٌ وقع حين جُمع الاستيثاق بالنسبة.
+        sender = self._qd_sender()
         data = _body_json()
-        client, broker = self._qd_authenticate(data)
+        client, broker = self._qd_owner(sender, data)
         store = data.get('store') or {}
         cust = data.get('customer') or {}
         pay = data.get('payment') or {}
@@ -365,7 +366,11 @@ class QuickCommerceController(http.Controller):
                 save_session=False, readonly=False)
     @api_endpoint
     def cancel_qcommerce_order(self, order_ref, **kwargs):
-        client = self._qd_authenticate()
+        # والإلغاءُ كالإنشاء: الوسيط يُلغي لتاجره، فيلزمه المعرّف.
+        # وبلا هذا كان مفتاحُه يُردّ على كل إلغاء - يُنشئ ولا
+        # يستطيع التراجع.
+        sender = self._qd_sender()
+        client, _broker = self._qd_owner(sender, _body_json())
         order = self._qd_find_order(client, order_ref)
 
         # إلغاء ما أُلغي نجاحٌ لا خطأ: إعادة المحاولة بعد انقطاع شبكة
@@ -451,34 +456,30 @@ class QuickCommerceController(http.Controller):
             raise BadRequest(str(error), 400, code=error.qd_code)
 
     # ------------------------------------------------------------------
-    def _qd_authenticate(self, data=None):
-        """صاحبُ الطلب من ترويسة X-API-Key - لا بالضرورة حاملُه.
+    def _qd_sender(self):
+        """حاملُ المفتاح - بالحدّ قبل البصمة.
 
-        والمفتاح يُثبت **المُرسِل**، وقد لا يكون المالك: الوسيط
-        مفتاحُه واحدٌ لعشرات التجّار. فيُقرأ المعرِّفُ من الحمولة
-        ويُحلّ التاجر، ويُعاد الاثنان - المالكُ والقناة.
-
-        ويُرجع (التاجر، الوسيط) حين تُمرَّر الحمولة، والتاجرَ وحده
-        حين لا تُمرَّر: فمسارُ الإلغاء لا يُنشئ شحنةً ولا يحتاج
-        ختمَ قناة.
-
-        والحدّ على العنوان **قبل** التحقّق من المفتاح: وإلا صار
-        تخمين المفاتيح بلا حدّ، وكل محاولة تُنفّذ بصمة.
+        **ومفصولٌ عن نسبِ الطلب عمداً**: نسبُ التاجر يحتاج الحمولة
+        (المعرِّف فيها لا في الترويسة)، وقراءةُ الحمولة قبل هذا
+        تجعل المحلِّلَ يعمل لمجهولٍ بلا حدٍّ ولا مفتاح - وهو ما وقع
+        حين جُمعا في دالةٍ واحدة.
         """
         api_key = (request.httprequest.headers.get('X-API-Key') or '').strip()
         if not api_key:
             raise BadRequest('Invalid API Key', 401)
         _throttle('orders', request.httprequest.remote_addr)
-        client = request.env['res.partner'].sudo()._qd_client_from_api_key(
+        sender = request.env['res.partner'].sudo()._qd_client_from_api_key(
             api_key)
-        if not client:
+        if not sender:
             raise BadRequest('Invalid API Key', 401)
-        _throttle('orders', 'client-%s' % client.id)
+        _throttle('orders', 'client-%s' % sender.id)
+        return sender
 
-        if not client.qd_is_broker:
+    def _qd_owner(self, sender, data):
+        """(التاجر، الوسيط) من المُرسِل وحمولته."""
+        if not sender.qd_is_broker:
             # تاجرٌ يُرسل بمفتاحه: المُرسِلُ هو المالك كما كان.
-            return (client, client.browse()) if data is not None else client
-
+            return sender, sender.browse()
         ref = ''
         if isinstance(data, dict):
             ref = str(data.get('merchant_ref')
@@ -486,27 +487,24 @@ class QuickCommerceController(http.Controller):
                       or (data.get('merchant') or {}).get('ref')
                       or '').strip()
         merchant = request.env['res.partner'].sudo(
-        )._qd_merchant_of_broker(client, ref) if ref else None
-        if not merchant:
-            # **الحمولة تُحفظ قبل الرفض**: المعرِّف لا يُعرف قبل أول
-            # طلبٍ حقيقيّ، ووثيقةُ الشريك تقول 'merchantId' ونظامُه
-            # يُرسل 'store_ref' - والفرقُ لا يُكتشف إلا من حمولةٍ
-            # وصلت. فلو رُدَّ النداء وحده لبقي السؤال بلا جواب،
-            # ولطُلب من الشريك أن يُعيد الإرسال ليُرى ما أرسل.
-            self._qd_capture_broker_call(client, ref)
-            if not ref:
-                raise BadRequest(
-                    'merchant_ref is required: this key belongs to a '
-                    'broker sending on behalf of several merchants. '
-                    'The payload was stored for mapping.', 400,
-                    code='merchant_ref_required')
-            # ويُفرّق الجوابان: "لم تُرسل معرّفاً" علّةٌ في حمولته،
-            # و"معرّفٌ لا أعرفه" علّةٌ في جدولنا - ولكلٍّ مُصلِحٌ
-            # غيرُ الآخر.
+        )._qd_merchant_of_broker(sender, ref) if ref else None
+        if merchant:
+            return merchant, sender
+
+        # **الحمولة تُحفظ قبل الرفض**: المعرِّف لا يُعرف قبل أول
+        # طلبٍ حقيقيّ، ووثيقةُ الشريك تقول 'merchantId' ونظامُه
+        # يُرسل 'store_ref' - والفرقُ لا يُكتشف إلا من حمولةٍ وصلت.
+        self._qd_capture_broker_call(sender, ref)
+        if not ref:
             raise BadRequest(
-                'Unknown merchant_ref for this broker: %s' % ref, 404,
-                code='unknown_merchant')
-        return (merchant, client) if data is not None else merchant
+                'merchant_ref is required: this key belongs to a broker '
+                'sending on behalf of several merchants. The payload was '
+                'stored for mapping.', 400, code='merchant_ref_required')
+        # ويُفرّق الجوابان: "لم تُرسل معرّفاً" علّةٌ في حمولته،
+        # و"معرّفٌ لا أعرفه" علّةٌ في جدولنا.
+        raise BadRequest(
+            'Unknown merchant_ref for this broker: %s' % ref, 404,
+            code='unknown_merchant')
 
     def _qd_capture_broker_call(self, broker, ref):
         """يحفظ نداءَ الوسيط الذي تعذّر نسبُ تاجرِه.

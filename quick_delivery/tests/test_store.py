@@ -463,6 +463,32 @@ class TestStoreHttp(HttpCase):
         self.assertFalse(pending.qd_broker_ref)
         self.assertEqual(pending.qd_broker_id, broker)
 
+    def test_a_malformed_body_is_refused_after_the_key_not_before(self):
+        """الترتيب مقصود: لو قُرئت الحمولة قبل المفتاح لعمل محلِّلُ
+        JSON لمجهولٍ بلا حدٍّ ولا مفتاح. وهذا انحدارٌ وقع فعلاً حين
+        جُمع الاستيثاق بنسبِ التاجر في دالةٍ واحدة."""
+        response = self.url_open(
+            API_URL, data=b'{ not json',
+            headers={'Content-Type': 'application/json'})
+        self.assertEqual(response.status_code, 401, response.text)
+        self.assertIn('API Key', response.json()['error'])
+
+    def test_a_broker_can_cancel_for_its_merchant(self):
+        """الوسيط يُنشئ فيجب أن يستطيع التراجع: وبلا المعرّف في
+        الإلغاء كان مفتاحُه يُردّ على كل محاولة."""
+        created = self._post('ST-CANCEL', {'store_code': 'HTTP-B1'},
+                             key=self.BROKER_KEY, merchant_ref='MERCH-1')
+        self.assertEqual(created.status_code, 201, created.text)
+        response = self.url_open(
+            '/api/v1/qcommerce/orders/ST-CANCEL/cancel',
+            data=json.dumps({'merchant_ref': 'MERCH-1'}).encode('utf-8'),
+            headers={'Content-Type': 'application/json',
+                     'X-API-Key': self.BROKER_KEY})
+        self.assertEqual(response.status_code, 200, response.text)
+        order = self.env['quick.delivery.order'].sudo().search(
+            [('merchant_order_id', '=', 'ST-CANCEL')])
+        self.assertEqual(order.state, 'cancelled')
+
     def test_a_broker_key_without_a_merchant_ref_is_refused(self):
         """مفتاحُ الوسيط واحدٌ لعشرات التجّار: بلا معرّفٍ لا يُعرف
         صاحبُ الطرد، ولا يُخمَّن."""
