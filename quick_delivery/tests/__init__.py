@@ -11,3 +11,4 @@ from . import test_address
 from . import test_driver_app
 from . import test_custody
 from . import test_warehouse
+from . import test_claim

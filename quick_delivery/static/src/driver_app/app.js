@@ -48,6 +48,8 @@
     var focusId = null;
     var parcels = [];
     var driverKind = 'instant';
+    // حمولةُ اليوم التي يأخذ فيها بنفسه من مستودع تاجر، إن فُتحت.
+    var load = {};
     // الصندوق الصادر: ما ضغطه المندوب ولم تحمله الشبكة.
     var OUTBOX_KEY = 'qd_driver_outbox';
     // اثنتا عشرة ساعة: وردية كاملة وزيادة. وما مضى عليه أكثر لا
@@ -667,7 +669,9 @@
 
         parcels = data.parcels || [];
         driverKind = data.driver_kind || 'instant';
+        load = data.load || {};
         renderParcels();
+        renderLoad();
         // الطرف الذي خرج من الحمولة (سُلّم أو رجع) لا يبقى مختاراً.
         if (focusId && !parcels.some(function (item) {
             return item.id === focusId;
@@ -766,17 +770,100 @@
     function renderEmpty() {
         $('orderBox').classList.add('hidden');
         $('failBox').classList.add('hidden');
+        // صار الصندوق أخاً لبطاقة الطلب لا ابناً لها، فلا يختفي
+        // بإخفائها - ويُقرَّر هنا صريحاً.
+        renderScan(false);
         $('stateOffline').classList.toggle('hidden', isOnline);
         $('stateWaiting').classList.toggle('hidden', !isOnline);
         // مندوب المستودع لا يُسنَد إليه طلبٌ أبداً: ينتظر حمولته.
         if (driverKind === 'warehouse') {
             $('waitingTitle').textContent = 'بانتظار حمولتك من المستودع';
-            $('waitingHint').textContent = 'ستظهر شحناتك هنا بعد أن'
-                + ' يمسحها المستودع باسمك.';
+            // ونصٌّ واحد كان يكذب على نصفهم: مَن يأخذ بنفسه من مستودع
+            // تاجرٍ لا "يُمسح له باسمه" أحد - يقف ينتظر ما لن يأتي.
+            $('waitingHint').textContent = 'امسح الطرود التي أخذتها من'
+                + ' مستودع التاجر لتُسجَّل في عهدتك، أو انتظر حمولةً'
+                + ' يمسحها مستودعنا باسمك.';
         } else {
             $('waitingTitle').textContent = 'متاح وبانتظار أقرب طلب';
             $('waitingHint').textContent = 'أبقِ التطبيق مفتوحاً، وسيصلك'
                 + ' تنبيه صوتي عند وصول طلب قريب منك.';
+        }
+    }
+
+    function renderLoad() {
+        var bar = $('loadBar');
+        if (!load || !load.name) {
+            bar.classList.add('hidden');
+            return;
+        }
+        bar.classList.remove('hidden');
+        var text = 'حمولة ' + load.name + ': أخذتَ ' + (load.issued || 0)
+            + ' · سُلّم ' + (load.delivered || 0)
+            + ' · معك ' + (load.open || 0);
+        $('loadText').textContent = text;
+    }
+
+    // صندوقٌ واحد لكل مسح: تحقّقٌ من شحنةٍ في يده، أو أخذُ طرفٍ
+    // من مستودع تاجر. والخادم يعرف أيَّهما من الرمز نفسه - وحقلان
+    // يُختار بينهما في الشمس أكثرُ خطأً من حقلٍ يقبل كل شيء.
+    //
+    // وقد كان الصندوق داخل بطاقة الطلب، فمندوبٌ واقفٌ في المستودع
+    // بلا طلبٍ بعد لا يرى حقلَ مسحٍ أصلاً - وما لا يراه يحسبه غير
+    // موجود، فيتصل بغرفة العمليات بدل أن يمسح.
+    // الصندوق واحدٌ وموضعُه اثنان: مع طلبٍ مفتوح في مجرى الخطوات
+    // حيث يُمسح فعلاً (بعد العنوان وقبل إثبات التسليم)، وبلا طلبٍ
+    // وحده في الشاشة. ونقلُ العنصر لا نسخُه - فحقلان يُختار بينهما
+    // في الشمس أكثرُ خطأً من حقلٍ واحد، والكاميرا والصندوق الصادر
+    // كلٌّ منهما يعرف عنصراً واحداً.
+    function placeScan(inOrder) {
+        var scan = $('scanBox');
+        var home = inOrder ? $('scanSlot') : $('scanHome');
+        if (scan.parentNode !== home) { home.appendChild(scan); }
+    }
+
+    function renderScan(pending) {
+        var scan = $('scanBox');
+        placeScan(!!order);
+        if (!order) {
+            // مندوب المستودع وحده: مندوب الفوري لا يُؤخَذ له طرفٌ
+            // بمسحة، وصندوقٌ يردّ كل رمزٍ يُرسله ليس حقلاً - هو وعدٌ
+            // كاذب.
+            var claiming = driverKind === 'warehouse';
+            scan.classList.toggle('hidden', !claiming);
+            if (claiming) {
+                $('scanTitle').textContent = 'خذ طرفاً من المستودع';
+                $('scanHint').textContent = 'امسح رمز الطرف الذي أخذته'
+                    + ' ليُسجَّل في عهدتك. المسح عند المستودع لا من'
+                    + ' بعيد.';
+            } else {
+                stopScanCamera();
+            }
+            return;
+        }
+        // يظهر في كل حالاتِ طلبٍ مقبول، لا عند الفرع وحده: المندوب
+        // الذي لا يرى الحقل يحسبه غير موجود. وقبل القبول يُخفى لأن
+        // الشاشة حينها سؤالٌ واحد - أتقبل أم تردّ.
+        var scannable = !pending && (order.state === 'driver_assigned'
+            || order.state === 'arrived_at_store'
+            || order.state === 'picked_up');
+        if (!scannable) {
+            scan.classList.add('hidden');
+            stopScanCamera();
+            return;
+        }
+        scan.classList.remove('hidden');
+        $('scanTitle').textContent = 'امسح الشحنة';
+        // المسح يظهر عند الفرع ليُستلم به، وبعد الاستلام للتحقّق قبل
+        // الباب: "أهذا كيس هذا العميل؟" سؤالٌ يُسأل مرتين لا مرة.
+        if (order.state === 'driver_assigned') {
+            $('scanHint').textContent = 'امسح للتأكّد أنها شحنتك.'
+                + ' الاستلام يُسجَّل بالمسح بعد وصولك الفرع.';
+        } else if (order.state === 'arrived_at_store') {
+            $('scanHint').textContent = 'امسح الرمز على الكيس'
+                + ' ليُسجَّل في عهدتك. الشحنة التي ليست لك تُرفض هنا.';
+        } else {
+            $('scanHint').textContent = 'امسح للتأكّد أن هذا كيس هذا'
+                + ' العميل قبل أن تطرق.';
         }
     }
 
@@ -914,31 +1001,7 @@
 
         var step = $('stepBtn');
         var pod = $('podBox');
-        // المسح يظهر عند الفرع ليُستلم به، وبعد الاستلام للتحقّق قبل
-        // الباب: "أهذا كيس هذا العميل؟" سؤالٌ يُسأل مرتين لا مرة.
-        var scan = $('scanBox');
-        // يظهر في كل حالاتِ طلبٍ مقبول، لا عند الفرع وحده: المندوب
-        // الذي لا يرى الحقل يحسبه غير موجود. وقبل القبول يُخفى لأن
-        // الشاشة حينها سؤالٌ واحد - أتقبل أم تردّ.
-        var scannable = !pending && (order.state === 'driver_assigned'
-            || order.state === 'arrived_at_store'
-            || order.state === 'picked_up');
-        if (scannable) {
-            scan.classList.remove('hidden');
-            if (order.state === 'driver_assigned') {
-                $('scanHint').textContent = 'امسح للتأكّد أنها شحنتك.'
-                    + ' الاستلام يُسجَّل بالمسح بعد وصولك الفرع.';
-            } else if (order.state === 'arrived_at_store') {
-                $('scanHint').textContent = 'امسح الرمز على الكيس'
-                    + ' ليُسجَّل في عهدتك. الشحنة التي ليست لك تُرفض هنا.';
-            } else {
-                $('scanHint').textContent = 'امسح للتأكّد أن هذا كيس هذا'
-                    + ' العميل قبل أن تطرق.';
-            }
-        } else {
-            scan.classList.add('hidden');
-            stopScanCamera();
-        }
+        renderScan(pending);
         $('simBox').classList.toggle('hidden', !order.needs_sim);
         $('simOperator').textContent = order.sim_operator || '';
         if (order.state === 'driver_assigned') {
@@ -1149,7 +1212,10 @@
     var scanTimer = null;
 
     function submitScan() {
-        if (busy || !order) { return; }
+        // بلا شرطِ طلبٍ مفتوح: الأخذُ من مستودع تاجرٍ يجري وما على
+        // الشاشة طلبٌ بعد - وكان الشرط يُسكت الزرَّ بلا رسالة، فيحسب
+        // المندوب الماسحَ معطَّلاً.
+        if (busy) { return; }
         var code = $('scanInput').value.trim();
         if (!code) {
             toast('امسح الرمز أو اكتبه', 'error');
@@ -1177,7 +1243,13 @@
                 return sync(null);
             })
             .catch(function (error) {
-                if (error.code === 'not_your_shipment') {
+                // الرفضُ الذي يستدعي فعلاً من الرجل يهتزّ: أعِد
+                // الكيس، أو اقترب من المستودع، أو أقفِل حمولتك. أما
+                // "رمزٌ غير معروف" فيُعيد التركيز بلا إفزاع - كيسٌ
+                // لشركةٍ أخرى لا شأن له به.
+                if (error.code === 'not_your_shipment'
+                    || error.code === 'too_far'
+                    || error.code === 'claim_limit') {
                     buzz([120, 60, 120]);
                 }
                 $('scanInput').select();

@@ -41,6 +41,10 @@
                             <field name="code"
                                    placeholder="مثل: RYD-NKH"/>
                             <field name="fulfilment"/>
+                            <field name="load_mode"
+                                   invisible="fulfilment != 'warehouse'"/>
+                            <field name="max_claim"
+                                   invisible="load_mode != 'by_driver'"/>
                             <field name="active" widget="boolean_toggle"/>
                         </group>
                         <group string="الموقع">
@@ -52,10 +56,19 @@
                         </group>
                     </group>
                     <div class="alert alert-info" role="alert"
-                         invisible="fulfilment != 'warehouse'">
-                        <b>مستودع.</b> شحنات هذا الفرع لا تُسنَد لأقرب
-                        مندوب: تنتظر أن يمسحها المستودع في حمولة مندوب
-                        مستودعٍ باسمه، ويُجرَد الباقي آخر اليوم.
+                         invisible="fulfilment != 'warehouse' or load_mode != 'by_ops'">
+                        <b>مستودع نُوزّع فيه.</b> شحنات هذا الفرع لا
+                        تُسنَد لأقرب مندوب: تنتظر أن يمسحها المستودع في
+                        حمولة مندوب مستودعٍ باسمه، ويُجرَد الباقي آخر
+                        اليوم.
+                    </div>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="load_mode != 'by_driver'">
+                        <b>المندوب يأخذ بنفسه.</b> لا أمينَ لنا في هذا
+                        المستودع: المندوب يمسح الطرف على جواله فيُسنَد
+                        إليه ويُستلم، وتُفتح له حمولةُ يومٍ تُجرَد
+                        وتُقفَل كأيّ حمولة. ولا يُؤخذ الطرف إلا
+                        <b>عند المستودع</b> - والمسح من بعيد مرفوض.
                     </div>
                     <group>
                         <field name="order_count" readonly="1"/>
@@ -79,6 +92,8 @@
                         domain="[('fulfilment', '=', 'dispatch')]"/>
                 <filter name="filter_warehouse" string="المستودعات"
                         domain="[('fulfilment', '=', 'warehouse')]"/>
+                <filter name="filter_self_claim" string="يأخذ المندوب بنفسه"
+                        domain="[('load_mode', '=', 'by_driver')]"/>
                 <separator/>
                 <filter name="filter_closed" string="المُغلقة"
                         domain="[('active', '=', False)]"/>

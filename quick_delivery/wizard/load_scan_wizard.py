@@ -21,6 +21,18 @@ class QuickDeliveryLoadScan(models.TransientModel):
                               required=True, ondelete='cascade')
     load_state = fields.Selection(related='load_id.state',
                                   string='حالة الحمولة')
+    # الزرُّ يسأل الموديل، ولا يُعيد قاعدته في الـXML: حمولةُ المندوب
+    # الذي أخذ بنفسه تبقى تقبل التحميل وهي "مع المندوب" - فقاعدةٌ
+    # مكتوبةً في الشاشة تنحرف عن قاعدةٍ في الكود، ولا يُدرى أيُّهما
+    # يحكم.
+    load_takes_out = fields.Boolean(string='يُقبل التحميل',
+                                    compute='_compute_load_takes_out')
+
+    @api.depends('load_id.state', 'load_id.self_claimed')
+    def _compute_load_takes_out(self):
+        for rec in self:
+            rec.load_takes_out = bool(
+                rec.load_id) and rec.load_id._qd_accepts_scan_out()
     driver_id = fields.Many2one(related='load_id.driver_id',
                                 string='المندوب')
     codes = fields.Text(

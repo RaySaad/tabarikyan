@@ -148,6 +148,13 @@
                            صوتي عند وصول طلب قريب منك.</p>
                     </div>
 
+                    <!-- حمولةُ اليوم التي أخذها بنفسه: الرجل الذي لا
+                         يرى عدَّ ما أخذه يعدُّه بيده على الكرتون،
+                         ويختلف عدُّه عن جردنا آخر اليوم. -->
+                    <div id="loadBar" class="qd-load-bar hidden">
+                        <span id="loadText"></span>
+                    </div>
+
                     <!-- طلب حيّ -->
                     <!-- مندوب المستودع يحمل حمولة لا طلباً: قائمةٌ
                          تُظهر ما معه، ويفتح منها ما يُسلّمه الآن.
@@ -158,6 +165,41 @@
                             معي <span id="parcelCount">0</span> شحنة
                         </h3>
                         <div id="parcelList" class="qd-parcels__list"/>
+                    </div>
+
+                    <!-- موضعُ الصندوق يختلف ولا يختلف عددُه: بلا طلبٍ
+                         يقف هنا وحده (الأخذ من مستودع تاجر)، ومع طلبٍ
+                         مفتوح يُنقل إلى مجرى الخطوات حيث يُمسح فعلاً.
+                         وصندوقان يُختار بينهما في الشمس أكثرُ خطأً من
+                         صندوقٍ يُنقل. -->
+                    <div id="scanHome">
+                    <!-- المسح: كاونتر الفرع فيه خمسة أكياس لخمسة
+                         طلبات، و"تم الاستلام" كانت ضغطةً بلا
+                         مُتعلَّق. الحقل يقبل رقم الشحنة ورقم
+                         الشريحة معاً - فلا اختيار نوعٍ في الشمس.
+                         والكاميرا حيث يدعمها المتصفّح، والكتابة
+                         دائماً: ملصقٌ ممزَّق يُقرأ بالعين. -->
+                    <div id="scanBox" class="qd-card qd-scan hidden">
+                        <h3 class="qd-pod__title" id="scanTitle">امسح الشحنة</h3>
+                        <p class="qd-pod__hint" id="scanHint">
+                            امسح الرمز على الكيس ليُسجَّل في عهدتك.
+                            الشحنة التي ليست لك تُرفض هنا.
+                        </p>
+                        <div class="qd-scan__row">
+                            <input id="scanInput" class="qd-field"
+                                   type="text" dir="ltr"
+                                   autocomplete="off"
+                                   enterkeyhint="done"
+                                   placeholder="رقم الشحنة أو الشريحة"/>
+                            <button id="scanCamBtn"
+                                    class="qd-btn qd-btn--ghost hidden"
+                                    type="button">كاميرا</button>
+                        </div>
+                        <video id="scanVideo" class="qd-scan__video hidden"
+                               playsinline="playsinline" muted="muted"/>
+                        <button id="scanBtn" class="qd-btn qd-btn--primary"
+                                type="button">تأكيد المسح</button>
+                    </div>
                     </div>
 
                     <div id="orderBox" class="hidden">
@@ -247,33 +289,7 @@
                                href="#" target="_blank" rel="noopener">واتساب</a>
                         </div>
 
-                        <!-- المسح: كاونتر الفرع فيه خمسة أكياس لخمسة
-                             طلبات، و"تم الاستلام" كانت ضغطةً بلا
-                             مُتعلَّق. الحقل يقبل رقم الشحنة ورقم
-                             الشريحة معاً - فلا اختيار نوعٍ في الشمس.
-                             والكاميرا حيث يدعمها المتصفّح، والكتابة
-                             دائماً: ملصقٌ ممزَّق يُقرأ بالعين. -->
-                        <div id="scanBox" class="qd-card qd-scan hidden">
-                            <h3 class="qd-pod__title">امسح الشحنة</h3>
-                            <p class="qd-pod__hint" id="scanHint">
-                                امسح الرمز على الكيس ليُسجَّل في عهدتك.
-                                الشحنة التي ليست لك تُرفض هنا.
-                            </p>
-                            <div class="qd-scan__row">
-                                <input id="scanInput" class="qd-field"
-                                       type="text" dir="ltr"
-                                       autocomplete="off"
-                                       enterkeyhint="done"
-                                       placeholder="رقم الشحنة أو الشريحة"/>
-                                <button id="scanCamBtn"
-                                        class="qd-btn qd-btn--ghost hidden"
-                                        type="button">كاميرا</button>
-                            </div>
-                            <video id="scanVideo" class="qd-scan__video hidden"
-                                   playsinline="playsinline" muted="muted"/>
-                            <button id="scanBtn" class="qd-btn qd-btn--primary"
-                                    type="button">تأكيد المسح</button>
-                        </div>
+                        <div id="scanSlot"/>
 
                         <div id="podBox" class="qd-card qd-pod hidden">
                             <h3 class="qd-pod__title">إثبات التسليم</h3>

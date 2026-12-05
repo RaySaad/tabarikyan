@@ -13,6 +13,7 @@ from odoo.tools import file_open
 from ..models.custody import ScanError
 from ..models.intake import MAX_BODY_BYTES
 from ..models.service_level import ServiceLevelError
+from ..models.warehouse import _load_payload
 
 _logger = logging.getLogger(__name__)
 
@@ -1037,6 +1038,9 @@ class QuickCommerceController(http.Controller):
         'empty_code': 400,
         'unknown_code': 404,
         'not_your_shipment': 403,
+        'not_warehouse_driver': 403,
+        'too_far': 403,
+        'claim_limit': 409,
     }
 
     @http.route('/api/v1/driver/scan', type='http', auth='none',
@@ -1064,6 +1068,28 @@ class QuickCommerceController(http.Controller):
 
         took = False
         record = match['record']
+        if match['kind'] == 'claim':
+            # الأخذ بمسحة: الطرفُ حرٌّ في مستودعٍ لا أمينَ لنا فيه،
+            # والمسحةُ تُسنده وتستلمه وتفتح له حمولةَ اليوم. والموقع
+            # يُفحص هنا لا في البحث - فمَن يأخذ من بيته يأخذ الأقرب
+            # إليه ويترك البعيد لمن يصل المستودع.
+            try:
+                line = record._qd_claim(
+                    driver, code=(data.get('code') or '')[:64],
+                    lat=_optional_float(data.get('lat')),
+                    lng=_optional_float(data.get('lng')),
+                    accuracy=_optional_float(data.get('accuracy')),
+                    fix_age=_optional_float(data.get('fix_age')))
+            except ScanError as error:
+                raise BadRequest(str(error),
+                                 self._SCAN_STATUS.get(error.qd_code, 400),
+                                 code=error.qd_code)
+            record.sudo().custody_scan_code = (data.get('code') or '')[:64]
+            payload = record._qd_claim_payload(line)
+            payload['status'] = 'success'
+            payload.update(self._driver_state(driver, focus_id=record.id))
+            return _json_response(payload)
+
         if match['kind'] == 'order' and record.state == 'arrived_at_store':
             # الطريق المعتاد نفسه: حارس المسافة والسجل والإبلاغ - لا
             # كتابةُ حالةٍ مباشرة تتخطّى ما يحرس الضغطة اليدوية.
@@ -1161,6 +1187,12 @@ class QuickCommerceController(http.Controller):
             'parcels': ([_parcel_payload(rec) for rec in orders]
                         if (len(orders) > 1
                             or driver.driver_kind == 'warehouse') else []),
+            # حمولةُ اليوم التي يأخذ فيها بنفسه، إن فُتحت. والتطبيق
+            # يحتاجها ليقول "معك ١٢ من حمولة QDL-0003" - فالرجل الذي
+            # لا يرى عدَّ ما أخذه يعدُّه بيده على الكرتون.
+            'load': _load_payload(
+                request.env['quick.delivery.load'].sudo(
+                )._qd_find_driver_load(driver)),
         }
         if order:
             payload['order'] = _order_payload(order)

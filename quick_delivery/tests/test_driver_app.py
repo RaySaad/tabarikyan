@@ -46,6 +46,10 @@ class TestDriverAppShell(HttpCase):
             ('declineSubmit', 'تأكيد الردّ'),
             ('scanInput', 'المسح لا يُخفى أبداً - ملصقٌ ممزَّق يُقرأ بالعين'),
             ('declineBtn', 'الردّ متاحٌ بعد القبول حتى يصل الفرع'),
+            ('loadBar', 'عدُّ ما أخذه من المستودع - وإلا عدَّه بيده'),
+            ('scanTitle', 'المسح تحقّقٌ أو أخذٌ: العنوان يُفرّق'),
+            ('scanHome', 'موضع المسح بلا طلب - الأخذ من مستودع تاجر'),
+            ('scanSlot', 'موضعه في مجرى خطوات طلبٍ مفتوح'),
         ):
             self.assertIn('id="%s"' % element, page,
                           'العنصر %s غاب عن الصفحة: %s' % (element, why))
@@ -89,6 +93,52 @@ class TestDriverAppShell(HttpCase):
         # ولا يُحفظ إلا من موضع واحد - submitStatus
         self.assertEqual(script.count('if (enqueue('), 1)
 
+    # ------------------------------------------- الأخذ من المستودع
+    def test_the_scan_box_is_not_locked_inside_the_order_card(self):
+        """العيب الذي كان: الصندوق ابنُ بطاقة الطلب، فمندوبٌ واقفٌ في
+        مستودع تاجرٍ بلا طلبٍ بعد لا يرى حقلَ مسحٍ أصلاً - وما لا
+        يراه يحسبه غير موجود، فيتصل بغرفة العمليات بدل أن يمسح."""
+        page = self._page()
+        order = page.index('id="orderBox"')
+        scan = page.index('id="scanBox"')
+        self.assertLess(scan, order,
+                        'صندوق المسح عاد إلى داخل بطاقة الطلب')
+        # والنقل يحتاج موضعين: هما ما يجعل صندوقاً واحداً يكفي
+        # الحالتين بلا صندوقٍ ثانٍ يُنسى تحديثه.
+        script = self._asset(APP_JS)
+        self.assertIn('function placeScan', script)
+        self.assertIn("$('scanSlot')", script)
+
+    def test_scanning_does_not_require_an_open_order(self):
+        """الشرط كان يُسكت الزرَّ بلا رسالة، فيحسب المندوب الماسحَ
+        معطَّلاً.
+
+        والفحص على دالة المسح وحدها: "تقدَّم خطوة" و"تعذّر التسليم"
+        يلزمهما طلبٌ حقيقةً - وحارسٌ يمنع الشرط في الملف كلّه يمنع
+        الصواب مع الخطأ.
+        """
+        script = self._asset(APP_JS)
+        start = script.index('function submitScan')
+        body = script[start:script.index('function ', start + 20)]
+        self.assertNotIn('!order', body,
+                         'مسحُ المندوب عاد يشترط طلباً مفتوحاً')
+        self.assertIn('function renderScan', script)
+
+    def test_the_waiting_screen_does_not_promise_a_load_that_never_comes(self):
+        """نصٌّ واحد كان يكذب على نصفهم: مَن يأخذ بنفسه من مستودع
+        تاجرٍ لا "يُمسح له باسمه" أحد - يقف ينتظر ما لن يأتي."""
+        script = self._asset(APP_JS)
+        self.assertIn('امسح الطرود التي أخذتها', script)
+
+    def test_the_refusals_that_demand_an_act_buzz(self):
+        """أعِد الكيس، أو اقترب من المستودع، أو أقفِل حمولتك: ثلاثةٌ
+        تستدعي فعلاً من الرجل. و"رمزٌ غير معروف" لا تُفزعه - كيسٌ
+        لشركةٍ أخرى لا شأن له به."""
+        script = self._asset(APP_JS)
+        for code in ('not_your_shipment', 'too_far', 'claim_limit'):
+            self.assertIn("'%s'" % code, script,
+                          'الرفض %s بلا اهتزاز' % code)
+
     # ------------------------------------------- نوافذ النظام
     def test_no_blocking_native_dialog_remains(self):
         """نافذة prompt مكتومةٌ في بعض التطبيقات المثبَّتة: المندوب
@@ -123,7 +173,7 @@ class TestDriverAppShell(HttpCase):
     def test_the_new_elements_have_styles(self):
         css = self._asset(APP_CSS)
         for rule in ('.qd-outbox-bar', '.qd-leg__addr', '.qd-mini',
-                     '.qd-btn--wa', '.qd-sim'):
+                     '.qd-btn--wa', '.qd-sim', '.qd-load-bar'):
             self.assertIn(rule, css, 'النمط %s غائب' % rule)
 
     # ------------------------------------------- لا شبكة خارجية

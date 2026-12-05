@@ -479,3 +479,13 @@ label.qd-label { display: block; font-size: .85rem; font-weight: 600; margin-bot
 .qd-sim {
     margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line);
 }
+
+/* حمولةُ اليوم التي أخذها بنفسه: شريطٌ لا بطاقة - رقمٌ يُلمح لا
+   شيءٌ يُقرأ. ورماديٌّ محيَّد لأنه حالةٌ طبيعية: الأزرق للصندوق
+   الصادر (شيءٌ معلَّق) والعنبريّ للعطل، وهذا لا هذا ولا ذاك. */
+.qd-load-bar {
+    margin: 0 0 10px; padding: 9px 12px; border-radius: 10px;
+    background: var(--page); border: 1px solid var(--line);
+    color: var(--ink-soft); font-size: .85rem; font-weight: 700;
+    text-align: center; line-height: 1.6;
+}

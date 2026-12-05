@@ -35,6 +35,11 @@ CUSTODY_STATE = 'picked_up'
 # تُمسح للتحقّق قبل الباب.
 SCANNABLE_STATES = ('driver_assigned', 'arrived_at_store', 'picked_up')
 
+# '=ilike' يقرأ '_' و'%' محرفَي بدل، ورقمُ التاجر يأتي من نظامه لا من
+# عندنا: 'INV_0012' يُطابق 'INVX0012'، و'%' وحده يُطابق كل شيء. فما
+# دام الرمزُ يُسلَّم عهدةً - أو يُؤخَذ بمسحة - فالتهريب ليس تجميلاً.
+LIKE_WILDCARDS = str.maketrans({'\\': '\\\\', '_': '\\_', '%': '\\%'})
+
 
 class ScanError(UserError):
     """رفض مسحٍ يحمل رمزاً.
@@ -88,24 +93,40 @@ class QuickDeliveryOrderCustody(models.Model):
         return result
 
     @api.model
+    def _qd_code_domain(self, code):
+        """نطاقُ مطابقةِ رمزٍ على رقمنا أو رقم التاجر.
+
+        ورقمُ التاجر مقبولٌ عمداً: الملصق الذي على الكرتون يحمل رقمه
+        هو. والمطابقة غيرُ حسّاسةٍ للحالة لأن ملصقه قد يُطبع بحالةٍ
+        غير التي أرسلها - ومحرفا البدل يُهرَّبان قبلها.
+        """
+        safe = (code or '').strip().upper().translate(LIKE_WILDCARDS)
+        return ['|', ('name', '=ilike', safe),
+                ('merchant_order_id', '=ilike', safe)]
+
+    @api.model
     def _qd_scan(self, driver, code):
         """ما يعنيه هذا الرمز لهذا المندوب - أو رفضٌ برمزه.
 
         الترتيب مقصود: الشحنة أولاً ثم الشريحة. فالشحنة هي ما يُمسح في
         الفرع عشرات المرات يومياً، والشريحة تُمسح للتحقّق - والأكثر
         تكراراً يُفحص أولاً.
+
+        ثم - وقبل الرفض - الطرفُ **المتاح للأخذ**: مندوبٌ واقفٌ في
+        مستودع تاجرٍ ليس له فيه أمينُ مستودعٍ يمسح باسمه. فلولا هذا
+        الفرعُ لردّ عليه الخادم عشرين مرة "ليست في عهدتك" وهي في
+        يده.
         """
         raw = (code or '').strip()
         if not raw:
             raise ScanError(_('لم يُقرأ رمز - أعد المسح.'), 'empty_code')
         upper = raw.upper()
+        code_domain = self._qd_code_domain(upper)
 
         order = self.sudo().search([
             ('driver_id', '=', driver.id),
             ('state', 'in', SCANNABLE_STATES),
-            '|', ('name', '=ilike', upper),
-            ('merchant_order_id', '=ilike', upper),
-        ], limit=1)
+        ] + code_domain, limit=1)
         if order:
             return {'kind': 'order', 'record': order}
 
@@ -117,13 +138,18 @@ class QuickDeliveryOrderCustody(models.Model):
         if sim:
             return {'kind': 'sim', 'record': sim}
 
+        # لم يُنفَّذ الأخذ هنا: هذا بحثٌ محض، والأخذ يحتاج موقعاً
+        # وسقفاً - ويجريه المتحكّم بـ_qd_claim كما يُجري تغييرَ
+        # الحالة. فالبحثُ لا يُغيّر، والمُغيّر لا يَبحث.
+        claimable = self._qd_claimable(upper)
+        if claimable:
+            return {'kind': 'claim', 'record': claimable}
+
         # الفرق بين "ليست لك" و"لا نعرفه" هو الفرق بين كيسٍ أخذه خطأً
         # من كاونتر الفرع وكيسٍ لشركة أخرى. والأول يُعاد إلى الرفّ،
         # والثاني لا شأن له بنا - ورسالةٌ واحدة لهما تُربك الرجل.
-        known = self.sudo().search_count([
-            '|', ('name', '=ilike', upper),
-            ('merchant_order_id', '=ilike', upper),
-        ]) or Sim.search_count([('serial', '=', serial)])
+        known = self.sudo().search_count(
+            code_domain) or Sim.search_count([('serial', '=', serial)])
         if known:
             _logger.info('مسحٌ لشحنة ليست في عهدة %s (id=%s): %s',
                          driver.name, driver.id, raw)
