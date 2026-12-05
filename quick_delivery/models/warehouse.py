@@ -42,10 +42,22 @@ def _load_payload(load):
         'name': load.name,
         'state': load.state,
         'self_claimed': load.self_claimed,
+        'blind': load.blind,
+        'store': load.store_id.display_name or '',
         'issued': load.issued_count,
         'delivered': load.delivered_count,
         'returned': load.returned_count,
         'open': load.missing_count,
+    }
+
+
+def _blind_line_payload(line):
+    """سطرُ عدٍّ على جواله: رمزٌ وإقرار - ولا شيءَ غيرهما نعرفه."""
+    return {
+        'id': line.id,
+        'code': line.parcel_code or '',
+        'outcome': line.outcome,
+        'changed': line.outcome_changed,
     }
 
 
@@ -61,6 +73,66 @@ class QuickDeliveryDriverKind(models.Model):
 
     load_ids = fields.One2many('quick.delivery.load', 'driver_id',
                                string='الحمولات')
+
+
+class QuickDeliveryStoreProximity(models.Model):
+    """هل المندوب عند هذا المستودع الآن؟
+
+    وموضعُ القاعدة الفرعُ لا الطلب: الأخذُ بالعدد لا طلبَ له أصلاً -
+    رمزٌ لم نرَه قبل أن يُمسح. فلو بقيت القاعدةُ على الطلب لاحتاج
+    وضعُ العدد قاعدةً ثانية، وقاعدتان للمسافة تنحرف إحداهما عن
+    الأخرى ولا يُدرى أيُّهما يحكم.
+    """
+    _inherit = 'quick.delivery.store'
+
+    def _qd_driver_distance(self, lat=None, lng=None, accuracy=None,
+                            fix_age=None):
+        """(المسافة بالأمتار، أبلا تحقّق؟).
+
+        وسياسةُ القراءة السيئة هي سياسةُ الوحدة نفسها: لا يُحتجّ بها
+        في الاتجاهين - لا تُثبت قرباً فتُقبل، ولا بُعداً فتُمنع. ولها
+        هنا سببٌ مادّيّ زائد: **جوفُ المستودع هو بعينه الموضع الذي
+        يموت فيه GPS** - سقفٌ معدنيّ وجدرانُ خرسانة. فمنعُ الأخذ بلا
+        قراءةٍ جيّدة يُعطّل الحالةَ الأولى التي بُني لها الباب،
+        ويُرسل الرجل إلى فناء المستودع يدور بجواله.
+        """
+        self.ensure_one()
+        Order = self.env['quick.delivery.order']
+        if lat is None or lng is None:
+            return None, True
+        if accuracy is not None and accuracy > Order._geofence_param(
+                'accuracy_m', DEFAULT_GEOFENCE_ACCURACY_M):
+            return None, True
+        if fix_age is not None and fix_age > MAX_FIX_AGE_SECONDS:
+            return None, True
+        metres = int(round(Order._haversine(lat, lng, self.lat, self.lng)
+                           * 1000))
+        return metres, False
+
+    def _qd_check_driver_is_here(self, lat=None, lng=None, accuracy=None,
+                                 fix_age=None, driver=None):
+        """يمنع الأخذ من بعيد، ويُرجع المسافة أو None.
+
+        وبلا هذا الحارس يفتح المندوبُ جواله من بيته فيأخذ الأقربَ
+        إليه وأعلى التحصيل، ويترك البعيدَ لمن يصل المستودع فعلاً.
+        """
+        self.ensure_one()
+        distance, unverified = self._qd_driver_distance(
+            lat, lng, accuracy, fix_age)
+        if unverified or distance is None:
+            return None
+        limit = self.env['quick.delivery.order']._geofence_param(
+            'store_m', DEFAULT_GEOFENCE_STORE_M) + int(accuracy or 0)
+        if distance > limit:
+            _logger.warning(
+                'أخذٌ مرفوض: %s من %s - يبعد %d م (السماح %d م).',
+                driver.name if driver else '?', self.display_name,
+                distance, limit)
+            raise ScanError(_(
+                'أنت على بُعد %(km).1f كم من المستودع. الأخذ يكون '
+                'عنده لا من بعيد.') % {'km': distance / 1000.0},
+                'too_far')
+        return distance
 
 
 class QuickDeliveryOrderWarehouse(models.Model):
@@ -113,29 +185,6 @@ class QuickDeliveryOrderWarehouse(models.Model):
             ('store_id.load_mode', '=', 'by_driver'),
         ] + self._qd_code_domain(code), limit=1)
 
-    def _qd_claim_distance(self, lat=None, lng=None, accuracy=None,
-                           fix_age=None):
-        """المسافة إلى المستودع، أو None إن لم تُثبت القراءةُ شيئاً.
-
-        وسياسة القراءة السيئة هي سياسةُ الوحدة نفسها: لا يُحتجّ بها
-        في الاتجاهين. ولها هنا سببٌ مادّيّ زائد - **جوفُ المستودع
-        هو بعينه الموضع الذي يموت فيه GPS**: سقفٌ معدنيّ وجدرانُ
-        خرسانة. فمنعُ الأخذ بلا قراءةٍ جيّدة يُعطّل الحالةَ الأولى
-        التي بُني لها الباب، ويُرسل الرجل إلى فناء المستودع يدور
-        بجواله.
-
-        فيُؤخذ، ويُوسَم السطرُ "بلا تحقّق" - فيُرى في الحمولة.
-        """
-        self.ensure_one()
-        if lat is None or lng is None:
-            return None
-        if accuracy is not None and accuracy > self._geofence_param(
-                'accuracy_m', DEFAULT_GEOFENCE_ACCURACY_M):
-            return None
-        if fix_age is not None and fix_age > MAX_FIX_AGE_SECONDS:
-            return None
-        return self._qd_distance_to('store', lat, lng)
-
     def _qd_claim(self, driver, code='', lat=None, lng=None,
                   accuracy=None, fix_age=None):
         """يأخذ المندوبُ الطرفَ بنفسه: إسنادٌ واستلامٌ وحمولةٌ بمسحة.
@@ -171,29 +220,16 @@ class QuickDeliveryOrderWarehouse(models.Model):
                     % {'max': store.max_claim, 'taken': taken},
                     'claim_limit')
 
-        distance = self._qd_claim_distance(lat, lng, accuracy, fix_age)
-        if distance is not None:
-            limit = self._geofence_param('store_m',
-                                         DEFAULT_GEOFENCE_STORE_M)
-            tolerance = limit + int(accuracy or 0)
-            if distance > tolerance:
-                # بلا هذا الحارس يفتح المندوبُ جواله من بيته فيأخذ
-                # الأقربَ إليه وأعلى التحصيل، ويترك البعيدَ لمن
-                # يصل المستودع فعلاً.
-                _logger.warning(
-                    'أخذٌ مرفوض: %s للطرف %s - يبعد %d م عن المستودع '
-                    '(السماح %d م).', driver.name, self.name, distance,
-                    tolerance)
-                raise ScanError(_(
-                    'أنت على بُعد %(km).1f كم من المستودع. الأخذ يكون '
-                    'عنده لا من بعيد.') % {'km': distance / 1000.0},
-                    'too_far')
+        distance, unverified = store._qd_driver_distance(
+            lat, lng, accuracy, fix_age)
+        store._qd_check_driver_is_here(lat, lng, accuracy, fix_age,
+                                       driver=driver)
 
         line = load.action_scan_out(code or self.name, order=self)
         line.sudo().write({
             'claimed_by_driver': True,
-            'claim_distance_m': distance if distance is not None else 0,
-            'claim_unverified': distance is None,
+            'claim_distance_m': distance or 0,
+            'claim_unverified': unverified,
         })
         _logger.info('أخذٌ بمسحة: %s أخذ %s من %s (حمولة %s).',
                      driver.name, self.name, store.display_name, load.name)
@@ -243,6 +279,32 @@ class QuickDeliveryLoad(models.Model):
     self_claimed = fields.Boolean(
         string='أخذها المندوب بنفسه', readonly=True, copy=False, index=True,
         help='فُتحت بمسحة المندوب في مستودعٍ ليس لنا فيه أمين.')
+    # حمولةٌ بالعدد: لا شحناتٍ مُسجَّلة عندنا، ورموزٌ لم نرَها قبل
+    # أن يمسحها. فلا عميلَ ولا عنوانَ ولا تحصيلَ ولا إبلاغَ تاجر -
+    # والسؤالُ الذي تُجيبه واحد: كم أخذ، وكم سلّم، وكم أرجع.
+    blind = fields.Boolean(
+        string='بالعدد - بلا معلومات شحنة', readonly=True, copy=False,
+        index=True)
+    store_id = fields.Many2one(
+        'quick.delivery.store', string='المستودع', index=True,
+        ondelete='restrict', readonly=True, copy=False,
+        help='من أين أخذ. وبه نعرف أيَّ تاجرٍ يُحاسَب، وبإحداثياته '
+             'يُمنع المسحُ من بعيد.')
+    client_id = fields.Many2one(
+        related='store_id.client_id', string='التاجر', store=True,
+        index=True)
+    # الضابطُ الوحيد الباقي في وضع العدد: بلا هذا الحقل تكون كلُّ
+    # الأرقام من فمٍ واحد - إقرارُ المندوب - والمراقبةُ حينها شكلٌ
+    # لا مضمون. فعددُ التاجر يُكتب كما قاله، ويُقارَن.
+    merchant_declared_count = fields.Integer(
+        string='التاجر يقول', copy=False,
+        help='ما يقوله مستودعُ التاجر أنه سلّمه للمندوب. صفرٌ = لم '
+             'يُسأل. والفرقُ عن "خرج معه" يظهر وحده.')
+    declared_gap = fields.Integer(
+        string='الفرق عن قول التاجر', compute='_compute_declared_gap',
+        store=True, index=True,
+        help='قولُ التاجر ناقصاً ما مسحه المندوب. موجبٌ = طرودٌ '
+             'سلّمها التاجر ولم تُمسح.')
     unverified_count = fields.Integer(
         string='أُخذ بلا تحقّق موقع', compute='_compute_counts', store=True,
         help='طرودٌ مسحها المندوب ولم يُثبت جهازُه قربَه من المستودع '
@@ -265,6 +327,14 @@ class QuickDeliveryLoad(models.Model):
     missing_count = fields.Integer(string='غير محسوب',
                                    compute='_compute_counts', store=True,
                                    index=True)
+
+    @api.depends('merchant_declared_count', 'issued_count')
+    def _compute_declared_gap(self):
+        for rec in self:
+            # صفرٌ يعني "لم يُسأل" لا "قال صفراً": فلو حُسب الفرق
+            # لظهرت كلُّ حمولةٍ لم يُسأل عنها كأنّ فيها نقصاً.
+            rec.declared_gap = (rec.merchant_declared_count - rec.issued_count
+                                if rec.merchant_declared_count else 0)
 
     @api.depends('line_ids.result', 'line_ids.claim_unverified')
     def _compute_counts(self):
@@ -324,6 +394,9 @@ class QuickDeliveryLoad(models.Model):
         return self.sudo().search([
             ('driver_id', '=', driver.id),
             ('self_claimed', '=', True),
+            # وحمولةُ العدّ لها بحثُها: كلتاهما يفتحها المندوب، ولو
+            # خُلطتا لأُضيف طرفٌ مُسجَّل إلى حمولةِ عدٍّ أو العكس.
+            ('blind', '=', False),
             ('state', '=', 'out'),
             ('date', '=', fields.Date.context_today(self)),
         ], order='id desc', limit=1)
@@ -346,6 +419,112 @@ class QuickDeliveryLoad(models.Model):
             'self_claimed': True,
             'state': 'out',
             'note': _('فُتحت بمسحة المندوب - أخذ بنفسه من المستودع.'),
+        })
+
+    # ------------------------------------------------ الحمولة بالعدد
+    @api.model
+    def _qd_find_blind_load(self, driver):
+        """حمولةُ العدد المفتوحة لهذا المندوب - بحثاً بلا إنشاء.
+
+        واحدةٌ في وقتٍ واحد ولو تعدّدت المستودعات: لو فُتحت له اثنتان
+        لصار كلُّ مسحةٍ سؤالاً "في أيّهما؟" وهو واقفٌ بكرتونٍ في يده.
+        فيُقفل الأولى ثم يفتح الثانية - والجردُ يبقى لكل مستودعٍ
+        وحده، وهو ما يُحاسَب به التاجر.
+        """
+        return self.sudo().search([
+            ('driver_id', '=', driver.id),
+            ('blind', '=', True),
+            ('state', '=', 'out'),
+        ], order='id desc', limit=1)
+
+    @api.model
+    def _qd_open_blind_load(self, driver, store, lat=None, lng=None,
+                            accuracy=None, fix_age=None):
+        """يفتح حمولةَ عدٍّ على مستودعٍ بعينه."""
+        if driver.driver_kind != 'warehouse':
+            raise ScanError(_(
+                'حسابك مندوبُ توصيلٍ فوري، لا مندوبَ مستودع. راجع '
+                'غرفة العمليات ليُحوَّل نوعُ حسابك.'),
+                'not_warehouse_driver')
+        if not store or store.load_mode != 'by_driver_blind':
+            raise ScanError(_(
+                'هذا المستودع لا يُؤخذ منه بالعدد.'), 'not_blind_store')
+        open_load = self._qd_find_blind_load(driver)
+        if open_load:
+            if open_load.store_id == store:
+                return open_load
+            raise ScanError(_(
+                'معك حمولة %(load)s من %(store)s لم تُقفل. أنهِ ما '
+                'فيها أولاً.') % {'load': open_load.name,
+                                  'store': open_load.store_id.display_name},
+                'load_open')
+        store._qd_check_driver_is_here(lat, lng, accuracy, fix_age,
+                                       driver=driver)
+        load = self.sudo().create({
+            'driver_id': driver.id,
+            'date': fields.Date.context_today(self),
+            'self_claimed': True,
+            'blind': True,
+            'store_id': store.id,
+            'state': 'out',
+            'note': _('فُتحت بمسحة المندوب - أخذٌ بالعدد من %s.')
+            % store.display_name,
+        })
+        _logger.info('حمولة عدٍّ مفتوحة: %s في %s (%s).',
+                     driver.name, store.display_name, load.name)
+        return load
+
+    def action_take_blind(self, code, lat=None, lng=None, accuracy=None,
+                          fix_age=None):
+        """يأخذ المندوب طرفاً لا نعرف عنه إلا رمزَه.
+
+        ولا سطرَ بلا رمز: كلُّ طردٍ في مستودعات التجّار ملصقٌ عليه
+        باركود، فسطرٌ بلا رمزٍ لا يُحتاج - ويُنفخ به العدد.
+        """
+        self.ensure_one()
+        if not self.blind or self.state != 'out':
+            raise ScanError(_('حمولة %s ليست حمولةَ عدٍّ مفتوحة.')
+                            % self.name, 'load_closed')
+        upper = (code or '').strip().upper()
+        if not upper:
+            raise ScanError(_('لم يُقرأ رمز - أعد المسح.'), 'empty_code')
+        Line = self.env['quick.delivery.load.line'].sudo()
+        mine = Line.search([('load_id', '=', self.id),
+                            ('parcel_code', '=', upper)], limit=1)
+        if mine:
+            # المسحُ السريع يُكرّر بالخطأ، ولولا الرفض لانتفخ "خرج
+            # معه" وظهر فرقٌ ليس فرقاً.
+            raise ScanError(_('الرمز %s ممسوحٌ في حمولتك بالفعل.')
+                            % upper, 'already_scanned')
+        # ونفسُ الرمز في حمولةٍ أخرى مفتوحةٍ من نفس المستودع: كرتونٌ
+        # واحد لا يكون مع رجلين. والنطاقُ على المستودع لا على الجدول
+        # كلّه - رموزُ تاجرَين قد تتصادم ولا شأن لأحدهما بالآخر.
+        elsewhere = Line.search([
+            ('parcel_code', '=', upper),
+            ('load_id', '!=', self.id),
+            ('load_id.blind', '=', True),
+            ('load_id.state', '=', 'out'),
+            ('load_id.store_id', '=', self.store_id.id),
+            ('outcome', '=', 'open'),
+        ], limit=1)
+        if elsewhere:
+            raise ScanError(_(
+                'الرمز %(code)s مع %(driver)s في حمولة %(load)s.')
+                % {'code': upper,
+                   'driver': elsewhere.load_id.driver_id.name,
+                   'load': elsewhere.load_id.name},
+                'with_another_driver')
+
+        distance, unverified = self.store_id._qd_driver_distance(
+            lat, lng, accuracy, fix_age)
+        self.store_id._qd_check_driver_is_here(lat, lng, accuracy, fix_age,
+                                               driver=self.driver_id)
+        return Line.create({
+            'load_id': self.id,
+            'parcel_code': upper,
+            'claimed_by_driver': True,
+            'claim_distance_m': distance or 0,
+            'claim_unverified': unverified,
         })
 
     def _qd_accepts_scan_out(self):
@@ -502,9 +681,37 @@ class QuickDeliveryLoadLine(models.Model):
 
     load_id = fields.Many2one('quick.delivery.load', string='الحمولة',
                               required=True, index=True, ondelete='cascade')
+    # غيرُ مطلوب: سطرُ العدّ لا شحنةَ له - رمزٌ لم نرَه قبل أن
+    # يُمسح، ولا عميلَ له ولا عنوان.
     order_id = fields.Many2one('quick.delivery.order', string='الشحنة',
-                               required=True, index=True,
-                               ondelete='restrict')
+                               index=True, ondelete='restrict')
+    parcel_code = fields.Char(
+        string='رمز الطرف', readonly=True, index=True, copy=False,
+        help='ما قرأه الماسح في وضع العدّ. هو كلُّ ما نعرفه عن هذا '
+             'الطرف - لا عميلَ ولا عنوان.')
+    blind = fields.Boolean(related='load_id.blind', store=True, index=True,
+                           string='بالعدد')
+    client_id = fields.Many2one(related='load_id.client_id', store=True,
+                                string='التاجر', index=True)
+    # مآلٌ يُكتب لا يُشتَق: في وضع العدّ لا حالةَ شحنةٍ تُقرأ، فإقرارُ
+    # المندوب هو الخبر كلّه - ويُختم بوقته وموقعه.
+    outcome = fields.Selection([
+        ('open', 'ما زال معه'),
+        ('delivered', 'سُلّم'),
+        ('returned', 'رجع للمستودع'),
+    ], string='إقرار المندوب', default='open', required=True, index=True,
+        copy=False)
+    outcome_at = fields.Datetime(string='وقت الإقرار', readonly=True,
+                                 copy=False)
+    outcome_lat = fields.Float(string='Lat الإقرار', digits=(10, 7),
+                               readonly=True, copy=False)
+    outcome_lng = fields.Float(string='Lng الإقرار', digits=(10, 7),
+                               readonly=True, copy=False)
+    # الضغطُ الخاطئ يحدث: "سُلّم" مكان "رجع" ويدٌ مشغولة بالكرتون.
+    # فالتغييرُ مسموح والحمولةُ مفتوحة - ومُعلَّمٌ. ومنعُه يجعله
+    # يتصل بغرفة العمليات، فيُغيَّر بلا أثرٍ أصلاً.
+    outcome_changed = fields.Boolean(string='غُيّر الإقرار', readonly=True,
+                                     copy=False, index=True)
     driver_id = fields.Many2one(related='load_id.driver_id', store=True,
                                 string='المندوب', index=True)
     scan_code = fields.Char(string='الرمز الممسوح', readonly=True)
@@ -538,19 +745,70 @@ class QuickDeliveryLoadLine(models.Model):
         'unique(load_id, order_id)',
         'الشحنة ممسوحة في هذه الحمولة بالفعل.')
 
-    @api.depends('returned_at', 'order_id.state')
+    @api.depends('returned_at', 'order_id.state', 'outcome', 'blind')
     def _compute_result(self):
         for rec in self:
-            if rec.returned_at:
+            if rec.blind:
+                # لا حالةَ شحنةٍ تُقرأ: الإقرارُ هو المآل.
+                rec.result = rec.outcome
+            elif rec.returned_at:
                 rec.result = 'returned'
             elif rec.order_id.state == 'delivered':
                 rec.result = 'delivered'
             else:
                 rec.result = 'open'
 
-    @api.constrains('order_id')
-    def _check_order_is_warehouse(self):
+    @api.constrains('order_id', 'parcel_code', 'blind')
+    def _check_line_has_a_subject(self):
+        """سطرٌ بلا شحنةٍ ولا رمز لا يُحاسَب عليه أحد.
+
+        وهو الطريق الذي يُنفخ به العدد: "أخذت عشرين" بلا عشرين
+        رمزاً. وكلُّ طردٍ في مستودعات التجّار ملصقٌ عليه باركود،
+        فلا حاجةَ إليه أصلاً.
+        """
         for rec in self:
-            if not rec.order_id.is_warehouse:
+            if rec.blind:
+                if not rec.parcel_code:
+                    raise ValidationError(_(
+                        'سطرُ عدٍّ بلا رمز: كلُّ طردٍ يُمسح برمزه.'))
+            elif not rec.order_id:
+                raise ValidationError(_(
+                    'سطرُ حمولةٍ بلا شحنة.'))
+            elif not rec.order_id.is_warehouse:
                 raise ValidationError(
                     _('الشحنة %s ليست شحنة مستودع.') % rec.order_id.name)
+
+    _code_once_per_load = models.Constraint(
+        'unique(load_id, parcel_code)',
+        'هذا الرمز ممسوحٌ في هذه الحمولة بالفعل.')
+
+    def action_qd_set_outcome(self, outcome, lat=None, lng=None):
+        """إقرارُ المندوب عن طرفٍ بعينه: سُلّم أو رجع.
+
+        وقيمتُه ليست أنه إثبات - لا عميلَ نسأله ولا رمزَ تحقّق. بل
+        أنه يُقال **عن كل طرفٍ، في لحظته ومكانه**، لا عدداً يُسرده
+        آخر اليوم من ذاكرته. فمن أخذ عشرين وأقرّ بسبعة عشر يُسأل عن
+        ثلاثةٍ مُحدَّدة برموزها، لا عن "ثلاثة".
+        """
+        self.ensure_one()
+        if outcome not in ('delivered', 'returned', 'open'):
+            raise ScanError(_('إقرار غير معروف: %s') % outcome,
+                            'bad_outcome')
+        if not self.blind:
+            raise ScanError(_(
+                'هذه شحنةٌ مُسجَّلة - تُغلق من شاشة الطلب لا من '
+                'الحمولة.'), 'not_blind_line')
+        if self.load_id.state != 'out':
+            raise ScanError(_('حمولة %s مُقفَلة.') % self.load_id.name,
+                            'load_closed')
+        vals = {'outcome': outcome, 'outcome_at': fields.Datetime.now()}
+        if lat is not None and lng is not None:
+            vals.update({'outcome_lat': lat, 'outcome_lng': lng})
+        if self.outcome != 'open' and self.outcome != outcome:
+            vals['outcome_changed'] = True
+            _logger.warning(
+                'إقرار مُغيَّر: %s للرمز %s في %s - من %s إلى %s.',
+                self.load_id.driver_id.name, self.parcel_code,
+                self.load_id.name, self.outcome, outcome)
+        self.sudo().write(vals)
+        return True

@@ -60,6 +60,10 @@
               parent="menu_quick_drivers_section"
               action="action_qd_loads" sequence="3"
               groups="quick_delivery.group_qd_dispatcher"/>
+    <menuitem id="menu_qd_load_lines" name="الطرود - ما سُلّم وما رجع"
+              parent="menu_quick_drivers_section"
+              action="action_qd_load_lines" sequence="4"
+              groups="quick_delivery.group_qd_dispatcher"/>
     <menuitem id="menu_quick_push" name="إشعارات المندوبين"
               parent="menu_quick_drivers_section"
               action="action_quick_delivery_push" sequence="8"

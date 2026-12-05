@@ -50,6 +50,10 @@ class TestDriverAppShell(HttpCase):
             ('scanTitle', 'المسح تحقّقٌ أو أخذٌ: العنوان يُفرّق'),
             ('scanHome', 'موضع المسح بلا طلب - الأخذ من مستودع تاجر'),
             ('scanSlot', 'موضعه في مجرى خطوات طلبٍ مفتوح'),
+            ('blindOpenBox', 'فتحُ حمولة عدٍّ من مستودع تاجر'),
+            ('blindStore', 'اختيار المستودع - والمسافة تُفرّق بين متشابهَي الاسم'),
+            ('blindList', 'ما بقي في يده: رمزٌ وزرّان'),
+            ('blindDoneToggle', 'تصحيحُ ضغطةٍ خاطئة - ولولاه لاتصل بغرفة العمليات'),
         ):
             self.assertIn('id="%s"' % element, page,
                           'العنصر %s غاب عن الصفحة: %s' % (element, why))
@@ -82,16 +86,40 @@ class TestDriverAppShell(HttpCase):
         self.assertIn('withFixAge(entry.body)', script)
         self.assertIn("body.pos_at", script)
 
-    def test_only_state_changes_are_queued(self):
-        """القبول قرارُ الخادم، والمسح سؤالٌ يُجيب عنه - وحفظُهما
-        يعني أن نقول "تم" ولا شيء تمّ."""
+    def _function_body(self, script, name):
+        """جسمُ دالةٍ بعينها: القاعدة على ما تفعله الدالة لا على
+        عددِ مواضعَ في الملف. وعدٌّ في ملفٍ كامل يكسره كلُّ إضافةٍ
+        مشروعة، فيُصلَح الحارسُ بالرقم ولا يُراجَع معناه.
+
+        والقطعُ عند أول دالةٍ **في مستواها** (أربع مسافات): القطعُ
+        عند أي 'function ' يقف عند أول رِدّة - 'then(function ...' -
+        فيبدو جسمُ الدالة خالياً مما فيه بعدها.
+        """
+        head = '\n    function %s' % name
+        start = script.index(head)
+        nxt = script.find('\n    function ', start + len(head))
+        return script[start:nxt if nxt != -1 else len(script)]
+
+    def test_only_physical_acts_are_queued(self):
+        """"وصلت، استلمت، سلّمت، رجع" أفعالٌ مادّية جرت فعلاً،
+        وتأخّرُ إبلاغها لا يُكذّبها - فتُحفظ.
+
+        أما **القبول** فقرارُ الخادم: قد يكون الطلب أُسنِد لغيرك.
+        و**المسح** سؤالٌ يُجيب عنه الخادم. فحفظُهما يعني أن نقول
+        "تم" ولا شيء تمّ.
+        """
         script = self._asset(APP_JS)
-        self.assertNotIn('enqueue(order.id, { state', script)
-        # القبول والمسح يمرّان بـcallApi مباشرةً بلا صندوق
-        self.assertIn('function acceptOrder', script)
-        self.assertIn('function submitScan', script)
-        # ولا يُحفظ إلا من موضع واحد - submitStatus
-        self.assertEqual(script.count('if (enqueue('), 1)
+        for name in ('acceptOrder', 'submitScan'):
+            self.assertNotIn('enqueue(', self._function_body(script, name),
+                             'صار %s يُحفظ في الصندوق - وهو ليس فعلاً '
+                             'مادّياً' % name)
+        # والحفظُ من موضعَين لا أكثر: تغييرُ حالة طلبٍ مُسجَّل،
+        # وإقرارُ طرفٍ في حمولة عدّ. وكلاهما فعلٌ جرى.
+        for name in ('submitStatus', 'setBlindOutcome'):
+            self.assertIn('enqueue(', self._function_body(script, name),
+                          'توقّف %s عن الحفظ - يضيع العمل بانقطاع '
+                          'الشبكة' % name)
+        self.assertEqual(script.count('if (enqueue('), 2)
 
     # ------------------------------------------- الأخذ من المستودع
     def test_the_scan_box_is_not_locked_inside_the_order_card(self):
@@ -118,9 +146,7 @@ class TestDriverAppShell(HttpCase):
         الصواب مع الخطأ.
         """
         script = self._asset(APP_JS)
-        start = script.index('function submitScan')
-        body = script[start:script.index('function ', start + 20)]
-        self.assertNotIn('!order', body,
+        self.assertNotIn('!order', self._function_body(script, 'submitScan'),
                          'مسحُ المندوب عاد يشترط طلباً مفتوحاً')
         self.assertIn('function renderScan', script)
 
@@ -138,6 +164,23 @@ class TestDriverAppShell(HttpCase):
         for code in ('not_your_shipment', 'too_far', 'claim_limit'):
             self.assertIn("'%s'" % code, script,
                           'الرفض %s بلا اهتزاز' % code)
+
+    def test_the_blind_screen_shows_a_code_and_nothing_it_lacks(self):
+        """شاشةٌ تُشبه شاشة الطلب تُوهم المندوب أن تحتها بياناً،
+        فيبحث عن عنوانٍ لا وجود له. ولا نملك هنا إلا الرمز."""
+        script = self._asset(APP_JS)
+        for symbol in ('function renderBlind', 'function renderBlindList',
+                       'function setBlindOutcome', 'function fetchWarehouses',
+                       'function openBlindLoad', 'function pendingOutcomeFor'):
+            self.assertIn(symbol, script, 'غاب %s' % symbol)
+
+    def test_a_blind_declaration_survives_a_dead_signal(self):
+        """إقرارٌ عن فعلٍ مادّيّ جرى فعلاً لا يضيع لأجل برجٍ ضعيف -
+        وجوفُ المستودع هو بعينه موضعُ انقطاع الشبكة. والصندوق صار
+        يحمل عنوانه، فلم يبقَ مربوطاً بمسار حالة الطلب وحده."""
+        script = self._asset(APP_JS)
+        self.assertIn("'/api/v1/driver/blind/outcome')", script)
+        self.assertIn('entry.url', script)
 
     # ------------------------------------------- نوافذ النظام
     def test_no_blocking_native_dialog_remains(self):
@@ -173,7 +216,9 @@ class TestDriverAppShell(HttpCase):
     def test_the_new_elements_have_styles(self):
         css = self._asset(APP_CSS)
         for rule in ('.qd-outbox-bar', '.qd-leg__addr', '.qd-mini',
-                     '.qd-btn--wa', '.qd-sim', '.qd-load-bar'):
+                     '.qd-btn--wa', '.qd-sim', '.qd-load-bar',
+                     '.qd-blind__row', '.qd-blind__code',
+                     '.qd-blind__btn'):
             self.assertIn(rule, css, 'النمط %s غائب' % rule)
 
     # ------------------------------------------- لا شبكة خارجية

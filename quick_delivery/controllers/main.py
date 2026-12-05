@@ -13,7 +13,7 @@ from odoo.tools import file_open
 from ..models.custody import ScanError
 from ..models.intake import MAX_BODY_BYTES
 from ..models.service_level import ServiceLevelError
-from ..models.warehouse import _load_payload
+from ..models.warehouse import _blind_line_payload, _load_payload
 
 _logger = logging.getLogger(__name__)
 
@@ -1032,6 +1032,126 @@ class QuickCommerceController(http.Controller):
         devices.unlink()
         return _json_response({'status': 'unsubscribed'})
 
+    # ================================================================
+    # الحمولة بالعدد: مستودعٌ لا نحمل عن شحناته شيئاً
+    # ================================================================
+    _BLIND_STATUS = {
+        'not_warehouse_driver': 403,
+        'not_blind_store': 403,
+        'load_open': 409,
+        'load_closed': 409,
+        'already_scanned': 409,
+        'with_another_driver': 409,
+        'too_far': 403,
+        'empty_code': 400,
+        'bad_outcome': 400,
+        'not_blind_line': 400,
+    }
+
+    def _blind_refusal(self, error):
+        return BadRequest(str(error),
+                          self._BLIND_STATUS.get(error.qd_code, 400),
+                          code=error.qd_code)
+
+    @http.route('/api/v1/driver/warehouses', type='http', auth='none',
+                methods=['POST'], csrf=False, save_session=False,
+                readonly=True)
+    @api_endpoint
+    def driver_warehouses(self, **kwargs):
+        """المستودعات التي يُؤخذ منها بالعدد، الأقربُ أولاً.
+
+        والمسافة تُرسل ليختار بعينه لا بالاسم: "مستودع العثيم" قد
+        يكون اسمَ ثلاثةٍ في ثلاث مدن، واختيارُ الخطأ يُعلّق حمولةً
+        على تاجرٍ لم يُسلّم شيئاً.
+        """
+        driver = _session_driver()
+        data = _body_json()
+        lat = _optional_float(data.get('lat'))
+        lng = _optional_float(data.get('lng'))
+        stores = request.env['quick.delivery.store'].sudo().search(
+            [('load_mode', '=', 'by_driver_blind')])
+        Order = request.env['quick.delivery.order'].sudo()
+        rows = []
+        for store in stores:
+            distance = None
+            if lat is not None and lng is not None:
+                distance = int(round(Order._haversine(
+                    lat, lng, store.lat, store.lng) * 1000))
+            rows.append({'id': store.id, 'name': store.display_name,
+                         'city': store.city or '', 'distance_m': distance})
+        rows.sort(key=lambda row: (row['distance_m'] is None,
+                                   row['distance_m'] or 0))
+        return _json_response({'status': 'success', 'warehouses': rows})
+
+    @http.route('/api/v1/driver/blind/open', type='http', auth='none',
+                methods=['POST'], csrf=False, save_session=False,
+                readonly=False)
+    @api_endpoint
+    def driver_blind_open(self, **kwargs):
+        """يفتح حمولةَ عدٍّ على مستودعٍ اختاره المندوب."""
+        driver = _session_driver()
+        _throttle('driver', 'blind-open-%s' % driver.id)
+        data = _body_json()
+        store_id = data.get('store_id')
+        try:
+            store_id = int(store_id)
+        except (TypeError, ValueError):
+            raise BadRequest(_('اختر المستودع.'), 400,
+                             code='store_required')
+        store = request.env['quick.delivery.store'].sudo().browse(store_id)
+        if not store.exists():
+            raise BadRequest(_('مستودع غير معروف.'), 404,
+                             code='unknown_store')
+        try:
+            load = request.env['quick.delivery.load'].sudo(
+            )._qd_open_blind_load(
+                driver, store,
+                lat=_optional_float(data.get('lat')),
+                lng=_optional_float(data.get('lng')),
+                accuracy=_optional_float(data.get('accuracy')),
+                fix_age=_optional_float(data.get('fix_age')))
+        except ScanError as error:
+            raise self._blind_refusal(error)
+        payload = {'status': 'success',
+                   'message': _('حمولة %(load)s مفتوحة من %(store)s. '
+                                'امسح الطرود التي تأخذها.')
+                   % {'load': load.name,
+                      'store': store.display_name}}
+        payload.update(self._driver_state(driver))
+        return _json_response(payload)
+
+    @http.route('/api/v1/driver/blind/outcome', type='http', auth='none',
+                methods=['POST'], csrf=False, save_session=False,
+                readonly=False)
+    @api_endpoint
+    def driver_blind_outcome(self, **kwargs):
+        """إقرارُ المندوب عن طرفٍ بعينه: سُلّم أو رجع للمستودع."""
+        driver = _session_driver()
+        _throttle('driver', 'blind-outcome-%s' % driver.id)
+        data = _body_json()
+        try:
+            line_id = int(data.get('line_id'))
+        except (TypeError, ValueError):
+            raise BadRequest(_('سطر غير معروف.'), 400, code='bad_line')
+        line = request.env['quick.delivery.load.line'].sudo().browse(line_id)
+        # سطرُ غيره لا يُغلق من جواله: الحمولة لمندوبٍ بعينه.
+        if not line.exists() or line.load_id.driver_id != driver:
+            raise BadRequest(_('هذا السطر ليس في حمولتك.'), 403,
+                             code='not_your_line')
+        try:
+            line.action_qd_set_outcome(
+                data.get('outcome'),
+                lat=_optional_float(data.get('lat')),
+                lng=_optional_float(data.get('lng')))
+        except ScanError as error:
+            raise self._blind_refusal(error)
+        payload = {'status': 'success',
+                   'message': _('سُلّم %s.') % line.parcel_code
+                   if line.outcome == 'delivered'
+                   else _('رجع %s للمستودع.') % line.parcel_code}
+        payload.update(self._driver_state(driver))
+        return _json_response(payload)
+
     # مسحٌ واحد لكل شيء: رقم الشحنة (رقمنا أو رقم التاجر) أو رقم
     # الشريحة. والمندوب لا يختار النوع - يمسح والخادم يعرف.
     _SCAN_STATUS = {
@@ -1059,6 +1179,36 @@ class QuickCommerceController(http.Controller):
         _throttle('driver', 'scan-%s' % driver.id)
         data = _body_json()
         Order = request.env['quick.delivery.order'].sudo()
+        Load = request.env['quick.delivery.load'].sudo()
+
+        # حمولةُ عدٍّ مفتوحة تُحوّل معنى المسح كلَّه: الرموزُ هناك لم
+        # نرَها قبل أن تُمسح، فلا "غير معروف" في مستودعٍ لا نحمل عن
+        # شحناته شيئاً. ويبقى ما في عهدته أسبقَ - فلو مسح طرفاً
+        # مُسجَّلاً بيده أُجيب عنه لا عن حمولة العدّ.
+        blind = Load._qd_find_blind_load(driver)
+        if blind:
+            held = Order._qd_scan_held(driver, data.get('code'))
+            if not held:
+                try:
+                    line = blind.action_take_blind(
+                        data.get('code'),
+                        lat=_optional_float(data.get('lat')),
+                        lng=_optional_float(data.get('lng')),
+                        accuracy=_optional_float(data.get('accuracy')),
+                        fix_age=_optional_float(data.get('fix_age')))
+                except ScanError as error:
+                    raise self._blind_refusal(error)
+                blind.invalidate_recordset()
+                payload = {
+                    'status': 'success', 'kind': 'blind', 'took': True,
+                    'code': line.parcel_code,
+                    'message': _('أخذتَ %(code)s. معك %(count)s طرفاً.')
+                    % {'code': line.parcel_code,
+                       'count': blind.missing_count},
+                }
+                payload.update(self._driver_state(driver))
+                return _json_response(payload)
+
         try:
             match = Order._qd_scan(driver, data.get('code'))
         except ScanError as error:
@@ -1158,6 +1308,8 @@ class QuickCommerceController(http.Controller):
                       focus_id=None):
         self._write_driver_presence(driver, lat, lng, set_status)
         Order = request.env['quick.delivery.order'].sudo()
+        Load = request.env['quick.delivery.load'].sudo()
+        blind = Load._qd_find_blind_load(driver)
         # كلّها لا واحدة: مندوب المستودع يحمل حمولة. و limit=1 كانت
         # تُعطيه طرفاً واحداً عشوائياً من عشرين، فلا يستطيع إغلاق
         # البقية أصلاً.
@@ -1190,9 +1342,16 @@ class QuickCommerceController(http.Controller):
             # حمولةُ اليوم التي يأخذ فيها بنفسه، إن فُتحت. والتطبيق
             # يحتاجها ليقول "معك ١٢ من حمولة QDL-0003" - فالرجل الذي
             # لا يرى عدَّ ما أخذه يعدُّه بيده على الكرتون.
-            'load': _load_payload(
-                request.env['quick.delivery.load'].sudo(
-                )._qd_find_driver_load(driver)),
+            'load': _load_payload(Load._qd_find_driver_load(driver)),
+            # حمولةُ العدّ وما بقي في يده منها: لا عنوانَ ولا عميل -
+            # رمزٌ وزرّان. وهذا كلُّ ما نملك عن هذه الطرود.
+            'blind_load': _load_payload(blind),
+            'blind_lines': [_blind_line_payload(line) for line
+                            in blind.line_ids.filtered(
+                                lambda rec: rec.outcome == 'open')],
+            'blind_done': [_blind_line_payload(line) for line
+                           in blind.line_ids.filtered(
+                               lambda rec: rec.outcome != 'open')[-20:]],
         }
         if order:
             payload['order'] = _order_payload(order)

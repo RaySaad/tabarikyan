@@ -167,6 +167,38 @@
                         <div id="parcelList" class="qd-parcels__list"/>
                     </div>
 
+                    <!-- حمولة بالعدد: مستودعٌ لا نحمل عن شحناته شيئاً.
+                         والاختيارُ بخطوتين لا بقائمةٍ دائمة - جلبُ
+                         المستودعات نداءٌ لا يُعاد في كل استطلاع. -->
+                    <div id="blindOpenBox" class="qd-card qd-blind hidden">
+                        <h3 class="qd-pod__title">أو خذ بالعدد من مستودع</h3>
+                        <p class="qd-pod__hint">
+                            مستودعٌ لا شحناتِ فيه مُسجَّلة عندنا: تمسح
+                            رموزَ ما أخذتَ، ثم تُعلّم كلَّ طرفٍ
+                            "سُلّم" أو "رجع".
+                        </p>
+                        <button id="blindPickBtn"
+                                class="qd-btn qd-btn--ghost"
+                                type="button">اختر المستودع</button>
+                        <div id="blindPickRow" class="qd-blind__pick hidden">
+                            <select id="blindStore" class="qd-field"/>
+                            <button id="blindOpenBtn"
+                                    class="qd-btn qd-btn--primary"
+                                    type="button">افتح الحمولة</button>
+                        </div>
+                    </div>
+
+                    <!-- ما بقي في يده من حمولة العدّ: رمزٌ وزرّان.
+                         ولا شاشةَ طلبٍ لها - شاشةٌ تُشبهها تُوهمه أن
+                         تحتها بياناً فيبحث عن عنوانٍ لا وجود له. -->
+                    <div id="blindBox" class="qd-card qd-blind hidden">
+                        <h3 class="qd-pod__title" id="blindTitle">معك 0 طرفاً</h3>
+                        <div id="blindList" class="qd-blind__list"/>
+                        <button id="blindDoneToggle" class="qd-mini hidden"
+                                type="button">ما تمّ (0)</button>
+                        <div id="blindDoneList" class="qd-blind__list hidden"/>
+                    </div>
+
                     <!-- موضعُ الصندوق يختلف ولا يختلف عددُه: بلا طلبٍ
                          يقف هنا وحده (الأخذ من مستودع تاجر)، ومع طلبٍ
                          مفتوح يُنقل إلى مجرى الخطوات حيث يُمسح فعلاً.

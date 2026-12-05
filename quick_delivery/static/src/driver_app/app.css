@@ -489,3 +489,24 @@ label.qd-label { display: block; font-size: .85rem; font-weight: 600; margin-bot
     color: var(--ink-soft); font-size: .85rem; font-weight: 700;
     text-align: center; line-height: 1.6;
 }
+
+/* الحمولة بالعدد: رمزٌ وزرّان. والرمز بخطٍّ أحاديّ العرض وLTR -
+   يُقارَن بالعين بما على الكرتون، والخطُّ المتناسب يجعل I و1
+   و O و 0 سواء. */
+.qd-blind__pick { display: flex; gap: 8px; margin-top: 10px; }
+.qd-blind__pick select { flex: 1 1 auto; min-width: 0; }
+.qd-blind__list { display: flex; flex-direction: column; gap: 8px; }
+.qd-blind__row {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px;
+    background: #fff;
+}
+.qd-blind__code {
+    flex: 1 1 120px; min-width: 0; direction: ltr; text-align: left;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: .95rem; font-weight: 700; color: var(--ink);
+    word-break: break-all; -webkit-user-select: text; user-select: text;
+}
+.qd-blind__state { font-size: .82rem; font-weight: 700; color: var(--muted); }
+.qd-blind__btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.qd-blind__btn { min-height: 40px; font-size: .88rem; padding: 0 14px; }

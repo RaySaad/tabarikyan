@@ -50,6 +50,13 @@
     var driverKind = 'instant';
     // حمولةُ اليوم التي يأخذ فيها بنفسه من مستودع تاجر، إن فُتحت.
     var load = {};
+    // حمولةُ العدّ: مستودعٌ لا نحمل عن شحناته شيئاً. والسطرُ رمزٌ
+    // وإقرار، لا عميلَ ولا عنوان - فلا تُعاد عليه شاشةُ الطلب.
+    var blindLoad = {};
+    var blindLines = [];
+    var blindDone = [];
+    var blindShowDone = false;
+    var warehouses = [];
     // الصندوق الصادر: ما ضغطه المندوب ولم تحمله الشبكة.
     var OUTBOX_KEY = 'qd_driver_outbox';
     // اثنتا عشرة ساعة: وردية كاملة وزيادة. وما مضى عليه أكثر لا
@@ -139,8 +146,27 @@
         return null;
     }
 
-    function enqueue(orderId, body) {
-        outbox.push({ order_id: orderId, body: body, at: Date.now() });
+    function pendingOutcomeFor(lineId) {
+        for (var i = 0; i < outbox.length; i++) {
+            if (outbox[i].body && outbox[i].body.line_id === lineId) {
+                return outbox[i].body.outcome;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * الصندوق يحمل عنوانَه: كان مربوطاً بمسار حالةِ الطلب وحده،
+     * فإقرارُ طرفٍ في حمولة عدٍّ - "سُلّم"، "رجع" - لا يُحفظ. وهو
+     * بعينه ما يجري في جوف المستودع حيث تموت الشبكة.
+     *
+     * و url اختياريّ ليبقى ما في جوال المندوب من النسخة السابقة
+     * قابلاً للإرسال: مدخلٌ قديم بلا عنوان يُرسل إلى مسار الطلب
+     * كما كان.
+     */
+    function enqueue(orderId, body, url) {
+        outbox.push({ order_id: orderId, body: body, at: Date.now(),
+                      url: url || null });
         if (!saveOutbox()) {
             outbox.pop();
             renderOutbox();
@@ -183,8 +209,9 @@
                   + 'العمليات', 'error');
             return Promise.resolve();
         }
-        return callApi('/api/v1/driver/order/' + entry.order_id + '/status',
-                       withFixAge(entry.body))
+        var url = entry.url
+            || ('/api/v1/driver/order/' + entry.order_id + '/status');
+        return callApi(url, withFixAge(entry.body))
             .then(function () {
                 outbox.shift();
                 saveOutbox();
@@ -670,8 +697,12 @@
         parcels = data.parcels || [];
         driverKind = data.driver_kind || 'instant';
         load = data.load || {};
+        blindLoad = data.blind_load || {};
+        blindLines = data.blind_lines || [];
+        blindDone = data.blind_done || [];
         renderParcels();
         renderLoad();
+        renderBlind();
         // الطرف الذي خرج من الحمولة (سُلّم أو رجع) لا يبقى مختاراً.
         if (focusId && !parcels.some(function (item) {
             return item.id === focusId;
@@ -792,15 +823,19 @@
 
     function renderLoad() {
         var bar = $('loadBar');
-        if (!load || !load.name) {
+        // حمولةُ العدّ أولاً إن كانت مفتوحة: هي ما يعمل فيه الآن.
+        var shown = (blindLoad && blindLoad.name) ? blindLoad : load;
+        if (!shown || !shown.name) {
             bar.classList.add('hidden');
             return;
         }
         bar.classList.remove('hidden');
-        var text = 'حمولة ' + load.name + ': أخذتَ ' + (load.issued || 0)
-            + ' · سُلّم ' + (load.delivered || 0)
-            + ' · معك ' + (load.open || 0);
-        $('loadText').textContent = text;
+        var head = 'حمولة ' + shown.name;
+        if (shown.store) { head += ' - ' + shown.store; }
+        $('loadText').textContent = head + ': أخذتَ ' + (shown.issued || 0)
+            + ' · سُلّم ' + (shown.delivered || 0)
+            + ' · رجع ' + (shown.returned || 0)
+            + ' · معك ' + (shown.open || 0);
     }
 
     // صندوقٌ واحد لكل مسح: تحقّقٌ من شحنةٍ في يده، أو أخذُ طرفٍ
@@ -831,10 +866,19 @@
             var claiming = driverKind === 'warehouse';
             scan.classList.toggle('hidden', !claiming);
             if (claiming) {
-                $('scanTitle').textContent = 'خذ طرفاً من المستودع';
-                $('scanHint').textContent = 'امسح رمز الطرف الذي أخذته'
-                    + ' ليُسجَّل في عهدتك. المسح عند المستودع لا من'
-                    + ' بعيد.';
+                if (blindLoad.name) {
+                    // في وضع العدّ المسحُ أخذٌ محض: لا شحنةَ يُتحقَّق
+                    // منها، ولا "ليست في عهدتك" - رموزُ هذا المستودع
+                    // لم نرَها قبل أن تُمسح.
+                    $('scanTitle').textContent = 'امسح الطرف الذي أخذته';
+                    $('scanHint').textContent = 'كلُّ مسحةٍ تُضيف طرفاً'
+                        + ' إلى حمولتك. والمسح عند المستودع لا من بعيد.';
+                } else {
+                    $('scanTitle').textContent = 'خذ طرفاً من المستودع';
+                    $('scanHint').textContent = 'امسح رمز الطرف الذي'
+                        + ' أخذته ليُسجَّل في عهدتك. المسح عند المستودع'
+                        + ' لا من بعيد.';
+                }
             } else {
                 stopScanCamera();
             }
@@ -865,6 +909,181 @@
             $('scanHint').textContent = 'امسح للتأكّد أن هذا كيس هذا'
                 + ' العميل قبل أن تطرق.';
         }
+    }
+
+    // ==================================================================
+    // الحمولة بالعدد
+    // ==================================================================
+    /**
+     * شاشةٌ مقتضبةٌ عمداً: رمزٌ وزرّان.
+     *
+     * فلا عميلَ ولا عنوانَ ولا تحصيلَ نملكها هنا - وشاشةٌ تُشبه
+     * شاشة الطلب تُوهم المندوب أن تحتها بياناً، فيبحث عن عنوانٍ
+     * ليس له وجود. والقائمة تُظهر ما بقي في يده وحده: من أخذ
+     * عشرين وأقرّ بسبعة عشر تقصر قائمتُه إلى ثلاثة - وهي الثلاثة
+     * التي يُسأل عنها برموزها.
+     */
+    function renderBlind() {
+        var open = $('blindOpenBox');
+        var box = $('blindBox');
+        var canOpen = driverKind === 'warehouse' && !blindLoad.name && !order;
+        open.classList.toggle('hidden', !canOpen);
+        if (!blindLoad.name) {
+            box.classList.add('hidden');
+            return;
+        }
+        box.classList.remove('hidden');
+        $('blindTitle').textContent = 'معك ' + blindLines.length + ' طرفاً';
+        renderBlindList($('blindList'), blindLines, true);
+        var toggle = $('blindDoneToggle');
+        toggle.classList.toggle('hidden', !blindDone.length);
+        toggle.textContent = (blindShowDone ? 'أخفِ ما تمّ' : 'ما تمّ')
+            + ' (' + blindDone.length + ')';
+        $('blindDoneList').classList.toggle(
+            'hidden', !blindShowDone || !blindDone.length);
+        if (blindShowDone) {
+            renderBlindList($('blindDoneList'), blindDone, false);
+        }
+    }
+
+    function renderBlindList(list, rows, isOpen) {
+        list.textContent = '';
+        rows.forEach(function (row) {
+            var item = document.createElement('div');
+            item.className = 'qd-blind__row';
+
+            var code = document.createElement('div');
+            code.className = 'qd-blind__code';
+            code.textContent = row.code;
+            item.appendChild(code);
+
+            var pending = pendingOutcomeFor(row.id);
+            if (pending) {
+                var note = document.createElement('div');
+                note.className = 'qd-mini';
+                note.textContent = 'محفوظ على جوالك - بانتظار الشبكة';
+                item.appendChild(note);
+                list.appendChild(item);
+                return;
+            }
+            if (!isOpen) {
+                var state = document.createElement('div');
+                state.className = 'qd-blind__state';
+                state.textContent = row.outcome === 'delivered'
+                    ? 'سُلّم' : 'رجع';
+                item.appendChild(state);
+            }
+            var buttons = document.createElement('div');
+            buttons.className = 'qd-blind__btns';
+            // الضغطُ الخاطئ يحدث ويدُه مشغولة بالكرتون: فالتصحيح
+            // متاحٌ ما دامت الحمولة مفتوحة، ويُعلَّم في النظام.
+            // ومنعُه يجعله يتصل بغرفة العمليات فيُغيَّر بلا أثر.
+            [['delivered', 'سُلّم', 'qd-btn--step'],
+             ['returned', 'رجع للمستودع', 'qd-btn--ghost']].forEach(
+                function (spec) {
+                    if (row.outcome === spec[0]) { return; }
+                    var button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = 'qd-btn ' + spec[2] + ' qd-blind__btn';
+                    button.textContent = spec[1];
+                    button.addEventListener('click', function () {
+                        setBlindOutcome(row.id, spec[0]);
+                    });
+                    buttons.appendChild(button);
+                });
+            item.appendChild(buttons);
+            list.appendChild(item);
+        });
+    }
+
+    function setBlindOutcome(lineId, outcome) {
+        if (busy) { return; }
+        var body = { line_id: lineId, outcome: outcome };
+        if (position.lat !== null && position.lng !== null) {
+            body.lat = position.lat;
+            body.lng = position.lng;
+        }
+        busy = true;
+        callApi('/api/v1/driver/blind/outcome', body)
+            .then(function (data) {
+                toast(data.message || 'تم', 'ok');
+                applyState(data);
+            })
+            .catch(function (error) {
+                // إقرارٌ عن فعلٍ مادّيّ جرى فعلاً: لا يضيع لأجل
+                // برجٍ ضعيف. ويُحفظ بعنوانه فيُرسل من تلقائه.
+                if (error && error.offline) {
+                    if (enqueue(null, body, '/api/v1/driver/blind/outcome')) {
+                        toast('لا شبكة الآن - حُفظ على جوالك وسيُرسل'
+                              + ' تلقائياً', 'ok');
+                        renderBlind();
+                        return;
+                    }
+                }
+                return handleApiError(error);
+            })
+            .then(function () { busy = false; });
+    }
+
+    function fetchWarehouses() {
+        if (busy) { return; }
+        busy = true;
+        var body = {};
+        if (position.lat !== null && position.lng !== null) {
+            body.lat = position.lat;
+            body.lng = position.lng;
+        }
+        callApi('/api/v1/driver/warehouses', body)
+            .then(function (data) {
+                warehouses = data.warehouses || [];
+                var select = $('blindStore');
+                select.textContent = '';
+                if (!warehouses.length) {
+                    toast('لا مستودعات بالعدد مُسجَّلة - راجع غرفة'
+                          + ' العمليات', 'error');
+                    return;
+                }
+                warehouses.forEach(function (row) {
+                    var option = document.createElement('option');
+                    option.value = String(row.id);
+                    // المسافة في الاسم: "مستودع العثيم" قد يكون اسمَ
+                    // ثلاثةٍ في ثلاث مدن، واختيارُ الخطأ يُعلّق
+                    // حمولةً على تاجرٍ لم يُسلّم شيئاً.
+                    option.textContent = row.name + (
+                        row.distance_m === null || row.distance_m === undefined
+                            ? '' : ' - ' + (row.distance_m / 1000).toFixed(1)
+                            + ' كم');
+                    select.appendChild(option);
+                });
+                $('blindPickRow').classList.remove('hidden');
+                $('blindPickBtn').classList.add('hidden');
+            })
+            .catch(handleApiError)
+            .then(function () { busy = false; });
+    }
+
+    function openBlindLoad() {
+        if (busy) { return; }
+        var select = $('blindStore');
+        if (!select.value) {
+            toast('اختر المستودع', 'error');
+            return;
+        }
+        var body = { store_id: Number(select.value) };
+        if (position.lat !== null && position.lng !== null) {
+            body.lat = position.lat;
+            body.lng = position.lng;
+            body.accuracy = position.accuracy;
+            body.fix_age = Math.round((Date.now() - position.at) / 1000);
+        }
+        busy = true;
+        callApi('/api/v1/driver/blind/open', body)
+            .then(function (data) {
+                toast(data.message || 'تم', 'ok');
+                applyState(data);
+            })
+            .catch(handleApiError)
+            .then(function () { busy = false; });
     }
 
     function renderParcels() {
@@ -1441,6 +1660,12 @@
         });
         $('stepBtn').addEventListener('click', advance);
         $('scanBtn').addEventListener('click', submitScan);
+        $('blindPickBtn').addEventListener('click', fetchWarehouses);
+        $('blindOpenBtn').addEventListener('click', openBlindLoad);
+        $('blindDoneToggle').addEventListener('click', function () {
+            blindShowDone = !blindShowDone;
+            renderBlind();
+        });
         $('backToList').addEventListener('click', function () {
             focusId = null;
             $('orderBox').classList.add('hidden');

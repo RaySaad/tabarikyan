@@ -105,6 +105,23 @@ class QuickDeliveryOrderCustody(models.Model):
                 ('merchant_order_id', '=ilike', safe)]
 
     @api.model
+    def _qd_scan_held(self, driver, code):
+        """شحنةٌ في يد هذا المندوب بهذا الرمز، أو سجلٌّ فارغ.
+
+        منفصلةٌ عن _qd_scan لأن حمولةَ العدّ تحتاج هذا السؤال وحده:
+        "أهذا طرفٌ مُسجَّل معي؟" - فإن كان أُجيب عنه، وإلا كان أخذاً
+        بالعدد. وبلا الفصل كان الجوابُ يأتي برفضٍ ("غير معروف")
+        يسبق الأخذ.
+        """
+        upper = (code or '').strip().upper()
+        if not upper:
+            return self.browse()
+        return self.sudo().search([
+            ('driver_id', '=', driver.id),
+            ('state', 'in', SCANNABLE_STATES),
+        ] + self._qd_code_domain(upper), limit=1)
+
+    @api.model
     def _qd_scan(self, driver, code):
         """ما يعنيه هذا الرمز لهذا المندوب - أو رفضٌ برمزه.
 
@@ -123,10 +140,7 @@ class QuickDeliveryOrderCustody(models.Model):
         upper = raw.upper()
         code_domain = self._qd_code_domain(upper)
 
-        order = self.sudo().search([
-            ('driver_id', '=', driver.id),
-            ('state', 'in', SCANNABLE_STATES),
-        ] + code_domain, limit=1)
+        order = self._qd_scan_held(driver, upper)
         if order:
             return {'kind': 'order', 'record': order}
 

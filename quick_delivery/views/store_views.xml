@@ -44,7 +44,7 @@
                             <field name="load_mode"
                                    invisible="fulfilment != 'warehouse'"/>
                             <field name="max_claim"
-                                   invisible="load_mode != 'by_driver'"/>
+                                   invisible="load_mode == 'by_ops'"/>
                             <field name="active" widget="boolean_toggle"/>
                         </group>
                         <group string="الموقع">
@@ -70,6 +70,16 @@
                         وتُقفَل كأيّ حمولة. ولا يُؤخذ الطرف إلا
                         <b>عند المستودع</b> - والمسح من بعيد مرفوض.
                     </div>
+                    <div class="alert alert-danger" role="alert"
+                         invisible="load_mode != 'by_driver_blind'">
+                        <b>بالعدد - لا نحمل عن شحناته شيئاً.</b> المندوب
+                        يفتح حمولةً على هذا المستودع ويمسح رموزَ ما
+                        أخذه، ثم يُعلّم كلَّ طرفٍ "سُلّم" أو "رجع".
+                        ولا عميلَ ولا عنوانَ ولا تحصيلَ ولا إبلاغَ
+                        تاجر - و<b>لا إثباتَ تسليم</b>: الأرقام
+                        إقرارُ المندوب، مختوماً بوقته وموقعه. والضابطُ
+                        هو حقل "التاجر يقول" في الحمولة.
+                    </div>
                     <group>
                         <field name="order_count" readonly="1"/>
                         <field name="note" placeholder="ساعات الاستلام، باب التحميل، اسم المسؤول..."/>
@@ -94,6 +104,8 @@
                         domain="[('fulfilment', '=', 'warehouse')]"/>
                 <filter name="filter_self_claim" string="يأخذ المندوب بنفسه"
                         domain="[('load_mode', '=', 'by_driver')]"/>
+                <filter name="filter_blind" string="بالعدد - بلا معلومات شحنة"
+                        domain="[('load_mode', '=', 'by_driver_blind')]"/>
                 <separator/>
                 <filter name="filter_closed" string="المُغلقة"
                         domain="[('active', '=', False)]"/>

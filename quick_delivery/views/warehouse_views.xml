@@ -35,7 +35,12 @@
                                        readonly="state != 'draft' or self_claimed"
                                        options="{'no_create': True}"/>
                                 <field name="self_claimed"
-                                       invisible="not self_claimed"/>
+                                       invisible="not self_claimed or blind"/>
+                                <field name="blind" invisible="not blind"/>
+                                <field name="store_id"
+                                       invisible="not store_id"/>
+                                <field name="client_id"
+                                       invisible="not client_id"/>
                                 <field name="date"
                                        readonly="state == 'done'"/>
                                 <field name="closed_at"
@@ -50,10 +55,33 @@
                                        decoration-danger="missing_count &gt; 0"/>
                                 <field name="unverified_count"
                                        invisible="unverified_count == 0"/>
+                                <field name="merchant_declared_count"
+                                       invisible="not blind"/>
+                                <field name="declared_gap" readonly="1"
+                                       invisible="declared_gap == 0"
+                                       decoration-danger="declared_gap != 0"/>
                             </group>
                         </group>
+                        <div class="alert alert-danger" role="alert"
+                             invisible="not blind">
+                            <b>حمولة بالعدد.</b> لا شحناتٍ مُسجَّلة
+                            هنا - رموزٌ مسحها المندوب في مستودعٍ لا
+                            نحمل عن شحناته شيئاً. ولا إثباتَ تسليم:
+                            كلُّ مآلٍ هو <b>إقرارُ المندوب</b>،
+                            مختوماً بوقته وموقعه. فاسأل مستودعَ
+                            التاجر عن عدده واكتبه في "التاجر يقول" -
+                            وهو الضابط الوحيد الباقي.
+                        </div>
+                        <div class="alert alert-warning" role="alert"
+                             invisible="declared_gap == 0">
+                            التاجر يقول
+                            <b><field name="merchant_declared_count" readonly="1"/></b>
+                            والمندوب مسح
+                            <b><field name="issued_count" readonly="1"/></b>.
+                            راجع الفرق قبل الإقفال.
+                        </div>
                         <div class="alert alert-info" role="alert"
-                             invisible="not self_claimed">
+                             invisible="not self_claimed or blind">
                             <b>أخذها المندوب بنفسه</b> من مستودعٍ ليس
                             لنا فيه أمين: كلُّ سطرٍ هنا طرفٌ مسحه على
                             جواله فصار في عهدته. لا تُسلَّم مرةً
@@ -73,8 +101,12 @@
                                           decoration-success="result == 'delivered'"
                                           decoration-muted="result == 'returned'"
                                           decoration-danger="result == 'open'">
-                                        <field name="order_id"/>
-                                        <field name="customer_name"/>
+                                        <field name="parcel_code"
+                                               invisible="not blind"/>
+                                        <field name="order_id"
+                                               invisible="blind"/>
+                                        <field name="customer_name"
+                                               invisible="blind"/>
                                         <field name="scan_code"
                                                optional="hide"/>
                                         <field name="scanned_at"
@@ -86,7 +118,15 @@
                                         <field name="claim_unverified"
                                                optional="hide"/>
                                         <field name="order_state"
-                                               widget="badge"/>
+                                               widget="badge"
+                                               invisible="blind"/>
+                                        <field name="outcome" widget="badge"
+                                               invisible="not blind"/>
+                                        <field name="outcome_at"
+                                               optional="hide"/>
+                                        <field name="outcome_changed"
+                                               optional="hide"/>
+                                        <field name="blind" column_invisible="1"/>
                                         <field name="returned_at"
                                                optional="hide"/>
                                         <field name="result" widget="badge"/>
@@ -118,6 +158,10 @@
                     <field name="returned_count"/>
                     <field name="missing_count"/>
                     <field name="self_claimed" optional="show"/>
+                    <field name="blind" optional="show"/>
+                    <field name="store_id" optional="hide"/>
+                    <field name="client_id" optional="hide"/>
+                    <field name="declared_gap" optional="hide"/>
                     <field name="state" widget="badge"/>
                 </list>
             </field>
@@ -139,11 +183,19 @@
                             domain="[('self_claimed', '=', True)]"/>
                     <filter name="filter_unverified" string="فيها أخذٌ بلا تحقّق موقع"
                             domain="[('unverified_count', '&gt;', 0)]"/>
+                    <filter name="filter_blind" string="حمولات بالعدد"
+                            domain="[('blind', '=', True)]"/>
+                    <filter name="filter_declared_gap" string="تخالف قول التاجر"
+                            domain="[('declared_gap', '!=', 0)]"/>
                     <separator/>
                     <filter name="group_driver" string="المندوب"
                             context="{'group_by': 'driver_id'}"/>
                     <filter name="group_date" string="التاريخ"
                             context="{'group_by': 'date'}"/>
+                    <filter name="group_client" string="التاجر"
+                            context="{'group_by': 'client_id'}"/>
+                    <filter name="group_store" string="المستودع"
+                            context="{'group_by': 'store_id'}"/>
                 </search>
             </field>
         </record>
@@ -190,6 +242,81 @@
                                 special="cancel"/>
                     </footer>
                 </form>
+            </field>
+        </record>
+
+        <!-- ============ المحاسبة بالعدد: ما سُلّم لكل تاجر ============ -->
+        <!-- السطرُ هو وحدةُ الفاتورة لا الحمولة: تُحاسِب التاجر بما
+             سُلّم من طرودِه، وقد تجتمع طرودُ مستودعَين في يومٍ واحد
+             ويختلف سعرُهما. والتجميعُ بالتاجر والشهر هو ما يُقرأ
+             آخر الشهر. -->
+        <record id="view_qd_load_line_list" model="ir.ui.view">
+            <field name="name">quick.delivery.load.line.list</field>
+            <field name="model">quick.delivery.load.line</field>
+            <field name="arch" type="xml">
+                <list string="الطرود" create="false"
+                      decoration-success="result == 'delivered'"
+                      decoration-muted="result == 'returned'"
+                      decoration-danger="result == 'open'">
+                    <field name="scanned_at"/>
+                    <field name="client_id"/>
+                    <field name="load_id"/>
+                    <field name="driver_id"/>
+                    <field name="parcel_code"/>
+                    <field name="order_id" optional="hide"/>
+                    <field name="result" widget="badge"/>
+                    <field name="outcome_at" optional="hide"/>
+                    <field name="claim_unverified" optional="hide"/>
+                    <field name="outcome_changed" optional="hide"/>
+                    <field name="blind" optional="hide"/>
+                </list>
+            </field>
+        </record>
+
+        <record id="view_qd_load_line_search" model="ir.ui.view">
+            <field name="name">quick.delivery.load.line.search</field>
+            <field name="model">quick.delivery.load.line</field>
+            <field name="arch" type="xml">
+                <search string="بحث الطرود">
+                    <field name="parcel_code"/>
+                    <field name="client_id"/>
+                    <field name="driver_id"/>
+                    <field name="load_id"/>
+                    <filter name="filter_delivered" string="سُلّم"
+                            domain="[('result', '=', 'delivered')]"/>
+                    <filter name="filter_returned" string="رجع"
+                            domain="[('result', '=', 'returned')]"/>
+                    <filter name="filter_open" string="ما زال معه"
+                            domain="[('result', '=', 'open')]"/>
+                    <separator/>
+                    <filter name="filter_blind" string="بالعدد"
+                            domain="[('blind', '=', True)]"/>
+                    <filter name="filter_changed" string="إقرارٌ غُيّر"
+                            domain="[('outcome_changed', '=', True)]"/>
+                    <separator/>
+                    <filter name="group_client" string="التاجر"
+                            context="{'group_by': 'client_id'}"/>
+                    <filter name="group_driver" string="المندوب"
+                            context="{'group_by': 'driver_id'}"/>
+                    <filter name="group_result" string="المآل"
+                            context="{'group_by': 'result'}"/>
+                    <filter name="group_month" string="الشهر"
+                            context="{'group_by': 'scanned_at:month'}"/>
+                </search>
+            </field>
+        </record>
+
+        <record id="action_qd_load_lines" model="ir.actions.act_window">
+            <field name="name">الطرود - ما سُلّم وما رجع</field>
+            <field name="res_model">quick.delivery.load.line</field>
+            <field name="view_mode">list</field>
+            <field name="context">{'search_default_group_client': 1,
+                                   'search_default_group_result': 1}</field>
+            <field name="help" type="html">
+                <p class="o_view_nocontent_smiling_face">لا طرود بعد</p>
+                <p>كلُّ طرفٍ خرج في حمولة: بالتاجر والمندوب والمآل.
+                   وهذه شاشةُ المحاسبة - تُحاسِب التاجر بما سُلّم من
+                   طرودِه، لا بعدد الحمولات.</p>
             </field>
         </record>
 
