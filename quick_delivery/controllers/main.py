@@ -485,21 +485,53 @@ class QuickCommerceController(http.Controller):
                       or data.get('merchantRef')
                       or (data.get('merchant') or {}).get('ref')
                       or '').strip()
-        if not ref:
-            raise BadRequest(
-                'merchant_ref is required: this key belongs to a broker '
-                'sending on behalf of several merchants', 400,
-                code='merchant_ref_required')
         merchant = request.env['res.partner'].sudo(
-        )._qd_merchant_of_broker(client, ref)
+        )._qd_merchant_of_broker(client, ref) if ref else None
         if not merchant:
-            # لا يُقال "تاجرٌ غير معروف" فحسب: الوسيط يُرسل عن
-            # عشرات، والجوابُ يجب أن يُميّز "ليس من تجّاري" من
-            # "لم أُسجّله بعد" - وكلاهما إصلاحُه عندنا لا عنده.
+            # **الحمولة تُحفظ قبل الرفض**: المعرِّف لا يُعرف قبل أول
+            # طلبٍ حقيقيّ، ووثيقةُ الشريك تقول 'merchantId' ونظامُه
+            # يُرسل 'store_ref' - والفرقُ لا يُكتشف إلا من حمولةٍ
+            # وصلت. فلو رُدَّ النداء وحده لبقي السؤال بلا جواب،
+            # ولطُلب من الشريك أن يُعيد الإرسال ليُرى ما أرسل.
+            self._qd_capture_broker_call(client, ref)
+            if not ref:
+                raise BadRequest(
+                    'merchant_ref is required: this key belongs to a '
+                    'broker sending on behalf of several merchants. '
+                    'The payload was stored for mapping.', 400,
+                    code='merchant_ref_required')
+            # ويُفرّق الجوابان: "لم تُرسل معرّفاً" علّةٌ في حمولته،
+            # و"معرّفٌ لا أعرفه" علّةٌ في جدولنا - ولكلٍّ مُصلِحٌ
+            # غيرُ الآخر.
             raise BadRequest(
                 'Unknown merchant_ref for this broker: %s' % ref, 404,
                 code='unknown_merchant')
         return (merchant, client) if data is not None else merchant
+
+    def _qd_capture_broker_call(self, broker, ref):
+        """يحفظ نداءَ الوسيط الذي تعذّر نسبُ تاجرِه.
+
+        فيُفتح "الوارد من التجّار"، ويُقرأ الجسمُ كما وصل، ويُنسخ
+        المعرِّفُ منه إلى بطاقة التاجر. ثم تُعاد المحاولة وتمضي.
+        """
+        Inbox = request.env['quick.delivery.inbox'].sudo()
+        try:
+            captured = Inbox._qd_capture(
+                broker, 'broker',
+                request.httprequest.get_data(as_text=True),
+                Inbox._qd_safe_headers(request.httprequest.headers),
+                request.httprequest.remote_addr)
+            if captured:
+                captured.write({
+                    'state': 'failed',
+                    'error': ('وسيط "%s": تعذّر نسبُ التاجر. '
+                              'المعرّف المُرسل: %s'
+                              % (broker.name, ref or '(لم يُرسل)')),
+                })
+        except Exception:
+            # حفظُ الحمولة خدمةٌ لا شرط: فشلُه لا يُغيّر جوابَ
+            # الـAPI ولا يُخفي سببَ الرفض عن الشريك.
+            _logger.exception('تعذّر حفظ نداء الوسيط %s', broker.name)
 
     def _qd_find_order(self, client, order_ref):
         """برقم التاجر أولاً ثم برقم التتبّع - أيّهما كان بيده.

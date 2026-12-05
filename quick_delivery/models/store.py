@@ -282,13 +282,12 @@ class ResPartnerAccountKind(models.Model):
             if rec.qd_broker_id and rec.qd_broker_id == rec:
                 raise ValidationError(_(
                     '"%s": لا يكون الحساب وسيطَ نفسه.') % rec.name)
-            if rec.qd_broker_id and not (rec.qd_broker_ref or '').strip():
-                # بلا المعرّف لا يُعرف صاحبُ الطرد: مفتاحُ الوسيط
-                # واحدٌ لعشرات التجّار، فالقناةُ بلا معرّفٍ بابٌ
-                # مفتوحٌ على لا شيء.
-                raise ValidationError(_(
-                    '"%s": حُدّد وسيط بلا معرّفٍ عنده. اطلب من الوسيط '
-                    'المعرّف الذي يُرسله لهذا التاجر واكتبه.') % rec.name)
+            # المعرّفُ لا يُشترط عند الربط: لا يُعرف قبل أول طلبٍ
+            # حقيقيّ. فيُترك فارغاً، ويُلتقط ما يُرسله الوسيط فعلاً
+            # في "الوارد من التجّار"، ثم يُنسخ منه.
+            #
+            # **ولا يُخمَّن**: وثيقةٌ تقول 'merchantId' ونظامٌ يُرسل
+            # 'store_ref' - والفرقُ لا يُكتشف إلا من حمولةٍ حقيقية.
             if rec.qd_broker_id and not rec.qd_broker_id.qd_is_broker:
                 raise ValidationError(_(
                     '"%(name)s": "%(broker)s" ليس وسيطاً.')

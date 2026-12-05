@@ -190,13 +190,16 @@ class TestStoreResolution(QuickDeliveryCommon):
             broker.qd_is_broker = False
         self.assertEqual(broker.qd_brokered_count, 1)
 
-    def test_a_merchant_with_a_broker_needs_a_reference(self):
-        """قناةٌ بلا معرّفٍ بابٌ مفتوحٌ على لا شيء: مفتاحُ الوسيط
-        واحدٌ لعشرات التجّار."""
+    def test_an_unregistered_ref_matches_nothing(self):
+        """المعرّفُ لا يُشترط عند الربط - لكنّ تاجراً بلا معرّفٍ
+        لا يُطابقه نداءٌ أبداً: فالربطُ وحده لا يفتح الباب، والحمولةُ
+        تُحفظ ليُقرأ منها ثم يُسجَّل."""
         broker = self.env['res.partner'].create(
             {'name': 'وسيط بلا معرّف', 'qd_is_broker': True})
-        with self.assertRaises(ValidationError):
-            self.client.qd_broker_id = broker.id
+        self.client.qd_broker_id = broker.id
+        Partner = self.env['res.partner']
+        self.assertFalse(Partner._qd_merchant_of_broker(broker, ''))
+        self.assertFalse(Partner._qd_merchant_of_broker(broker, 'GUESS'))
 
     def test_an_account_is_not_its_own_broker(self):
         with self.assertRaises(ValidationError):
@@ -431,6 +434,34 @@ class TestStoreHttp(HttpCase):
             [('merchant_order_id', '=', 'ST-BRK')])
         self.assertEqual(order.client_id, self.client)
         self.assertEqual(order.broker_id, self.broker)
+
+    def test_a_rejected_broker_call_leaves_its_payload_to_read(self):
+        """المعرِّف لا يُعرف قبل أول طلبٍ حقيقيّ: وثيقةُ الشريك تقول
+        'merchantId' ونظامُه يُرسل 'store_ref'. فلو رُدَّ النداء
+        وحده لبقي السؤال بلا جواب، ولطُلب منه أن يُعيد الإرسال
+        ليُرى ما أرسل."""
+        before = self.env['quick.delivery.inbox'].sudo().search_count(
+            [('client_id', '=', self.broker.id)])
+        response = self._post('ST-CAP', {'store_code': 'HTTP-B1'},
+                              key=self.BROKER_KEY, merchant_ref='WHO-AM-I')
+        self.assertEqual(response.status_code, 404, response.text)
+        rows = self.env['quick.delivery.inbox'].sudo().search(
+            [('client_id', '=', self.broker.id)], order='id desc')
+        self.assertEqual(len(rows) - before, 1, 'لم تُحفظ حمولة الوسيط')
+        self.assertIn('WHO-AM-I', rows[0].raw_body)
+        self.assertEqual(rows[0].state, 'failed')
+        self.assertIn('WHO-AM-I', rows[0].error)
+
+    def test_a_broker_may_be_linked_before_its_ref_is_known(self):
+        """يُربط الوسيط اليوم، ويُسجَّل معرّفُه بعد أول طلبٍ يُقرأ
+        منه - ولا يُخمَّن."""
+        broker = self.env['res.partner'].sudo().create(
+            {'name': 'وسيط بلا معرّف بعد', 'qd_is_broker': True})
+        pending = self.env['res.partner'].sudo().create({
+            'name': 'تاجر ينتظر المعرّف', 'is_qcommerce_client': True,
+            'qd_broker_id': broker.id})
+        self.assertFalse(pending.qd_broker_ref)
+        self.assertEqual(pending.qd_broker_id, broker)
 
     def test_a_broker_key_without_a_merchant_ref_is_refused(self):
         """مفتاحُ الوسيط واحدٌ لعشرات التجّار: بلا معرّفٍ لا يُعرف
