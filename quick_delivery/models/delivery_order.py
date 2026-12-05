@@ -1438,9 +1438,31 @@ class QuickDeliveryOrder(models.Model):
         """
         Outbox = self.env['quick.delivery.webhook'].sudo()
         for rec in self:
-            if not rec.client_id.sudo().webhook_url:
-                continue
-            Outbox.create({
-                'order_id': rec.id,
-                'payload': rec._merchant_webhook_payload(),
-            })
+            payload = rec._merchant_webhook_payload()
+            for target in rec._qd_webhook_targets():
+                Outbox.create({
+                    'order_id': rec.id,
+                    'target_id': target.id,
+                    'payload': payload,
+                })
+
+    def _qd_webhook_targets(self):
+        """من يُبلَّغ بتغيّر هذه الشحنة: التاجر، والوسيط الذي
+        أوصلها.
+
+        **والقاعدة: من له رابطٌ يُبلَّغ** - لا مفتاحَ اختيارٍ ثالث.
+        فوضعُ الرابط هو طلبُ الإبلاغ بعينه، وزرٌّ إلى جانبه يُطفأ
+        والرابطُ موضوع يجعل الإعداد يُناقض نفسه - ويُسأل بعد شهر
+        "لماذا لا يصلني شيء" والجوابُ في زرٍّ لا يُنظر إليه.
+
+        والوسيطُ يحتاجه حقيقةً: هو من يتتبّع لعميله، وبلا إبلاغٍ
+        لا يعرف أن الطرد سُلّم. والتاجرُ قد يتابع بنظامه أيضاً -
+        فمن أراد ألّا يصله شيء أفرغ رابطه.
+        """
+        self.ensure_one()
+        targets = self.env['res.partner'].browse()
+        for partner in (self.client_id, self.broker_id):
+            holder = partner.sudo()
+            if holder and holder.webhook_url and holder not in targets:
+                targets |= holder
+        return targets

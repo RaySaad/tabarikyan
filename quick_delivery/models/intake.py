@@ -86,6 +86,18 @@ class ResPartner(models.Model):
             rec.qd_intake_url = ('%s/api/v1/intake/%s' % (base, code)
                                  if code else '')
 
+    # المسارُ الذي يُنادى بالمفتاح. يُعرض ولا يُحفظ: يتبع
+    # web.base.url، فلو خُزّن لبقي يُشير إلى عنوان التجربة بعد
+    # النقل إلى الإنتاج - ويُسلَّم للشريك خطأً.
+    qd_api_url = fields.Char(string='مسار الـAPI',
+                             compute='_compute_qd_api_url')
+
+    def _compute_qd_api_url(self):
+        base = self.env['ir.config_parameter'].sudo().get_param(
+            'web.base.url', '')
+        for rec in self:
+            rec.qd_api_url = '%s/api/v1/qcommerce/orders' % base if base else ''
+
     def _compute_qd_inbox_count(self):
         Inbox = self.env['quick.delivery.inbox'].sudo()
         counts = {client.id: count for client, count in Inbox._read_group(

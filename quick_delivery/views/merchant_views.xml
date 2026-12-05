@@ -103,6 +103,11 @@
                     <group string="الربط التقني"
                            invisible="not is_qcommerce_client">
                         <group string="استقبال الطلبات منهم">
+                            <!-- بابان لا باب: المسارُ لمن عنده
+                                 مطوّرون (بالمفتاح)، والرابطُ لمن لا
+                                 مطوّرين عنده (الرابطُ نفسه سرّ). -->
+                            <field name="qd_api_url" readonly="1"
+                                   widget="CopyClipboardChar"/>
                             <!-- الرابط هو ما تعطيه لنظام التاجر.
                                  الجزء العشوائي فيه سرّ، فلا يُخمَّن. -->
                             <field name="qd_intake_url"
@@ -340,7 +345,17 @@
                             <field name="phone"/>
                             <field name="email"/>
                         </group>
-                        <group string="المفتاح">
+                        <group string="الربط">
+                            <!-- ما يُسلَّم للوسيط، كلُّه في موضعٍ
+                                 واحد: المسار والمفتاح. وكانت الشاشة
+                                 تُعطي المفتاحَ ولا تقول أين يُرسله -
+                                 فيُعرف من مكالمة، ومن يفتحها بعد
+                                 شهر لا يجده. -->
+                            <field name="qd_api_url" readonly="1"
+                                   widget="CopyClipboardChar"/>
+                            <field name="webhook_url"
+                                   placeholder="https://oto.example/hooks/tabarikyan"
+                                   widget="url"/>
                             <field name="has_api_key"/>
                             <button name="action_qd_generate_api_key"
                                     type="object" string="توليد مفتاح"
@@ -354,6 +369,13 @@
                                    invisible="not api_key"/>
                         </group>
                     </group>
+                    <div class="alert alert-info" role="alert"
+                         invisible="webhook_url">
+                        <b>بلا رابط إبلاغ.</b> لن يصل الوسيطَ تغيّرُ
+                        حالة أيّ شحنة - وهو من يتتبّع لعميله. والقاعدة
+                        <b>مَن له رابطٌ يُبلَّغ</b>: ضع رابطه ليصله،
+                        وأفرغه ليتوقّف.
+                    </div>
                     <notebook>
                         <page string="يُرسل عن هؤلاء" name="qd_brokered">
                             <!-- المعرّفُ هو المفتاح الحقيقي: يُطابَق

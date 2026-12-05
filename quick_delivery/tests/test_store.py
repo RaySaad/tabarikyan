@@ -204,6 +204,42 @@ class TestStoreResolution(QuickDeliveryCommon):
                                'qd_broker_id': self.client.id,
                                'qd_broker_ref': 'SELF'})
 
+    def test_both_the_merchant_and_the_broker_are_notified(self):
+        """الوسيط يتتبّع لعميله: بلا إبلاغٍ لا يعرف أن الطرد سُلّم.
+        والتاجرُ قد يتابع بنظامه - فمن له رابطٌ يُبلَّغ."""
+        broker = self.env['res.partner'].create({
+            'name': 'وسيط يتتبّع', 'qd_is_broker': True,
+            'webhook_url': 'http://broker.invalid/hook'})
+        self.client.write({'qd_broker_id': broker.id,
+                           'qd_broker_ref': 'HOOKREF'})
+        order = self._order(store_code='RYD-NKH', broker_id=broker.id)
+        targets = order._qd_webhook_targets()
+        self.assertIn(self.client, targets)
+        self.assertIn(broker, targets)
+
+    def test_a_partner_without_a_url_is_not_notified(self):
+        """وضعُ الرابط هو طلبُ الإبلاغ بعينه، وإفراغُه إيقافُه -
+        فلا مفتاحَ اختيارٍ ثالث يُناقض الرابط."""
+        broker = self.env['res.partner'].create(
+            {'name': 'وسيط بلا رابط', 'qd_is_broker': True})
+        self.client.write({'qd_broker_id': broker.id,
+                           'qd_broker_ref': 'NOHOOK'})
+        order = self._order(store_code='RYD-NKH', broker_id=broker.id)
+        self.assertEqual(order._qd_webhook_targets(), self.client)
+
+    def test_a_direct_order_notifies_only_its_merchant(self):
+        order = self._order(store_code='RYD-NKH')
+        self.assertEqual(order._qd_webhook_targets(), self.client)
+
+    def test_the_api_path_follows_the_base_url(self):
+        """يُعرض ولا يُحفظ: لو خُزّن لبقي يُشير إلى عنوان التجربة بعد
+        النقل إلى الإنتاج - ويُسلَّم للشريك خطأً."""
+        self.env['ir.config_parameter'].sudo().set_param(
+            'web.base.url', 'https://example.test')
+        self.client.invalidate_recordset(['qd_api_url'])
+        self.assertEqual(self.client.qd_api_url,
+                         'https://example.test/api/v1/qcommerce/orders')
+
     def test_the_broker_is_stamped_not_looked_up(self):
         """القناةُ تتغيّر - يُلغى التعاقد مع الوسيط - ولو قُرئت من
         بطاقة التاجر لانقلب تاريخُ ما مضى."""

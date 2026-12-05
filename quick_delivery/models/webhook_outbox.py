@@ -32,6 +32,15 @@ class QuickDeliveryWebhook(models.Model):
                                required=True, ondelete='cascade', index=True)
     client_id = fields.Many2one(related='order_id.client_id', store=True,
                                 string='السوبرماركت', index=True)
+    # الوجهةُ على السطر لا على الطلب: الطلبُ الواصل عبر وسيطٍ له
+    # وجهتان - التاجرُ يتابع بنظامه، والوسيطُ يتتبّع لعميله. وصفٌّ
+    # واحد بوجهتين يعني أن فشلَ إحداهما يُعيد الإرسال إلى الأخرى،
+    # فتصل الرسالة مرتين لمن وصلته.
+    target_id = fields.Many2one(
+        'res.partner', string='وجهة الإبلاغ', index=True,
+        ondelete='cascade',
+        help='من يُرسَل إليه هذا السطر. فارغٌ في الأسطر القديمة - '
+             'وتُقرأ وجهتُها من التاجر كما كانت.')
     payload = fields.Json(string='المحتوى المُرسل', required=True)
     state = fields.Selection([
         ('pending', 'بانتظار الإرسال'),
@@ -82,11 +91,14 @@ class QuickDeliveryWebhook(models.Model):
         for record in self:
             if record.state != 'pending':
                 continue
-            client = record.order_id.client_id.sudo()
-            url = client.webhook_url
+            # الوجهةُ من السطر، وتُقرأ من التاجر في الأسطر التي
+            # كُتبت قبل أن يصير للإبلاغ وجهتان.
+            target = (record.target_id or record.order_id.client_id).sudo()
+            url = target.webhook_url
             if not url:
                 record.write({'state': 'failed',
-                              'last_error': 'لا يوجد Webhook URL للعميل'})
+                              'last_error': 'لا يوجد Webhook URL لـ%s'
+                                            % (target.name or '؟')})
                 continue
             attempts = record.attempts + 1
             try:
