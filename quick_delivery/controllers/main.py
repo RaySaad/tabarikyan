@@ -1046,6 +1046,9 @@ class QuickCommerceController(http.Controller):
         'empty_code': 400,
         'bad_outcome': 400,
         'not_blind_line': 400,
+        'not_in_load': 404,
+        'already_returned': 409,
+        'return_needs_scan': 400,
     }
 
     def _blind_refusal(self, error):
@@ -1138,6 +1141,13 @@ class QuickCommerceController(http.Controller):
         if not line.exists() or line.load_id.driver_id != driver:
             raise BadRequest(_('هذا السطر ليس في حمولتك.'), 403,
                              code='not_your_line')
+        # الإرجاع لا يُقبل بضغطة: جردٌ يلزمه الكرتون في اليد عند
+        # المستودع. وبابٌ ثانٍ بلا حارس المسافة يُفرّغ الحارسَ الأول
+        # من معناه.
+        if (data.get('outcome') or '') == 'returned':
+            raise BadRequest(_(
+                'الإرجاع يُسجَّل بمسح باركود الطرف عند المستودع، لا '
+                'بضغطة.'), 400, code='return_needs_scan')
         try:
             line.action_qd_set_outcome(
                 data.get('outcome'),
@@ -1186,6 +1196,26 @@ class QuickCommerceController(http.Controller):
         # شحناته شيئاً. ويبقى ما في عهدته أسبقَ - فلو مسح طرفاً
         # مُسجَّلاً بيده أُجيب عنه لا عن حمولة العدّ.
         blind = Load._qd_find_blind_load(driver)
+        if blind and (data.get('mode') or '') == 'return':
+            # جردُ الراجع: مسارٌ مستقلٌّ لا يمرّ بما في عهدته ولا
+            # بالأخذ. فالوضعُ صريحٌ من التطبيق عمداً - ولو استُنتج
+            # من "أهذا الرمز في الحمولة؟" لصارت المسحةُ المكرّرة
+            # أثناء التحميل إرجاعاً صامتاً، فيُقرّ بإرجاع ما في يده.
+            try:
+                line = blind.action_return_blind(
+                    data.get('code'),
+                    lat=_optional_float(data.get('lat')),
+                    lng=_optional_float(data.get('lng')),
+                    accuracy=_optional_float(data.get('accuracy')),
+                    fix_age=_optional_float(data.get('fix_age')))
+            except ScanError as error:
+                raise self._blind_refusal(error)
+            payload = {'status': 'success', 'kind': 'blind_return',
+                       'code': line.parcel_code,
+                       'message': _('رجع %s للمستودع.') % line.parcel_code}
+            payload.update(self._driver_state(driver))
+            return _json_response(payload)
+
         if blind:
             held = Order._qd_scan_held(driver, data.get('code'))
             if not held:

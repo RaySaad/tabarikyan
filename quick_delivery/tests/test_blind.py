@@ -301,6 +301,83 @@ class TestBlindLoad(QuickDeliveryCommon):
             line.action_qd_set_outcome('delivered')
         self.assertEqual(caught.exception.qd_code, 'not_blind_line')
 
+    # ------------------------------------------------- جرد الراجع بالمسح
+    def test_a_return_is_scanned_not_tapped(self):
+        """وزرٌّ على سطرٍ في قائمةٍ من عشرين رمزاً متشابه
+        يُضغط على السطر الخطأ، ويُمكن ضغطُه والكرتون في
+        صندوق السيارة. أمّا المسح فيلزمه الكرتون."""
+        load = self._open()
+        self._take(load, 'CRT-SCANBACK')
+        line = load.action_return_blind('CRT-SCANBACK', **self._here())
+        self.assertEqual(line.outcome, 'returned')
+        self.assertEqual(line.result, 'returned')
+        self.assertTrue(line.outcome_at)
+        load.invalidate_recordset()
+        self.assertEqual(load.returned_count, 1)
+        self.assertEqual(load.missing_count, 0)
+
+    def test_the_returned_code_is_matched_case_insensitively(self):
+        load = self._open()
+        self._take(load, 'CRT-CASE')
+        line = load.action_return_blind('  crt-case ', **self._here())
+        self.assertEqual(line.outcome, 'returned')
+
+    def test_a_code_not_in_the_load_is_refused(self):
+        """الفرق بين "ليس في حمولتك" و"أُقرّ عنه" هو الفرق
+        بين كرتونٍ أخذه رجلٌ آخر وكرتونٍ مسحه هو قبل قليل."""
+        load = self._open()
+        self._take(load, 'CRT-MINE2')
+        with self.assertRaises(ScanError) as caught:
+            load.action_return_blind('CRT-STRANGER', **self._here())
+        self.assertEqual(caught.exception.qd_code, 'not_in_load')
+
+    def test_returning_twice_is_refused(self):
+        load = self._open()
+        self._take(load, 'CRT-TWICE')
+        load.action_return_blind('CRT-TWICE', **self._here())
+        with self.assertRaises(ScanError) as caught:
+            load.action_return_blind('CRT-TWICE', **self._here())
+        self.assertEqual(caught.exception.qd_code, 'already_returned')
+
+    def test_a_return_from_far_away_is_refused(self):
+        """"رجع" تعني **رجع فعلاً** لا "أنوي إرجاعه".
+        ومن سجّله من الطريق فالطرف ما زال معه - وهو الصادق."""
+        load = self._open()
+        self._take(load, 'CRT-FARBACK')
+        with self.assertRaises(ScanError) as caught:
+            load.action_return_blind('CRT-FARBACK', lat=24.9000, lng=46.9000,
+                                     accuracy=10.0, fix_age=3.0)
+        self.assertEqual(caught.exception.qd_code, 'too_far')
+        self.assertEqual(load.line_ids[0].outcome, 'open')
+
+    def test_a_return_without_a_usable_fix_is_allowed(self):
+        """جوفُ المستودع هو بعينه الموضع الذي يموت فيه GPS -
+        والجرد يجري في داخله."""
+        load = self._open()
+        self._take(load, 'CRT-NOFIXBACK')
+        line = load.action_return_blind('CRT-NOFIXBACK')
+        self.assertEqual(line.outcome, 'returned')
+
+    def test_a_delivered_parcel_scanned_back_is_accepted_and_marked(self):
+        """قد يكون التسليم مُسجّلاً سهواً والكرتون في يده
+        الآن. ورفضُه يترك حمولةً لا تتوازن ولا يملك إصلاحها."""
+        load = self._open()
+        line = self._take(load, 'CRT-OOPS')
+        line.action_qd_set_outcome('delivered')
+        load.action_return_blind('CRT-OOPS', **self._here())
+        self.assertEqual(line.outcome, 'returned')
+        self.assertTrue(line.outcome_changed)
+
+    def test_nothing_is_returned_into_a_closed_load(self):
+        load = self._open()
+        line = self._take(load, 'CRT-SHUT')
+        line.action_qd_set_outcome('delivered')
+        load.invalidate_recordset()
+        load.action_close()
+        with self.assertRaises(ScanError) as caught:
+            load.action_return_blind('CRT-SHUT', **self._here())
+        self.assertEqual(caught.exception.qd_code, 'load_closed')
+
     # ------------------------------------------------- الجرد
     def test_a_blind_load_that_does_not_balance_cannot_close(self):
         """وهذا هو الغرض كلّه: من أخذ ثلاثة وأقرّ باثنين يُسأل عن
@@ -310,7 +387,7 @@ class TestBlindLoad(QuickDeliveryCommon):
         for code in ('CRT-A', 'CRT-B', 'CRT-C'):
             self._take(load, code)
         load.line_ids[0].action_qd_set_outcome('delivered')
-        load.line_ids[1].action_qd_set_outcome('returned')
+        load.action_return_blind('CRT-B', **self._here())
         load.invalidate_recordset()
         self.assertEqual(load.missing_count, 1)
         with self.assertRaises(UserError) as caught:
@@ -436,6 +513,72 @@ class TestBlindLoadHttp(HttpCase):
         self.assertEqual(body['code'], 'HCRT-1')
         self.assertEqual(body['blind_load']['issued'], 1)
         self.assertEqual(len(body['blind_lines']), 1)
+
+    def test_a_return_is_scanned_with_an_explicit_mode(self):
+        """الوضع صريحٌ من التطبيق عمداً - ولو استُنتج من "أهذا
+        الرمز في الحمولة؟" لصارت المسحةُ المكرّرة أثناء
+        التحميل إرجاعاً صامتاً: يُقرّ بإرجاع كرتونٍ في يده
+        ولا يعلم."""
+        token = self._token()
+        self._opened(token)
+        self._post(SCAN_URL, token, code='HCRT-BACK', lat=24.7100,
+                   lng=46.6700, accuracy=10.0, fix_age=4.0)
+        response = self._post(SCAN_URL, token, code='HCRT-BACK',
+                              mode='return', lat=24.7100, lng=46.6700,
+                              accuracy=10.0, fix_age=4.0)
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        self.assertEqual(body['kind'], 'blind_return')
+        self.assertEqual(body['blind_load']['returned'], 1)
+        self.assertEqual(body['blind_load']['open'], 0)
+        self.assertEqual(body['blind_lines'], [])
+
+    def test_a_duplicate_scan_while_loading_is_not_a_silent_return(self):
+        """وهذا سببُ الوضع الصريح كلّه: اليد ترتجف والمسح
+        سريع، فيُقرأ الملصق مرتين."""
+        token = self._token()
+        self._opened(token)
+        self._post(SCAN_URL, token, code='HCRT-DUP', lat=24.7100,
+                   lng=46.6700, accuracy=10.0, fix_age=4.0)
+        response = self._post(SCAN_URL, token, code='HCRT-DUP', lat=24.7100,
+                              lng=46.6700, accuracy=10.0, fix_age=4.0)
+        self.assertEqual(response.status_code, 409, response.text)
+        self.assertEqual(response.json()['code'], 'already_scanned')
+
+    def test_a_tapped_return_is_refused_with_its_reason(self):
+        """بابٌ ثانٍ بلا حارس المسافة يُفرّغ الحارسَ الأول من
+        معناه."""
+        token = self._token()
+        self._opened(token)
+        body = self._post(SCAN_URL, token, code='HCRT-TAP', lat=24.7100,
+                          lng=46.6700, accuracy=10.0, fix_age=4.0).json()
+        line_id = body['blind_lines'][0]['id']
+        response = self._post(OUTCOME_URL, token, line_id=line_id,
+                              outcome='returned')
+        self.assertEqual(response.status_code, 400, response.text)
+        self.assertEqual(response.json()['code'], 'return_needs_scan')
+
+    def test_delivery_is_still_a_tap(self):
+        """فعلٌ عند بابٍ واحد والكرتون يخرج من يده الآن -
+        والعميل واقفٌ ينتظر."""
+        token = self._token()
+        self._opened(token)
+        body = self._post(SCAN_URL, token, code='HCRT-DOOR', lat=24.7100,
+                          lng=46.6700, accuracy=10.0, fix_age=4.0).json()
+        line_id = body['blind_lines'][0]['id']
+        response = self._post(OUTCOME_URL, token, line_id=line_id,
+                              outcome='delivered')
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(response.json()['blind_load']['delivered'], 1)
+
+    def test_a_return_scan_of_a_stranger_code_is_refused(self):
+        token = self._token()
+        self._opened(token)
+        response = self._post(SCAN_URL, token, code='HCRT-NOTMINE',
+                              mode='return', lat=24.7100, lng=46.6700,
+                              accuracy=10.0, fix_age=4.0)
+        self.assertEqual(response.status_code, 404, response.text)
+        self.assertEqual(response.json()['code'], 'not_in_load')
 
     def test_an_unknown_code_is_taken_not_refused_in_blind_mode(self):
         """لا "رمز غير معروف" في مستودعٍ لا نحمل عن شحناته شيئاً:

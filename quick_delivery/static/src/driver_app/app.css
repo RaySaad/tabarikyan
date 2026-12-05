@@ -510,3 +510,23 @@ label.qd-label { display: block; font-size: .85rem; font-weight: 600; margin-bot
 .qd-blind__state { font-size: .82rem; font-weight: 700; color: var(--muted); }
 .qd-blind__btns { display: flex; gap: 6px; flex-wrap: wrap; }
 .qd-blind__btn { min-height: 40px; font-size: .88rem; padding: 0 14px; }
+
+/* وضعُ المسح في حمولة العدّ: زرّان لا قائمة - الاختيار من اثنين
+   يُرى كلاهما، ولا يُفتح ولا يُغلق. */
+.qd-seg {
+    display: flex; gap: 0; margin: 0 0 10px;
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+}
+.qd-seg__btn {
+    flex: 1 1 0; min-width: 0; border: 0; background: #fff;
+    color: var(--muted); font-family: inherit; font-size: .88rem;
+    font-weight: 700; min-height: 42px; padding: 0 8px;
+}
+.qd-seg__btn + .qd-seg__btn { border-inline-start: 1px solid var(--line); }
+.qd-seg--on { background: var(--ink); color: #fff; }
+
+/* ولونُ الصندوق يتغيّر مع الوضع: الخطأ هنا لا يُرى في النتيجة -
+   مسحةٌ في الوضع الخطأ تُجاب "تمّ" في الحالتين. فالفرقُ يُرى قبل
+   المسح لا بعده. */
+.qd-scan--return { border: 2px solid var(--blue); background: #f4f8ff; }
+.qd-scan--return .qd-seg--on { background: var(--blue); }

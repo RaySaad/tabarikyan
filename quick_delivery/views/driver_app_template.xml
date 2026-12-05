@@ -213,6 +213,15 @@
                          دائماً: ملصقٌ ممزَّق يُقرأ بالعين. -->
                     <div id="scanBox" class="qd-card qd-scan hidden">
                         <h3 class="qd-pod__title" id="scanTitle">امسح الشحنة</h3>
+                        <!-- الوضع صريحٌ ومرئيّ لا مُستنتَج: مسحةٌ في
+                             الوضع الخطأ تُجاب "تمّ" في الحالتين، فلا
+                             يُرى الخطأ في النتيجة. -->
+                        <div id="blindModeRow" class="qd-seg hidden">
+                            <button id="blindTakeBtn" type="button"
+                                    class="qd-seg__btn qd-seg--on">آخذ طروداً</button>
+                            <button id="blindReturnBtn" type="button"
+                                    class="qd-seg__btn">جرد الراجع</button>
+                        </div>
                         <p class="qd-pod__hint" id="scanHint">
                             امسح الرمز على الكيس ليُسجَّل في عهدتك.
                             الشحنة التي ليست لك تُرفض هنا.

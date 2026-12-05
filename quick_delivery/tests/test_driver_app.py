@@ -54,6 +54,8 @@ class TestDriverAppShell(HttpCase):
             ('blindStore', 'اختيار المستودع - والمسافة تُفرّق بين متشابهَي الاسم'),
             ('blindList', 'ما بقي في يده: رمزٌ وزرّان'),
             ('blindDoneToggle', 'تصحيحُ ضغطةٍ خاطئة - ولولاه لاتصل بغرفة العمليات'),
+            ('blindModeRow', 'الوضع صريحٌ: مسحةٌ في الوضع الخطأ تُجاب "تمّ" في الحالتين'),
+            ('blindReturnBtn', 'جرد الراجع - والإرجاع يُمسح لا يُضغط'),
         ):
             self.assertIn('id="%s"' % element, page,
                           'العنصر %s غاب عن الصفحة: %s' % (element, why))
@@ -182,6 +184,24 @@ class TestDriverAppShell(HttpCase):
         self.assertIn("'/api/v1/driver/blind/outcome')", script)
         self.assertIn('entry.url', script)
 
+    def test_a_return_has_no_button_only_a_scan(self):
+        """زرٌّ على سطرٍ في قائمةٍ من عشرين رمزاً متشابه يُضغط على
+        السطر الخطأ، ويُمكن ضغطُه والكرتون في صندوق السيارة. فالمسح
+        وحده يلزمه الكرتون."""
+        script = self._asset(APP_JS)
+        body = self._function_body(script, 'renderBlindList')
+        self.assertNotIn("'returned'", body,
+                         'عاد زرُّ الإرجاع إلى سطر القائمة')
+        self.assertIn("'delivered'", body)
+        self.assertIn('function renderBlindMode', script)
+        self.assertIn("body.mode = 'return'", script)
+
+    def test_the_scan_mode_is_not_remembered_between_loads(self):
+        """من أنهى جردَ أمس يبدأ غداً على "آخذ" - ولا تُمسح طرودُ
+        الصباح في مسار الإرجاع."""
+        script = self._asset(APP_JS)
+        self.assertIn("blindMode = 'take'", script)
+
     # ------------------------------------------- نوافذ النظام
     def test_no_blocking_native_dialog_remains(self):
         """نافذة prompt مكتومةٌ في بعض التطبيقات المثبَّتة: المندوب
@@ -218,7 +238,7 @@ class TestDriverAppShell(HttpCase):
         for rule in ('.qd-outbox-bar', '.qd-leg__addr', '.qd-mini',
                      '.qd-btn--wa', '.qd-sim', '.qd-load-bar',
                      '.qd-blind__row', '.qd-blind__code',
-                     '.qd-blind__btn'):
+                     '.qd-blind__btn', '.qd-seg', '.qd-scan--return'):
             self.assertIn(rule, css, 'النمط %s غائب' % rule)
 
     # ------------------------------------------- لا شبكة خارجية

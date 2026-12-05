@@ -57,6 +57,10 @@
     var blindDone = [];
     var blindShowDone = false;
     var warehouses = [];
+    // وضعُ المسح في حمولة العدّ: 'take' أو 'return'. ولا يُحفظ بين
+    // الجلسات عمداً - فمن أنهى جردَ أمس يبدأ غداً على "آخذ"، ولا
+    // تُمسح طرودُ الصباح في مسار الإرجاع.
+    var blindMode = 'take';
     // الصندوق الصادر: ما ضغطه المندوب ولم تحمله الشبكة.
     var OUTBOX_KEY = 'qd_driver_outbox';
     // اثنتا عشرة ساعة: وردية كاملة وزيادة. وما مضى عليه أكثر لا
@@ -697,9 +701,13 @@
         parcels = data.parcels || [];
         driverKind = data.driver_kind || 'instant';
         load = data.load || {};
+        var hadLoad = blindLoad.name;
         blindLoad = data.blind_load || {};
         blindLines = data.blind_lines || [];
         blindDone = data.blind_done || [];
+        // حمولةٌ جديدة تبدأ على "آخذ": فمن أقفل جردَ أمس ثم فتح
+        // حمولةَ الصباح لا يمسح طرودَه في مسار الإرجاع.
+        if (blindLoad.name !== hadLoad) { blindMode = 'take'; }
         renderParcels();
         renderLoad();
         renderBlind();
@@ -856,9 +864,49 @@
         if (scan.parentNode !== home) { home.appendChild(scan); }
     }
 
+    /**
+     * الوضعُ صريحٌ ومرئيّ، لا مُستنتَج.
+     *
+     * فلو استُنتج من "أهذا الرمز في الحمولة أصلاً؟" لصارت المسحةُ
+     * المكرّرة أثناء التحميل - واليدُ ترتجف والمسحُ سريع - إرجاعاً
+     * صامتاً: يُقرّ بإرجاع كرتونٍ في يده ولا يعلم.
+     *
+     * ولونُ الصندوق يتغيّر مع الوضع لأن الخطأ هنا لا يُرى في
+     * النتيجة: مسحةٌ في الوضع الخطأ تُجاب "تمّ" في الحالتين.
+     */
+    function renderBlindMode() {
+        var returning = blindMode === 'return';
+        $('scanBox').classList.toggle('qd-scan--return', returning);
+        $('blindModeRow').classList.remove('hidden');
+        $('blindTakeBtn').classList.toggle('qd-seg--on', !returning);
+        $('blindReturnBtn').classList.toggle('qd-seg--on', returning);
+        if (returning) {
+            $('scanTitle').textContent = 'جرد الراجع';
+            $('scanHint').textContent = 'امسح باركود كلّ طرفٍ تُرجعه'
+                + ' وهو في يدك عند المستودع. ولا يُسجَّل الإرجاع من'
+                + ' بعيد - الطرف ما زال معك حتى يرجع فعلاً.';
+        } else {
+            $('scanTitle').textContent = 'امسح الطرف الذي أخذته';
+            $('scanHint').textContent = 'كلُّ مسحةٍ تُضيف طرفاً إلى'
+                + ' حمولتك. والمسح عند المستودع لا من بعيد.';
+        }
+    }
+
+    function setBlindMode(mode) {
+        blindMode = mode;
+        renderBlindMode();
+        $('scanInput').focus();
+    }
+
     function renderScan(pending) {
         var scan = $('scanBox');
         placeScan(!!order);
+        // شريطُ الوضع لحمولة العدّ وحدها: مسحُ شحنةٍ مُسجَّلة لا
+        // وضعَ له.
+        if (!blindLoad.name) {
+            $('blindModeRow').classList.add('hidden');
+            scan.classList.remove('qd-scan--return');
+        }
         if (!order) {
             // مندوب المستودع وحده: مندوب الفوري لا يُؤخَذ له طرفٌ
             // بمسحة، وصندوقٌ يردّ كل رمزٍ يُرسله ليس حقلاً - هو وعدٌ
@@ -867,12 +915,7 @@
             scan.classList.toggle('hidden', !claiming);
             if (claiming) {
                 if (blindLoad.name) {
-                    // في وضع العدّ المسحُ أخذٌ محض: لا شحنةَ يُتحقَّق
-                    // منها، ولا "ليست في عهدتك" - رموزُ هذا المستودع
-                    // لم نرَها قبل أن تُمسح.
-                    $('scanTitle').textContent = 'امسح الطرف الذي أخذته';
-                    $('scanHint').textContent = 'كلُّ مسحةٍ تُضيف طرفاً'
-                        + ' إلى حمولتك. والمسح عند المستودع لا من بعيد.';
+                    renderBlindMode();
                 } else {
                     $('scanTitle').textContent = 'خذ طرفاً من المستودع';
                     $('scanHint').textContent = 'امسح رمز الطرف الذي'
@@ -975,22 +1018,21 @@
             }
             var buttons = document.createElement('div');
             buttons.className = 'qd-blind__btns';
-            // الضغطُ الخاطئ يحدث ويدُه مشغولة بالكرتون: فالتصحيح
-            // متاحٌ ما دامت الحمولة مفتوحة، ويُعلَّم في النظام.
-            // ومنعُه يجعله يتصل بغرفة العمليات فيُغيَّر بلا أثر.
-            [['delivered', 'سُلّم', 'qd-btn--step'],
-             ['returned', 'رجع للمستودع', 'qd-btn--ghost']].forEach(
-                function (spec) {
-                    if (row.outcome === spec[0]) { return; }
-                    var button = document.createElement('button');
-                    button.type = 'button';
-                    button.className = 'qd-btn ' + spec[2] + ' qd-blind__btn';
-                    button.textContent = spec[1];
-                    button.addEventListener('click', function () {
-                        setBlindOutcome(row.id, spec[0]);
-                    });
-                    buttons.appendChild(button);
+            // "سُلّم" ضغطةٌ لأنه فعلٌ عند بابٍ واحد والكرتون يخرج
+            // من يده الآن. أمّا "رجع" فلا زرَّ له: جردٌ يُمسح -
+            // وزرٌّ على سطرٍ في قائمةٍ من عشرين رمزاً متشابه
+            // يُضغط على السطر الخطأ، ويُمكن ضغطُه والكرتون في
+            // صندوق السيارة. فالإرجاع من صندوق المسح وحده.
+            if (row.outcome !== 'delivered') {
+                var deliver = document.createElement('button');
+                deliver.type = 'button';
+                deliver.className = 'qd-btn qd-btn--step qd-blind__btn';
+                deliver.textContent = 'سُلّم';
+                deliver.addEventListener('click', function () {
+                    setBlindOutcome(row.id, 'delivered');
                 });
+                buttons.appendChild(deliver);
+            }
             item.appendChild(buttons);
             list.appendChild(item);
         });
@@ -1442,6 +1484,9 @@
             return;
         }
         var body = { code: code };
+        if (blindLoad.name && blindMode === 'return') {
+            body.mode = 'return';
+        }
         if (position.lat !== null && position.lng !== null) {
             body.lat = position.lat;
             body.lng = position.lng;
@@ -1661,6 +1706,12 @@
         $('stepBtn').addEventListener('click', advance);
         $('scanBtn').addEventListener('click', submitScan);
         $('blindPickBtn').addEventListener('click', fetchWarehouses);
+        $('blindTakeBtn').addEventListener('click', function () {
+            setBlindMode('take');
+        });
+        $('blindReturnBtn').addEventListener('click', function () {
+            setBlindMode('return');
+        });
         $('blindOpenBtn').addEventListener('click', openBlindLoad);
         $('blindDoneToggle').addEventListener('click', function () {
             blindShowDone = !blindShowDone;

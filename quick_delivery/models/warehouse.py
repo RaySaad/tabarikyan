@@ -527,6 +527,52 @@ class QuickDeliveryLoad(models.Model):
             'claim_unverified': unverified,
         })
 
+    def action_return_blind(self, code, lat=None, lng=None, accuracy=None,
+                            fix_age=None):
+        """جردُ الراجع بالمسح: الكرتون في يده عند المستودع.
+
+        والإرجاعُ **جردٌ** لا ضغطة، وهذا هو الفرق: زرٌّ على سطرٍ في
+        قائمةٍ من عشرين رمزاً متشابه يُضغط على السطر الخطأ - فيُكتب
+        "رجع" لطرفٍ سُلّم و"سُلّم" لطرفٍ رجع، ويتوازن الجرد عدداً
+        ويكذب تعييناً. ولا يظهر الخطأ إلا حين يتصل عميلٌ يقول "لم
+        يصلني"، فيُقال له إن طرفه سُلّم.
+
+        وأثقلُ من ذلك: الضغطة تُمكن **والكرتون ليس في يده أصلاً** -
+        فيُقرّ بإرجاع عشرين وهي في صندوق سيارته، ويُقفل اليوم
+        متوازناً. أما المسحُ فيلزمه الكرتون.
+
+        ولذلك يُفرض الموقع هنا كما يُفرض في الأخذ: "رجع" تعني **رجع
+        فعلاً** لا "أنوي إرجاعه". ومن أراد أن يُسجّله من الطريق
+        فالطرف ما زال معه - وهو الصادق.
+        """
+        self.ensure_one()
+        if not self.blind or self.state != 'out':
+            raise ScanError(_('حمولة %s ليست حمولةَ عدٍّ مفتوحة.')
+                            % self.name, 'load_closed')
+        upper = (code or '').strip().upper()
+        if not upper:
+            raise ScanError(_('لم يُقرأ رمز - أعد المسح.'), 'empty_code')
+        Line = self.env['quick.delivery.load.line'].sudo()
+        line = Line.search([('load_id', '=', self.id),
+                            ('parcel_code', '=', upper)], limit=1)
+        if not line:
+            # الفرق بين "ليس في حمولتك" و"أُقرّ عنه" هو الفرق بين
+            # كرتونٍ أخذه رجلٌ آخر وكرتونٍ مسحه هو قبل قليل.
+            raise ScanError(_(
+                'الرمز %s ليس في حمولتك - تحقّق من الرمز أو راجع '
+                'غرفة العمليات.') % upper, 'not_in_load')
+        if line.outcome == 'returned':
+            raise ScanError(_('الرمز %s مُرجَعٌ بالفعل.') % upper,
+                            'already_returned')
+
+        self.store_id._qd_check_driver_is_here(lat, lng, accuracy, fix_age,
+                                               driver=self.driver_id)
+        # المُسلَّم الذي يُمسح راجعاً ليس خطأً يُرفض: قد يكون التسليم
+        # مُسجَّلاً سهواً والكرتون في يده الآن. فيُقبل ويُوسَم
+        # "غُيّر الإقرار"، وغرفة العمليات تراه بفلتر.
+        line.action_qd_set_outcome('returned', lat=lat, lng=lng)
+        return line
+
     def _qd_accepts_scan_out(self):
         """أتُقبل مسحةُ تحميلٍ في هذه الحمولة الآن؟"""
         self.ensure_one()
