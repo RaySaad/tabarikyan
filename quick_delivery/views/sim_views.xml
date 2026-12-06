@@ -20,9 +20,9 @@
             <field name="res_model">quick.delivery.sim.operator</field>
             <field name="view_mode">list</field>
             <field name="help" type="html">
-                <p class="o_view_nocontent_smiling_face">سجّل أول مشغّل</p>
-                <p>الكود هو ما يُرسله نظام العميل في الطلب - مثل
-                   <b>STC</b>. سجّله كما يكتبونه.</p>
+                <p class="o_view_nocontent_smiling_face">Register the first operator</p>
+                <p>The code is what the customer system sends in the order -
+                   such as <b>STC</b>. Register it as they write it.</p>
             </field>
         </record>
 
@@ -50,7 +50,7 @@
                             invisible="state != 'with_driver'"/>
                     <button name="action_mark_lost" type="object"
                             string="Lost" icon="fa-exclamation-triangle"
-                            confirm="ستبقى في عهدة المندوب للمساءلة. متابعة؟"
+                            confirm="They will stay in the custody of the driver for accountability. Continue?"
                             invisible="state in ('delivered', 'lost')"/>
                 </list>
             </field>
@@ -67,14 +67,14 @@
                                 invisible="state != 'with_driver'"/>
                         <button name="action_mark_lost" type="object"
                                 string="Mark as lost" class="btn-secondary"
-                                confirm="ستبقى في عهدة المندوب للمساءلة. متابعة؟"
+                                confirm="They will stay in the custody of the driver for accountability. Continue?"
                                 invisible="state in ('delivered', 'lost')"/>
                         <field name="state" widget="statusbar"/>
                     </header>
                     <sheet>
                         <div class="oe_title">
                             <h1><field name="serial"
-                                       placeholder="الرقم التسلسلي"/></h1>
+                                       placeholder="Serial number"/></h1>
                         </div>
                         <group>
                             <group>
@@ -134,9 +134,10 @@
             <field name="view_mode">list,form</field>
             <field name="search_view_id" ref="view_qd_sim_search"/>
             <field name="help" type="html">
-                <p class="o_view_nocontent_smiling_face">لا شرائح بعد</p>
-                <p>استعمل <b>صرف شرائح لمندوب</b>: الصق الأرقام سطراً
-                   لكل رقم، والجديد منها يُسجَّل ويُصرف في خطوة واحدة.</p>
+                <p class="o_view_nocontent_smiling_face">No SIM cards yet</p>
+                <p>Use <b>Issue SIMs to a driver</b>: paste the numbers one per
+                   line, and the new ones among them are registered and issued
+                   in one step.</p>
             </field>
         </record>
 
@@ -156,9 +157,10 @@
                            placeholder="8966...01&#10;8966...02&#10;8966...03"
                            style="min-height: 180px; font-family: monospace;"/>
                     <div class="text-muted">
-                        رقم في كل سطر. الفواصل والمسافات تُتجاهل،
-                        والمكرّر يُحذف. الموجود مسبقاً يُنقل إلى عهدة
-                        المندوب، والجديد يُسجَّل ثم يُصرف.
+                        One number per line. Commas and spaces are ignored, and
+                        duplicates are dropped. An existing one is moved into
+                        the custody of the driver, and a new one is registered
+                        then issued.
                     </div>
                     <footer>
                         <button name="action_issue" type="object"

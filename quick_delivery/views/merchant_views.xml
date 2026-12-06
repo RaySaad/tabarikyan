@@ -30,7 +30,7 @@
                             <field name="qd_broker_ref"
                                    required="qd_broker_id"
                                    invisible="not qd_broker_id"
-                                   placeholder="المعرّف الذي يُرسله الوسيط"/>
+                                   placeholder="The reference the broker sends"/>
                             <field name="qd_service_level_id"
                                    options="{'no_create': True}"
                                    invisible="not is_qcommerce_client"/>
@@ -55,20 +55,23 @@
                     </group>
                     <div class="alert alert-warning" role="alert"
                          invisible="not qd_is_broker">
-                        <b>وسيط.</b> يحمل مفتاحاً ويُرسل عن تجّارٍ
-                        غيره. <b>ولا يُحاسَب ولا تُنسب إليه شحنة</b> -
-                        النسبةُ للتاجر صاحبها، وهذا الحسابُ قناةٌ لا
-                        مالك. ولا يُنشئ إلا لتاجرٍ وسيطُه هو.
+                        <b>A broker.</b> It holds a key and sends on behalf of
+                        other merchants. <b>And it is neither billed nor
+                        credited with a parcel</b> - the parcel belongs to its
+                        own merchant, and this account is a channel, not an
+                        owner. And it can create only for a merchant whose
+                        broker it is.
                     </div>
                     <div class="alert alert-info" role="alert"
                          invisible="not qd_broker_id">
-                        <b>يصل عبر وسيط.</b> يُرسل الوسيط معرّف هذا
-                        التاجر في كل طلب، وكودُ الفرع
-                        (<code>store_code</code>) مطلوبٌ منه متى سُجّلت
-                        فروعُه: فهو لا يقف في المتجر. والفاتورةُ على
-                        هذا التاجر لا على الوسيط.
-                        <br/>وإن أُلغي التعاقد مع الوسيط فأفرِغ الحقل -
-                        وما مضى يبقى مختوماً بقناته.
+                        <b>Arrives through a broker.</b> The broker sends the
+                        reference of this merchant with every order, and the
+                        branch code (<code>store_code</code>) is required from
+                        them once their branches are registered: they do not
+                        stand in the store. And the invoice goes to this
+                        merchant, not to the broker. <br/>If the contract with
+                        the broker ends, clear the field - and what came before
+                        stays stamped with its channel.
                     </div>
                     <group string="Branches and Warehouses"
                            invisible="not is_qcommerce_client">
@@ -77,7 +80,7 @@
                              كوداً مسجَّلاً لم يُطالَب باسمٍ ولا
                              إحداثية. -->
                         <field name="qd_store_ids" nolabel="1"
-                               placeholder="لا فرع مسجَّل - تُقرأ نقطة الاستلام من كل طلب كما يُرسلها نظامه">
+                               placeholder="No branch registered - the pickup point is read from each order as their system sends it">
                             <list editable="bottom">
                                 <field name="code"/>
                                 <field name="name"/>
@@ -94,11 +97,13 @@
                     </group>
                     <div class="alert alert-warning" role="alert"
                          invisible="not qd_is_sandbox">
-                        <b>بيئة تجريبية.</b> طلبات هذا العميل معزولة
-                        تماماً: لا يراها مندوب حقيقي، ولا تدخل غرفة
-                        العمليات ولا أرقام اليوم، ولا تُرسَل رسالة إلى
-                        جوال عميلها. ويسير بها المحاكي عبر الحالات
-                        تلقائياً فتصل الإبلاغات كما تصل في الإنتاج.
+                        <b>Sandbox.</b> Orders from this customer are
+                        completely isolated: no real driver sees them, they
+                        enter neither the ops room nor the figures of the day,
+                        and no message is sent to the mobile of their customer.
+                        The simulator walks them through the states
+                        automatically, so the notifications arrive just as they
+                        do in production.
                     </div>
                     <group string="Technical integration"
                            invisible="not is_qcommerce_client">
@@ -121,7 +126,7 @@
                             <button name="action_qd_generate_intake_code"
                                     type="object" class="btn-link"
                                     string="Generate a new link (revokes the old one)"
-                                    confirm="سيتوقف الرابط الحالي فوراً، ولن يستطيع نظام التاجر الإرسال حتى تعطيه الجديد. متأكد؟"
+                                    confirm="The current URL stops at once, and the merchant system will not be able to send until you give them the new one. Sure?"
                                     invisible="not qd_intake_code"/>
                             <field name="qd_payload_format"/>
                             <field name="qd_capture_mode"
@@ -143,10 +148,10 @@
                             <button name="action_qd_generate_api_key"
                                     type="object" class="btn-link"
                                     string="Rotate key (revokes the old one)"
-                                    confirm="سيتوقف مفتاح التاجر الحالي فوراً، ولن يستطيع نظامه الإرسال حتى تعطيه الجديد. متأكد؟"
+                                    confirm="The current merchant key stops at once, and their system will not be able to send until you give them the new one. Sure?"
                                     invisible="not has_api_key"/>
                             <field name="api_key" password="True"
-                                   placeholder="أو اكتبه يدوياً (24 حرفاً فأكثر)"/>
+                                   placeholder="Or type it by hand (24 characters or more)"/>
                             <field name="webhook_url"
                                    placeholder="https://erp.example.com/webhook/delivery"/>
                             <field name="webhook_secret" password="True"/>
@@ -156,7 +161,7 @@
                            invisible="not is_qcommerce_client">
                         <field name="qd_dedicated_driver_ids" nolabel="1"
                                readonly="1"
-                               placeholder="لا مندوب مخصَّص - كل المندوبين يخدمونه">
+                               placeholder="No dedicated driver - every driver serves it">
                             <list>
                                 <field name="name"/>
                                 <field name="phone"/>
@@ -166,11 +171,13 @@
                     </group>
                     <div class="alert alert-info mt-2" role="alert"
                          invisible="not qd_capture_mode or not is_qcommerce_client">
-                        <b>وضع الالتقاط مفعّل.</b> كل نداء يصل يُحفظ كما
-                        وصل ويُرد <code>202</code> ولو كانت صيغته مجهولة،
-                        فلا يضيع شيء أثناء الربط. <b>أطفئه بعد انتهاء
-                        الربط</b>: قبول طلب لا نفهمه في الإنتاج يعني
-                        طلباً لن يصل أحداً والتاجر يظنّه مقبولاً.
+                        <b>Capture mode is on.</b> Every call that arrives is
+                        stored as it arrived and answered with <code>202</code>
+                        even if its format is unknown, so nothing is lost while
+                        the integration is being built. <b>Turn it off once the
+                        integration is done</b>: accepting an order we do not
+                        understand in production means an order that will reach
+                        nobody while the merchant believes it was accepted.
                     </div>
                 </page>
             </xpath>
@@ -197,12 +204,12 @@
                        groups="quick_delivery.group_qd_manager"/>
                 <field name="qd_active_orders" string="In progress"/>
                 <field name="qd_late_orders" string="Late"/>
-                <field name="qd_month_orders" sum="طلبات الشهر"/>
-                <field name="qd_month_fees" sum="رسوم الشهر"/>
+                <field name="qd_month_orders" sum="Orders this month"/>
+                <field name="qd_month_fees" sum="Fees this month"/>
                 <button name="action_qd_view_stores" type="object"
-                        icon="fa-map-marker" title="فروع هذا الحساب"/>
+                        icon="fa-map-marker" title="Branches of this account"/>
                 <button name="action_qd_view_orders" type="object"
-                        icon="fa-list" title="طلبات هذا الحساب"/>
+                        icon="fa-list" title="Orders of this account"/>
             </list>
         </field>
     </record>
@@ -230,27 +237,27 @@
                                 <field name="name"/>
                             </span>
                             <span t-if="!record.qd_is_configured.raw_value"
-                                  class="badge text-bg-warning">ربطه ناقص</span>
+                                  class="badge text-bg-warning">Integration incomplete</span>
                             <span t-elif="record.qd_capture_mode.raw_value"
-                                  class="badge text-bg-info">وضع الالتقاط</span>
-                            <span t-else="" class="badge text-bg-success">يعمل</span>
+                                  class="badge text-bg-info">Capture mode</span>
+                            <span t-else="" class="badge text-bg-success">Working</span>
                         </div>
 
                         <div class="row text-center g-0 border-top border-bottom py-2 mb-2">
                             <div class="col-4">
-                                <div class="text-muted small">جارية</div>
+                                <div class="text-muted small">Running</div>
                                 <div class="fs-4 fw-bold">
                                     <field name="qd_active_orders"/>
                                 </div>
                             </div>
                             <div class="col-4 border-start border-end">
-                                <div class="text-muted small">متأخرة</div>
+                                <div class="text-muted small">Late</div>
                                 <div t-attf-class="fs-4 fw-bold #{record.qd_late_orders.raw_value ? 'text-danger' : 'text-muted'}">
                                     <field name="qd_late_orders"/>
                                 </div>
                             </div>
                             <div class="col-4">
-                                <div class="text-muted small">سُلّمت اليوم</div>
+                                <div class="text-muted small">Delivered today</div>
                                 <div class="fs-4 fw-bold text-success">
                                     <field name="qd_today_delivered"/>
                                 </div>
@@ -258,19 +265,19 @@
                         </div>
 
                         <div class="d-flex justify-content-between small text-muted mb-2">
-                            <span>طلبات الشهر: <field name="qd_month_orders"/></span>
-                            <span>رسوم الشهر: <field name="qd_month_fees"/></span>
+                            <span>Orders this month: <field name="qd_month_orders"/></span>
+                            <span>Fees this month: <field name="qd_month_fees"/></span>
                         </div>
 
                         <div class="d-flex flex-wrap gap-1">
                             <button name="action_qd_view_live_orders" type="object"
-                                    class="btn btn-sm btn-primary">الطلبات الجارية</button>
+                                    class="btn btn-sm btn-primary">Active orders</button>
                             <button name="action_qd_view_orders" type="object"
-                                    class="btn btn-sm btn-secondary">كل الطلبات</button>
+                                    class="btn btn-sm btn-secondary">All orders</button>
                             <button name="action_qd_view_inbox" type="object"
                                     t-if="record.qd_inbox_pending.raw_value"
                                     class="btn btn-sm btn-outline-danger">
-                                وارد لم يُحوَّل (<field name="qd_inbox_pending"/>)
+                                Unmapped inbox (<field name="qd_inbox_pending"/>)
                             </button>
                         </div>
                     </t>
@@ -328,15 +335,16 @@
             <form string="Broker">
                 <sheet>
                     <div class="oe_title">
-                        <h1><field name="name" placeholder="اسم الوسيط"/></h1>
+                        <h1><field name="name" placeholder="Broker name"/></h1>
                     </div>
                     <div class="alert alert-warning" role="alert">
-                        <b>الوسيط قناةٌ لا مالك.</b> يحمل مفتاحاً
-                        ويُرسل عن تجّارٍ غيره، <b>ولا يُحاسَب ولا
-                        تُنسب إليه شحنة</b> - الفاتورةُ على التاجر
-                        صاحبها. ويُرسل معرّف التاجر في كل طلب
-                        (<code>merchant_ref</code>)، ولا يُنشئ إلا
-                        لتاجرٍ وسيطُه هو.
+                        <b>A broker is a channel, not an owner.</b> It holds a
+                        key and sends on behalf of other merchants, <b>and it
+                        is neither billed nor credited with a parcel</b> - the
+                        invoice goes to the merchant who owns it. It sends the
+                        merchant reference with every order
+                        (<code>merchant_ref</code>), and it can create only for
+                        a merchant whose broker it is.
                     </div>
                     <group>
                         <group string="Identity">
@@ -363,7 +371,7 @@
                                  لوسيط - وتخرج الترويسة فارغة، فيقبل
                                  عنوانُه أيَّ إبلاغٍ من أيّ جهة. -->
                             <field name="webhook_secret" password="True"
-                                   placeholder="يختاره الوسيط ويُعطيكه"/>
+                                   placeholder="The broker picks it and gives it to you"/>
                             <field name="has_api_key"/>
                             <button name="action_qd_generate_api_key"
                                     type="object" string="Generate a key"
@@ -371,7 +379,7 @@
                                     invisible="has_api_key"/>
                             <button name="action_qd_generate_api_key"
                                     type="object" string="Generate a new key"
-                                    confirm="المفتاح القديم يبطل فوراً - نظامُ الوسيط سيُرفض حتى تعطيه الجديد. أمتابع؟"
+                                    confirm="The old key is void at once - the broker system will be rejected until you give them the new one. Continue?"
                                     invisible="not has_api_key"/>
                             <field name="api_key" password="True"
                                    invisible="not api_key"/>
@@ -384,10 +392,11 @@
                     <div class="alert alert-info" role="alert"
                          groups="quick_delivery.group_qd_manager"
                          invisible="webhook_url">
-                        <b>بلا رابط إبلاغ.</b> لن يصل الوسيطَ تغيّرُ
-                        حالة أيّ شحنة - وهو من يتتبّع لعميله. والقاعدة
-                        <b>مَن له رابطٌ يُبلَّغ</b>: ضع رابطه ليصله،
-                        وأفرغه ليتوقّف.
+                        <b>No callback URL.</b> No parcel status change will
+                        reach the broker - and they are the one tracking for
+                        their own customer. The rule is <b>whoever has a URL is
+                        notified</b>: set their URL for it to reach them, and
+                        clear it to stop.
                     </div>
                     <notebook>
                         <page string="Sends for these" name="qd_brokered">
@@ -427,11 +436,13 @@
             (0, 0, {'view_mode': 'form', 'view_id': ref('view_qd_broker_form')}),
         ]"/>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">أضف أول وسيط</p>
-            <p>الوسيط يُرسل عن تجّارٍ غيره بمفتاحٍ واحد - مثل OTO.
-               <b>ولا تُنسب إليه شحنة ولا يُحاسَب</b>: الشحنة لصاحبها،
-               والفاتورة عليه. واربط كلَّ تاجرٍ بمعرّفه عند الوسيط،
-               فبلا المعرّف لا يُعرف صاحبُ الطرد.</p>
+            <p class="o_view_nocontent_smiling_face">Add the first broker</p>
+            <p>A broker sends on behalf of other merchants with a single key -
+               such as OTO. <b>And no parcel is credited to them and they are
+               not billed</b>: the parcel belongs to its owner, and the invoice
+               goes to them. Link every merchant to their reference at the
+               broker, for without the reference the owner of the parcel is not
+               known.</p>
         </field>
     </record>
 
@@ -443,16 +454,17 @@
         <field name="context">{'default_is_qcommerce_client': True}</field>
         <field name="search_view_id" ref="view_qcommerce_client_search"/>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">أضف أول حساب تاجر</p>
-            <p>الحساب مفتاحٌ وعقدٌ وفاتورة: لكلٍّ مفتاح API خاص ورابط
-               إبلاغ خاص ورسم توصيل خاص. ورقم الطلب فريد داخل كل
-               حساب، فلا يتعارض <b>SO-100</b> من العثيم مع
-               <b>SO-100</b> من بندة.</p>
-            <p>وقد يكون الحساب <b>متجراً مباشراً</b> - سوبرماركت أو
-               مستودعاً - وقد يكون <b>وسيطاً</b> لا بضاعةَ له يُرسل عن
-               متاجرَ غيره. وطريقةُ التنفيذ تسكن عند الفرع لا عند
-               الحساب، لأن حساباً واحداً قد يجمع فروعاً تُسنَد فوراً
-               ومستودعاتٍ تنتظر حمولة.</p>
+            <p class="o_view_nocontent_smiling_face">Add the first merchant account</p>
+            <p>An account is a key, a contract and an invoice: each has its own
+               API key, its own callback URL and its own delivery fee. And the
+               order number is unique within each account, so <b>SO-100</b>
+               from Othaim does not clash with <b>SO-100</b> from Panda.</p>
+            <p>And an account may be <b>a direct store</b> - a supermarket or a
+               warehouse - and it may be <b>a broker</b> with no goods of its
+               own that sends on behalf of other stores. And the fulfilment
+               method lives at the branch, not at the account, because one
+               account may hold both branches dispatched at once and warehouses
+               that wait for a load.</p>
         </field>
     </record>
 </odoo>

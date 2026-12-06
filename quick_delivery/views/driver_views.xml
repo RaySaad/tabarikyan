@@ -20,7 +20,7 @@
                        decoration-warning="driver_status == 'busy'"/>
                 <field name="has_pin" string="Has a PIN"/>
                 <field name="today_delivered_count"/>
-                <field name="cod_custody_balance" sum="إجمالي العهدة"/>
+                <field name="cod_custody_balance" sum="Total custody"/>
                 <field name="last_ping" optional="show"/>
             </list>
         </field>
@@ -35,11 +35,11 @@
                     <button name="action_generate_pin" type="object"
                             string="Generate a PIN" class="btn-primary"
                             groups="quick_delivery.group_qd_manager"
-                            help="يُعرض الرمز مرة واحدة ثم يُخزَّن مُعمّى."/>
+                            help="The PIN is shown once, then stored hashed."/>
                     <button name="action_revoke_sessions" type="object"
                             string="End device sessions"
                             groups="quick_delivery.group_qd_manager"
-                            help="لجوال مفقود أو مندوب أُوقف: يخرج من التطبيق فوراً."/>
+                            help="For a lost phone or a stopped driver: they are signed out of the app at once."/>
                     <button name="action_settle_driver_cod" type="object"
                             string="Settle cash custody (COD)" class="btn-success"
                             groups="quick_delivery.group_qd_manager"
@@ -48,17 +48,17 @@
                             string="Test the notification now"
                             groups="quick_delivery.group_qd_manager"
                             invisible="push_device_count == 0"
-                            help="يُرسل إشعاراً تجريبياً إلى جواله فوراً - قبل أن يضيع طلب حقيقي."/>
+                            help="Sends a test notification to their phone right now - before a real order is lost."/>
                     <field name="push_device_count" invisible="1"/>
                     <field name="driver_status" widget="statusbar"
                            statusbar_visible="offline,online,busy"/>
                 </header>
                 <sheet>
-                    <widget name="web_ribbon" title="موقوف"
+                    <widget name="web_ribbon" title="Stopped"
                             bg_color="text-bg-danger" invisible="active"/>
                     <div class="oe_title">
                         <label for="name"/>
-                        <h1><field name="name" placeholder="اسم المندوب"/></h1>
+                        <h1><field name="name" placeholder="Driver name"/></h1>
                     </div>
                     <group>
                         <group string="Details and app sign-in">
@@ -73,13 +73,13 @@
                                    invisible="not is_sandbox"/>
                             <field name="client_ids" widget="many2many_tags"
                                    options="{'no_create': True}"
-                                   placeholder="اتركه فارغاً ليخدم الجميع"/>
+                                   placeholder="Leave it empty to serve everyone"/>
                             <field name="active" widget="boolean_toggle"/>
                             <field name="has_pin"/>
                             <!-- يُكتب يدوياً أو يُولَّد بالزر. لا يُقرأ
                                  بعد الحفظ: المخزَّن بصمة لا نصّ. -->
                             <field name="pin" password="True"
-                                   placeholder="4 إلى 6 أرقام"
+                                   placeholder="4 to 6 digits"
                                    groups="quick_delivery.group_qd_manager"/>
                         </group>
                         <group string="Current session"
@@ -127,7 +127,7 @@
                                     <field name="custody_at"/>
                                     <field name="custody_scan_code"
                                            optional="show"/>
-                                    <field name="cod_amount" sum="التحصيل"/>
+                                    <field name="cod_amount" sum="Collection"/>
                                 </list>
                             </field>
                         </page>
@@ -217,9 +217,10 @@
              المندوبين يجعل غرفة العمليات تعدّ من لا يوجد. -->
         <field name="context">{'search_default_filter_real': 1}</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">سجّل أول مندوب</p>
-            <p>المندوب هنا ليس مستخدم أودو ولا يحتاج رخصة. أضفه، ولّد له
-               رمز دخول، وأعطه رابط التطبيق: <b>/driver</b></p>
+            <p class="o_view_nocontent_smiling_face">Register the first driver</p>
+            <p>A driver here is not an Odoo user and needs no licence. Add
+               them, generate a PIN for them, and give them the app link:
+               <b>/driver</b></p>
         </field>
     </record>
 </odoo>

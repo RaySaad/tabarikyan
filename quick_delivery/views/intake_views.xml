@@ -25,7 +25,7 @@
                        decoration-muted="state == 'ignored'"
                        decoration-danger="state == 'failed'"/>
                 <button name="action_replay" type="object" icon="fa-repeat"
-                        title="إعادة المعالجة"
+                        title="Reprocess"
                         invisible="state in ('mapped', 'ignored')"/>
             </list>
         </field>
@@ -105,10 +105,11 @@
         <field name="view_mode">list,form</field>
         <field name="context">{'search_default_filter_not_mapped': 1}</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">لم يصل شيء بعد</p>
-            <p>كل نداء يصل من نظام التاجر يُحفظ هنا كما وصل — الجسم
-               والترويسات والوقت والعنوان. منه يُكتب مُحوّل صيغته، وبزر
-               <b>إعادة المعالجة</b> يصير ما التُقط طلبات فعلية.</p>
+            <p class="o_view_nocontent_smiling_face">Nothing has arrived yet</p>
+            <p>Every call that arrives from the merchant system is stored here
+               as it arrived — the body, the headers, the time and the address.
+               From it a mapper for its format is written, and with the
+               <b>Reprocess</b> button what was captured becomes real orders.</p>
         </field>
     </record>
 
@@ -132,7 +133,7 @@
                        decoration-success="state == 'sent'"
                        decoration-danger="state == 'failed'"/>
                 <button name="action_retry" type="object" icon="fa-repeat"
-                        title="إعادة المحاولة" invisible="state == 'sent'"/>
+                        title="Try again" invisible="state == 'sent'"/>
             </list>
         </field>
     </record>

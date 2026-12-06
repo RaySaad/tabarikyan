@@ -41,13 +41,15 @@
             <field name="view_mode">list</field>
             <field name="context">{'active_test': False}</field>
             <field name="help" type="html">
-                <p class="o_view_nocontent_smiling_face">سجّل أول صنف</p>
-                <p>الكود هو ما يُرسله الوسيط في <b>service_level</b> -
-                   اكتبه كما يكتبه هو بالحرف. وما ليس في هذا الجدول
-                   يُرفض على الباب، لا يُقبل ثم يُساء تنفيذه.</p>
-                <p><b>الإسناد المُجمَّع غير منفَّذ بعد</b>: المندوب يحمل
-                   طلباً واحداً، فصنفُ "نفس اليوم" يخصمه من الأسطول
-                   يوماً كاملاً. لذلك لا يُفعَّل صنفٌ مُجمَّع.</p>
+                <p class="o_view_nocontent_smiling_face">Register the first class</p>
+                <p>The code is what the broker sends in <b>service_level</b> -
+                   write it exactly as they write it. And anything not in this
+                   table is refused at the door, rather than accepted and then
+                   carried out badly.</p>
+                <p><b>Batched dispatch is not implemented yet</b>: a driver
+                   carries one order, so a "same day" class takes them out of
+                   the fleet for a whole day. That is why no batched class is
+                   enabled.</p>
             </field>
         </record>
 

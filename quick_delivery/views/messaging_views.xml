@@ -30,11 +30,11 @@
                             string="Send a test message" class="btn-primary"/>
                 </header>
                 <sheet>
-                    <widget name="web_ribbon" title="معطّلة"
+                    <widget name="web_ribbon" title="Disabled"
                             bg_color="text-bg-danger" invisible="active"/>
                     <div class="oe_title">
                         <label for="name"/>
-                        <h1><field name="name" placeholder="واتساب الرئيسي"/></h1>
+                        <h1><field name="name" placeholder="Main WhatsApp"/></h1>
                     </div>
                     <group>
                         <group string="Channel">
@@ -71,15 +71,14 @@
                         <page string="Message text">
                             <field name="message_template"/>
                             <div class="alert alert-info" role="alert">
-                                <b>للرسائل النصية:</b> النص كاملاً.<br/>
-                                <b>لواتساب:</b> سطرٌ لكل متغيّر في القالب
-                                المعتمَد، بترتيبه
-                                (<code>{{1}}</code> ثم <code>{{2}}</code>…)
-                                — نصّ القالب ثابت عند ميتا ولا نملك إلا
-                                ملء فراغاته.<br/>
-                                المتغيّرات: <code>{otp}</code>
-                                <code>{driver}</code> <code>{merchant}</code>
-                                <code>{order}</code>
+                                <b>For SMS:</b> the full text.<br/> <b>For
+                                WhatsApp:</b> one line per variable in the
+                                approved template, in its order
+                                (<code>{{1}}</code> then <code>{{2}}</code>…) —
+                                the template text is fixed at Meta and all we
+                                own is filling its blanks.<br/> The variables:
+                                <code>{otp}</code> <code>{driver}</code>
+                                <code>{merchant}</code> <code>{order}</code>
                                 <code>{tracking_url}</code>
                                 <code>{cod_amount}</code>
                             </div>
@@ -89,10 +88,11 @@
                             <field name="headers_json"/>
                             <field name="body_template"/>
                             <div class="alert alert-warning" role="alert">
-                                القوالب الجاهزة <b>نقطة بداية لا ضمان</b> —
-                                واجهات المزوّدين تتغيّر. تحقّق من وثيقة
-                                مزوّدك الحالية، وجرّب بالزر أعلاه قبل
-                                الاعتماد.
+                                The ready templates are <b>a starting point,
+                                not a guarantee</b> — provider interfaces
+                                change. Check the current document of your
+                                provider, and test with the button above before
+                                relying on it.
                             </div>
                         </page>
                     </notebook>
@@ -106,10 +106,10 @@
         <field name="res_model">quick.delivery.channel</field>
         <field name="view_mode">list,form</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">أضف أول قناة</p>
-            <p>تُجرَّب القنوات بالترتيب حتى تنجح واحدة: واتساب أولاً،
-               والرسالة النصية احتياطاً — فعميلٌ بلا واتساب موجود
-               دائماً.</p>
+            <p class="o_view_nocontent_smiling_face">Add the first channel</p>
+            <p>The channels are tried in order until one succeeds: WhatsApp
+               first, and SMS as a fallback — for a customer with no WhatsApp
+               always exists.</p>
         </field>
     </record>
 
@@ -137,7 +137,7 @@
                        decoration-success="state == 'sent'"
                        decoration-danger="state == 'failed'"/>
                 <button name="action_retry" type="object" icon="fa-repeat"
-                        title="إعادة الإرسال" invisible="state == 'sent'"/>
+                        title="Send again" invisible="state == 'sent'"/>
             </list>
         </field>
     </record>

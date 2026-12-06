@@ -27,19 +27,19 @@
         <field name="arch" type="xml">
             <form string="Branch / Warehouse">
                 <sheet>
-                    <widget name="web_ribbon" title="مُغلق"
+                    <widget name="web_ribbon" title="Shut"
                             bg_color="text-bg-danger" invisible="active"/>
                     <div class="oe_title">
                         <label for="name"/>
                         <h1><field name="name"
-                                   placeholder="اسم الفرع كما يعرفه التاجر"/></h1>
+                                   placeholder="The branch name as the merchant knows it"/></h1>
                     </div>
                     <group>
                         <group string="Identity">
                             <field name="client_id"
                                    options="{'no_create': True}"/>
                             <field name="code"
-                                   placeholder="مثل: RYD-NKH"/>
+                                   placeholder="Such as: RYD-NKH"/>
                             <field name="fulfilment"/>
                             <field name="load_mode"
                                    invisible="fulfilment != 'warehouse'"/>
@@ -57,32 +57,37 @@
                     </group>
                     <div class="alert alert-info" role="alert"
                          invisible="fulfilment != 'warehouse' or load_mode != 'by_ops'">
-                        <b>مستودع نُوزّع فيه.</b> شحنات هذا الفرع لا
-                        تُسنَد لأقرب مندوب: تنتظر أن يمسحها المستودع في
-                        حمولة مندوب مستودعٍ باسمه، ويُجرَد الباقي آخر
-                        اليوم.
+                        <b>A warehouse we dispatch from.</b> Parcels from this
+                        branch are not assigned to the nearest driver: they
+                        wait for the warehouse to scan them into the load of a
+                        warehouse driver in their name, and the remainder is
+                        counted at the end of the day.
                     </div>
                     <div class="alert alert-warning" role="alert"
                          invisible="load_mode != 'by_driver'">
-                        <b>المندوب يأخذ بنفسه.</b> لا أمينَ لنا في هذا
-                        المستودع: المندوب يمسح الطرف على جواله فيُسنَد
-                        إليه ويُستلم، وتُفتح له حمولةُ يومٍ تُجرَد
-                        وتُقفَل كأيّ حمولة. ولا يُؤخذ الطرف إلا
-                        <b>عند المستودع</b> - والمسح من بعيد مرفوض.
+                        <b>The driver claims it themselves.</b> We have no
+                        keeper at this warehouse: the driver scans the parcel
+                        on their phone, so it is assigned to them and picked
+                        up, and a load for the day is opened that is counted
+                        and closed like any load. And a parcel is claimed only
+                        <b>at the warehouse</b> - a scan from far away is
+                        refused.
                     </div>
                     <div class="alert alert-danger" role="alert"
                          invisible="load_mode != 'by_driver_blind'">
-                        <b>بالعدد - لا نحمل عن شحناته شيئاً.</b> المندوب
-                        يفتح حمولةً على هذا المستودع ويمسح رموزَ ما
-                        أخذه، ثم يُعلّم كلَّ طرفٍ "سُلّم" أو "رجع".
-                        ولا عميلَ ولا عنوانَ ولا تحصيلَ ولا إبلاغَ
-                        تاجر - و<b>لا إثباتَ تسليم</b>: الأرقام
-                        إقرارُ المندوب، مختوماً بوقته وموقعه. والضابطُ
-                        هو حقل "التاجر يقول" في الحمولة.
+                        <b>By count - we hold nothing about its parcels.</b>
+                        The driver opens a load on this warehouse and scans the
+                        codes of what they took, then marks every parcel
+                        "delivered" or "returned". There is no customer, no
+                        address, no collection and no merchant notification -
+                        and <b>no proof of delivery</b>: the numbers are the
+                        declaration of the driver, stamped with their time and
+                        position. The one control left is the "The merchant
+                        says" field on the load.
                     </div>
                     <group>
                         <field name="order_count" readonly="1"/>
-                        <field name="note" placeholder="ساعات الاستلام، باب التحميل، اسم المسؤول..."/>
+                        <field name="note" placeholder="Pickup hours, loading door, name of the person in charge..."/>
                     </group>
                 </sheet>
             </form>
@@ -127,15 +132,16 @@
         <field name="search_view_id" ref="view_qd_store_search"/>
         <field name="context">{'search_default_group_client': 1}</field>
         <field name="help" type="html">
-            <p class="o_view_nocontent_smiling_face">سجّل أول فرع</p>
-            <p>نقطةُ الاستلام تُكتب مرةً هنا، لا في كل طرد. فمن أرسل
-               <code>store_code</code> لفرعٍ مسجَّل لم يُطالَب باسمٍ ولا
-               إحداثية، ورقمٌ مخطوءٌ في خط العرض لا يُرسل مندوباً إلى
-               مدينةٍ أخرى.</p>
-            <p>وهنا تسكن <b>طريقة التنفيذ</b>: فرعُ سوبرماركت يُسنَد
-               فوراً لأقرب مندوب، والمستودع ينتظر حمولةً تُمسح باسم
-               مندوب. وحسابٌ واحد قد يجمع الاثنين - وهذا حال الوسيط
-               الذي يُرسل عن متاجرَ غيره.</p>
+            <p class="o_view_nocontent_smiling_face">Register the first branch</p>
+            <p>The pickup point is written once here, not on every parcel. So
+               whoever sends <code>store_code</code> for a registered branch is
+               asked for neither a name nor a coordinate, and a mistyped digit
+               in the latitude does not send a driver to another city.</p>
+            <p>And here is where <b>the fulfilment method</b> lives: a store
+               branch is dispatched at once to the nearest driver, and a
+               warehouse waits for a load scanned in the name of a driver. And
+               one account may hold both - which is the case of a broker that
+               sends on behalf of other stores.</p>
         </field>
     </record>
 

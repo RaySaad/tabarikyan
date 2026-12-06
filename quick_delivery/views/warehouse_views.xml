@@ -64,35 +64,37 @@
                         </group>
                         <div class="alert alert-danger" role="alert"
                              invisible="not blind">
-                            <b>حمولة بالعدد.</b> لا شحناتٍ مُسجَّلة
-                            هنا - رموزٌ مسحها المندوب في مستودعٍ لا
-                            نحمل عن شحناته شيئاً. ولا إثباتَ تسليم:
-                            كلُّ مآلٍ هو <b>إقرارُ المندوب</b>،
-                            مختوماً بوقته وموقعه. فاسأل مستودعَ
-                            التاجر عن عدده واكتبه في "التاجر يقول" -
-                            وهو الضابط الوحيد الباقي.
+                            <b>A load by count.</b> There are no registered
+                            parcels here - only codes the driver scanned at a
+                            warehouse whose parcels we hold nothing about. And
+                            there is no proof of delivery: every outcome is
+                            <b>the declaration of the driver</b>, stamped with
+                            their time and position. So ask the merchant
+                            warehouse for their count and write it in "The
+                            merchant says" - it is the only control left.
                         </div>
                         <div class="alert alert-warning" role="alert"
                              invisible="declared_gap == 0">
-                            التاجر يقول
+                            The merchant says
                             <b><field name="merchant_declared_count" readonly="1"/></b>
-                            والمندوب مسح
-                            <b><field name="issued_count" readonly="1"/></b>.
-                            راجع الفرق قبل الإقفال.
+                            and the driver scanned
+                            <b><field name="issued_count" readonly="1"/></b>. Review the difference before closing.
                         </div>
                         <div class="alert alert-info" role="alert"
                              invisible="not self_claimed or blind">
-                            <b>أخذها المندوب بنفسه</b> من مستودعٍ ليس
-                            لنا فيه أمين: كلُّ سطرٍ هنا طرفٌ مسحه على
-                            جواله فصار في عهدته. لا تُسلَّم مرةً
-                            ثانية - تُجرَد وتُقفَل آخر اليوم كأيّ
-                            حمولة.
+                            <b>Self-claimed by the driver</b> at a warehouse
+                            where we have no keeper of our own: every row here
+                            is a parcel they scanned on their phone, so it is
+                            in their custody. It is not handed over a second
+                            time - it is counted and closed at the end of the
+                            day like any load.
                         </div>
                         <div class="alert alert-warning" role="alert"
                              invisible="state != 'out' or missing_count == 0">
                             <b><field name="missing_count" readonly="1"/></b>
-                            طرفاً لا سُلّم ولا رجع. امسح الباقي قبل
-                            الإقفال، أو سجّل ما جرى له.
+                            parcels neither delivered nor returned. Scan the
+                            rest before closing, or record what happened to
+                            them.
                         </div>
                         <notebook>
                             <page string="Parcels" name="qd_load_lines">
@@ -135,7 +137,7 @@
                             </page>
                             <page string="Notes" name="qd_load_note">
                                 <field name="note"
-                                       placeholder="ما جرى للطرود الناقصة..."/>
+                                       placeholder="What happened to the missing parcels..."/>
                             </page>
                         </notebook>
                     </sheet>
@@ -206,10 +208,10 @@
             <field name="view_mode">list,form</field>
             <field name="context">{'search_default_filter_open': 1}</field>
             <field name="help" type="html">
-                <p class="o_view_nocontent_smiling_face">افتح أول حمولة</p>
-                <p>حمولةٌ لكل مندوب مستودع في اليوم: امسح طرودها صباحاً،
-                   وامسح الراجع مساءً. ولا تُقفل حمولةٌ فيها طرفٌ لا
-                   سُلّم ولا رجع.</p>
+                <p class="o_view_nocontent_smiling_face">Open the first load</p>
+                <p>One load per warehouse driver per day: scan its parcels in
+                   the morning, and scan the returns in the evening. And a load
+                   with a parcel neither delivered nor returned does not close.</p>
             </field>
         </record>
 
@@ -226,7 +228,7 @@
                         <field name="load_takes_out" invisible="1"/>
                     </group>
                     <field name="codes" nolabel="1"
-                           placeholder="امسح الطرود متتابعةً - رمزٌ في كل سطر"/>
+                           placeholder="Scan the parcels one after another - one code per line"/>
                     <field name="result" nolabel="1" readonly="1"
                            invisible="not result"/>
                     <footer>
@@ -313,10 +315,11 @@
             <field name="context">{'search_default_group_client': 1,
                                    'search_default_group_result': 1}</field>
             <field name="help" type="html">
-                <p class="o_view_nocontent_smiling_face">لا طرود بعد</p>
-                <p>كلُّ طرفٍ خرج في حمولة: بالتاجر والمندوب والمآل.
-                   وهذه شاشةُ المحاسبة - تُحاسِب التاجر بما سُلّم من
-                   طرودِه، لا بعدد الحمولات.</p>
+                <p class="o_view_nocontent_smiling_face">No parcels yet</p>
+                <p>Every parcel that went out in a load: with its merchant, its
+                   driver and its outcome. And this is the billing screen - it
+                   bills the merchant by what was delivered of their parcels,
+                   not by the number of loads.</p>
             </field>
         </record>
 

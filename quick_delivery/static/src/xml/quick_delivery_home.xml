@@ -8,7 +8,7 @@
                  class="d-flex flex-column align-items-center justify-content-center py-5">
                 <div class="spinner-border text-success mb-3"
                      style="width: 3rem; height: 3rem;" role="status"/>
-                <h6 class="text-muted">جارٍ فتح مركز التوصيل...</h6>
+                <h6 class="text-muted">Opening the delivery centre...</h6>
             </div>
 
             <div t-else="">
@@ -20,10 +20,9 @@
                                 <i class="fa fa-motorcycle fa-2x"/>
                             </div>
                             <div>
-                                <h3 class="fw-bold mb-1">مركز عمليات التوصيل</h3>
+                                <h3 class="fw-bold mb-1">Delivery operations centre</h3>
                                 <p class="mb-0 small">
-                                    أهلاً <t t-esc="state.data.user_name"/> —
-                                    اختر السوبرماركت الذي تتابعه
+                                    Welcome <t t-esc="state.data.user_name"/> — Pick the store you are following
                                 </p>
                             </div>
                         </div>
@@ -33,44 +32,44 @@
                                 <div class="o_qd_kpi_value">
                                     <t t-esc="state.data.kpis.active"/>
                                 </div>
-                                <div class="o_qd_kpi_label">طلبات جارية</div>
+                                <div class="o_qd_kpi_label">Active orders</div>
                             </div>
                             <div t-attf-class="o_qd_kpi #{state.data.kpis.late ? 'is-alert' : ''}">
                                 <div class="o_qd_kpi_value">
                                     <t t-esc="state.data.kpis.late"/>
                                 </div>
-                                <div class="o_qd_kpi_label">متأخرة</div>
+                                <div class="o_qd_kpi_label">Late</div>
                             </div>
                             <div t-attf-class="o_qd_kpi #{state.data.kpis.unassigned ? 'is-alert' : ''}">
                                 <div class="o_qd_kpi_value">
                                     <t t-esc="state.data.kpis.unassigned"/>
                                 </div>
-                                <div class="o_qd_kpi_label">بلا مندوب</div>
+                                <div class="o_qd_kpi_label">No driver</div>
                             </div>
                             <div class="o_qd_kpi">
                                 <div class="o_qd_kpi_value">
                                     <t t-esc="state.data.kpis.online_drivers"/>
                                 </div>
-                                <div class="o_qd_kpi_label">مندوب متاح</div>
+                                <div class="o_qd_kpi_label">Driver available</div>
                             </div>
                             <div class="o_qd_kpi">
                                 <div class="o_qd_kpi_value">
                                     <t t-esc="state.data.kpis.delivered_today"/>
                                 </div>
-                                <div class="o_qd_kpi_label">سُلّم اليوم</div>
+                                <div class="o_qd_kpi_label">Delivered today</div>
                             </div>
                             <div class="o_qd_kpi">
                                 <div class="o_qd_kpi_value">
                                     <t t-esc="money(state.data.kpis.cod_today)"/>
                                 </div>
-                                <div class="o_qd_kpi_label">تحصيل اليوم</div>
+                                <div class="o_qd_kpi_label">Collected today</div>
                             </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- السوبرماركتات: مربّع لكل شركة -->
-                <div class="o_qd_section_title">السوبرماركتات</div>
+                <div class="o_qd_section_title">Stores</div>
                 <div class="row g-3">
                     <div t-foreach="state.data.merchants" t-as="merchant"
                          t-key="merchant.id" class="col-6 col-md-4 col-xl-3">
@@ -79,9 +78,9 @@
                              t-on-click="() => this.openMerchant(merchant)">
 
                             <span t-if="!merchant.configured"
-                                  class="o_qd_tile_flag is-warn">ربطه ناقص</span>
+                                  class="o_qd_tile_flag is-warn">Integration incomplete</span>
                             <span t-elif="merchant.capture_mode"
-                                  class="o_qd_tile_flag is-info">التقاط</span>
+                                  class="o_qd_tile_flag is-info">Capture</span>
 
                             <div class="o_qd_tile_icon">
                                 <img t-if="merchant.has_logo"
@@ -99,22 +98,22 @@
                                     <span class="o_qd_tile_badge is-late">
                                         <t t-esc="merchant.late_count"/>
                                     </span>
-                                    متأخرة ·
+                                    Late ·
                                 </t>
                                 <t t-if="merchant.active_count">
                                     <span class="o_qd_tile_badge">
                                         <t t-esc="merchant.active_count"/>
                                     </span>
-                                    جارية
+                                    Running
                                 </t>
                                 <t t-else="">
-                                    <t t-esc="merchant.today_count"/> سُلّم اليوم
+                                    <t t-esc="merchant.today_count"/> Delivered today
                                 </t>
                             </div>
 
                             <div t-if="merchant.inbox_pending"
                                  class="o_qd_tile_sub text-danger fw-bold">
-                                <t t-esc="merchant.inbox_pending"/> وارد لم يُحوَّل
+                                <t t-esc="merchant.inbox_pending"/> Unmapped inbox
                             </div>
 
                             <!-- الضغطة تفتح غرفة العمليات؛ وهذا الزر
@@ -122,7 +121,7 @@
                             <div class="o_qd_tile_sub">
                                 <a href="#" class="small"
                                    t-on-click.prevent="(ev) => this.openMerchantOrders(merchant, ev)">
-                                    سجل الطلبات
+                                    Order log
                                 </a>
                             </div>
                         </div>
@@ -131,17 +130,17 @@
                     <div t-if="!state.data.merchants.length" class="col-12">
                         <div class="o_qd_empty">
                             <i class="fa fa-shopping-basket"/>
-                            <div class="fw-bold">لا سوبرماركت مسجَّلاً بعد</div>
+                            <div class="fw-bold">No store registered yet</div>
                             <small>
-                                افتح «إدارة السوبرماركتات» أدناه وأضف أول
-                                عميل، ثم ولّد له رابط استقبال.
+                                Open "Manage stores" below and add the first
+                                customer, then generate an intake URL for them.
                             </small>
                         </div>
                     </div>
                 </div>
 
                 <!-- الأدوات -->
-                <div class="o_qd_section_title">الأدوات</div>
+                <div class="o_qd_section_title">Tools</div>
                 <div class="row g-3">
                     <div t-foreach="state.data.extras" t-as="extra"
                          t-key="extra.key" class="col-6 col-md-4 col-xl-3">

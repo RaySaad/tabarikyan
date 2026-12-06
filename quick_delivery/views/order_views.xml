@@ -25,12 +25,12 @@
                 <field name="customer_name"/>
                 <field name="driver_id"/>
                 <field name="delivery_otp"/>
-                <field name="cod_amount" sum="مبلغ التحصيل"/>
+                <field name="cod_amount" sum="Collection amount"/>
                 <field name="is_cod_settled"/>
-                <field name="delivery_fee" sum="رسوم التوصيل" optional="show"/>
-                <field name="driver_commission" sum="عمولة المندوبين"
+                <field name="delivery_fee" sum="Delivery fees" optional="show"/>
+                <field name="driver_commission" sum="Driver commissions"
                        optional="hide"/>
-                <field name="net_revenue" sum="الصافي" optional="hide"/>
+                <field name="net_revenue" sum="Net" optional="hide"/>
                 <field name="state" widget="badge"/>
             </list>
         </field>
@@ -57,10 +57,10 @@
                            statusbar_visible="searching_driver,driver_assigned,arrived_at_store,picked_up,delivered,failed"/>
                 </header>
                 <sheet>
-                    <widget name="web_ribbon" title="تجريبي"
+                    <widget name="web_ribbon" title="Sandbox"
                             bg_color="text-bg-warning"
                             invisible="not is_sandbox"/>
-                    <widget name="web_ribbon" title="مستودع"
+                    <widget name="web_ribbon" title="Warehouse"
                             bg_color="text-bg-info"
                             invisible="not is_warehouse or is_sandbox"/>
                     <div class="oe_title">
@@ -71,9 +71,10 @@
                     <field name="is_warehouse" invisible="1"/>
                     <div class="alert alert-danger" role="alert"
                          invisible="not needs_attention">
-                        <b>دار على عدة مندوبين بلا قبول.</b>
-                        التدوير التلقائي توقّف - أسنده يدوياً من غرفة
-                        العمليات، أو راجع سجلّ التخلّي.
+                        <b>It went round several drivers with no
+                        acceptance.</b> The automatic rotation has stopped -
+                        assign it by hand from the ops room, or review the drop
+                        log.
                     </div>
                     <group>
                         <group string="Account and service">
@@ -133,9 +134,10 @@
                             </group>
                             <div class="alert alert-info" role="alert"
                                  invisible="not is_warehouse">
-                                <b>شحنة مستودع.</b> لا تُسنَد لأقرب
-                                مندوب: تنتظر أن يمسحها المستودع في
-                                حمولة مندوبٍ باسمه.
+                                <b>A warehouse parcel.</b> It is not assigned
+                                to the nearest driver: it waits for the
+                                warehouse to scan it into a load in the name of
+                                a driver.
                             </div>
                         </page>
                         <page string="Fulfilment" name="qd_execution">
@@ -199,12 +201,12 @@
                             </group>
                             <div class="alert alert-info" role="alert"
                                  invisible="customer_short_address">
-                                لا رمزَ مختصراً لهذا العنوان. أكثرُ ما
-                                يُهدر من وقت التوصيل ليس الطريق إلى
-                                الحي بل الدوران فيه - والرمز المختصر
-                                يصل إلى المبنى بعينه. اطلبه من نظام
-                                التاجر في حقل
-                                <code>customer.short_address</code>.
+                                There is no short address for this one. Most of
+                                the delivery time wasted is not the road to the
+                                district but circling inside it - and the short
+                                address lands on the building itself. Ask the
+                                merchant system for it in the
+                                <code>customer.short_address</code> field.
                             </div>
                         </page>
                         <page string="Money" name="qd_money">
