@@ -100,16 +100,16 @@ class QuickDeliverySim(models.Model):
     def _check_serial(self):
         for rec in self:
             if len(rec.serial or '') < 8:
-                raise ValidationError(_(
-                    'رقم تسلسلي قصير (%s) - يبدو أنه ناقص.') % rec.serial)
+                raise ValidationError(_('Serial number too short (%s) - it '
+                                        'looks incomplete.') % rec.serial)
 
     # ------------------------------------------------------------------
     def _qd_issue_to(self, driver):
         """صرف الشريحة لمندوب - من المخزن أو ممن أُرجعت منه."""
         for rec in self:
             if rec.state in ('delivered', 'lost'):
-                raise UserError(_(
-                    'الشريحة %(serial)s حالتها "%(state)s" - لا تُصرف.'
+                raise UserError(_('SIM %(serial)s is in state "%(state)s" - '
+                                  'it cannot be issued.'
                 ) % {'serial': rec.serial,
                      'state': dict(rec._fields['state'].selection)[rec.state]})
         self.write({'driver_id': driver.id, 'state': 'with_driver',
@@ -120,8 +120,8 @@ class QuickDeliverySim(models.Model):
         """آخر الوردية: ما لم يُسلَّم يعود. وهو ما يُقفل الفرق."""
         for rec in self:
             if rec.state != 'with_driver':
-                raise UserError(_(
-                    'الشريحة %s ليست في عهدة أحد.') % rec.serial)
+                raise UserError(_('SIM %s is not in anyone\'s '
+                                  'custody.') % rec.serial)
         self.write({'state': 'returned', 'driver_id': False,
                     'issued_at': False})
         return True
@@ -130,8 +130,8 @@ class QuickDeliverySim(models.Model):
         """تُترك في عهدته عمداً: السؤال "عند من ضاعت" هو كل الفائدة."""
         for rec in self:
             if rec.state == 'delivered':
-                raise UserError(_(
-                    'الشريحة %s سُلِّمت لعميل - لا تُعلَّم مفقودة.')
+                raise UserError(_('SIM %s was handed to a customer - it '
+                                  'cannot be marked lost.')
                     % rec.serial)
         self.write({'state': 'lost'})
         return True
@@ -173,9 +173,10 @@ class QuickDeliveryOrderSim(models.Model):
     def _check_sim_operator(self):
         for rec in self:
             if rec.origin_type == 'driver_stock' and not rec.sim_operator_id:
-                raise ValidationError(_(
-                    'طلب من عهدة المندوب بلا مشغّل محدَّد - فلا يُعرف '
-                    'أي مندوب يحمل ما يُسلَّم.'))
+                raise ValidationError(_('An order from driver custody with no '
+                                        'operator set - so we do not know '
+                                        'which driver carries what is to be '
+                                        'handed over.'))
 
     # ------------------------------------------------------- الإسناد
     def _qd_driver_domain(self, refused):
@@ -198,7 +199,7 @@ class QuickDeliveryOrderSim(models.Model):
                  ('operator_id', '=', self.sim_operator_id.id)])
             if not holders:
                 self.sudo().dispatch_note = _(
-                    'لا مندوب في عهدته شريحة %s - اصرف شرائح أولاً.'
+                    'No driver holds a %s SIM - issue SIMs first.'
                 ) % self.sim_operator_id.name
                 return False
         return super()._qd_explain_no_driver(Driver, radius, ranked, refused)
@@ -212,19 +213,19 @@ class QuickDeliveryOrderSim(models.Model):
         self.ensure_one()
         serial = normalise_serial(serial)
         if not serial:
-            raise UserError(_(
-                'أدخل الرقم التسلسلي للشريحة قبل إغلاق التسليم.'))
+            raise UserError(_('Enter the SIM serial number before closing the '
+                              'delivery.'))
         sim = self.env['quick.delivery.sim'].sudo().search(
             [('serial', '=', serial)], limit=1)
         if not sim:
-            raise UserError(_(
-                'لا توجد شريحة بالرقم %s - تأكّد من قراءة الرقم.') % serial)
+            raise UserError(_('There is no SIM with number %s - check that '
+                              'the number was read correctly.') % serial)
         if sim.state != 'with_driver' or sim.driver_id != self.driver_id:
-            raise UserError(_(
-                'الشريحة %s ليست في عهدتك - راجع غرفة العمليات.') % serial)
+            raise UserError(_('SIM %s is not in your custody - check with the '
+                              'ops room.') % serial)
         if self.sim_operator_id and sim.operator_id != self.sim_operator_id:
-            raise UserError(_(
-                'الشريحة من %(have)s والطلب لـ%(want)s.'
+            raise UserError(_('The SIM is %(have)s and the order is for '
+                              '%(want)s.'
             ) % {'have': sim.operator_id.name,
                  'want': self.sim_operator_id.name})
         sim.write({'state': 'delivered', 'order_id': self.id,

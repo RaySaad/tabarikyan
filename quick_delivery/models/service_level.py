@@ -107,18 +107,21 @@ class QuickDeliveryServiceLevel(models.Model):
         """
         for rec in self:
             if rec.active and rec.dispatch_mode != 'immediate':
-                raise ValidationError(_(
-                    'صنف "%s" إسنادُه مُجمَّع، والشيفرة لا تنفّذ خط '
-                    'السير بعد: المندوب يحمل طلباً واحداً، فأول شحنة '
-                    'تخصمه من الأسطول يوماً كاملاً. اتركه غير مخدوم '
-                    'حتى يُبنى خط السير.') % rec.name)
+                raise ValidationError(_('Service class "%s" is assigned in '
+                                        'batches, and the code does not run '
+                                        'routing yet: a driver carries one '
+                                        'order, so the first parcel takes '
+                                        'them out of the fleet for a whole '
+                                        'day. Leave it unserved until routing '
+                                        'is built.') % rec.name)
 
     @api.constrains('max_sla_minutes')
     def _check_max_sla_minutes(self):
         for rec in self:
             if rec.max_sla_minutes <= 0:
                 raise ValidationError(
-                    _('أقصى مدة لصنف "%s" يجب أن تكون أكبر من صفر.')
+                    _('The maximum time for service class "%s" must be '
+                      'greater than zero.')
                     % rec.name)
 
     @api.model
@@ -170,7 +173,7 @@ class QuickDeliveryOrderServiceLevel(models.Model):
         if code and not level:
             served = Level.search([]).mapped('code')
             raise ServiceLevelError(
-                _('صنف خدمة غير معروف: %(sent)s. المخدوم: %(served)s.')
+                _('Unknown service class: %(sent)s. Served: %(served)s.')
                 % {'sent': code,
                    'served': ', '.join(served) or 'لا شيء بعد'},
                 'unknown_service_level')
@@ -182,16 +185,17 @@ class QuickDeliveryOrderServiceLevel(models.Model):
 
         if level and not level.active:
             raise ServiceLevelError(
-                _('صنف "%(name)s" (%(code)s) غير مخدوم حالياً.')
+                _('Service class "%(name)s" (%(code)s) is not served at '
+                  'present.')
                 % {'name': level.name, 'code': level.code},
                 'service_level_unavailable')
 
         cap = level.max_sla_minutes if level else self._qd_max_sla_minutes()
         if sla_minutes and sla_minutes > cap:
             raise ServiceLevelError(
-                _('المدة المطلوبة %(asked)s دقيقة تتجاوز سقف '
-                  '%(cap)s دقيقة%(scope)s. المدة الطويلة شحنةٌ '
-                  'مُجمَّعة لا توصيلٌ فوري.')
+                _('The requested %(asked)s minutes exceed the cap of %(cap)s '
+                  'minutes%(scope)s. A long window is a batched shipment, not '
+                  'instant delivery.')
                 % {'asked': sla_minutes, 'cap': cap,
                    'scope': (' لصنف "%s"' % level.name) if level else ''},
                 'sla_exceeds_service_level')

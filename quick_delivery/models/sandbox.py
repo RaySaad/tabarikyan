@@ -86,15 +86,15 @@ class QuickDeliveryOrderSandbox(models.Model):
             # خيرٌ من مندوبٍ جديد لكل شحنة حتى تمتلئ القاعدة.
             return pool[0]
         return Driver.create({
-            'name': _('مندوب تجريبي %(index)d - %(client)s') % {
+            'name': _('Sandbox driver %(index)d - %(client)s') % {
                 'index': len(pool) + 1, 'client': client.name or ''},
             'phone': '%s%07d' % (SANDBOX_PHONE_PREFIX,
                                  client.id * 100 + len(pool)),
             'is_sandbox': True,
             'client_ids': [(6, 0, [client.id])],
             'driver_status': 'offline',
-            'notes': _('أنشأه المحاكي لاختبار الربط. ليس شخصاً: لا رمز '
-                       'دخول له ولا جوال يرنّ.'),
+            'notes': _('Created by the simulator to test the integration. Not '
+                       'a person: no PIN, and no mobile that rings.'),
         })
 
     def _qd_sandbox_prepare_driver(self):

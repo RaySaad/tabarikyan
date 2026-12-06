@@ -71,7 +71,7 @@ def api_endpoint(func):
         except (UserError, ValidationError) as error:
             payload = {'status': 'error',
                        'error': error.args[0] if error.args
-                       else _('بيانات غير صالحة')}
+                       else _('Invalid data')}
             # رمزُ الرفض يَعبُر وإن رُفع من عمق النموذج: حُرّاس
             # الباب (الفرع، صنف الخدمة) يُرفعون من create لا من
             # المسار، وبلا هذا السطر يصل الشريك نصٌّ عربي بلا رمزٍ
@@ -662,7 +662,8 @@ class QuickCommerceController(http.Controller):
         ظاهرين، ومن هو في مهمة لشركة أخرى يُعلَّم بذلك.
         """
         if not request.env.user.has_group(DISPATCHER_GROUP):
-            raise AccessError(_('غرفة العمليات محصورة بفريق التوصيل.'))
+            raise AccessError(_('The ops room is limited to the delivery '
+                                'team.'))
 
         Order = request.env['quick.delivery.order'].sudo()
         client = request.env['res.partner'].sudo().browse(int(client_id)) \
@@ -765,7 +766,7 @@ class QuickCommerceController(http.Controller):
                 auth='user')
     def manual_assign_driver(self, order_id, driver_id):
         if not request.env.user.has_group(DISPATCHER_GROUP):
-            raise AccessError(_('التوزيع محصور بفريق التوصيل.'))
+            raise AccessError(_('Dispatch is limited to the delivery team.'))
 
         order = request.env['quick.delivery.order'].sudo().browse(
             int(order_id))
@@ -1171,11 +1172,11 @@ class QuickCommerceController(http.Controller):
         try:
             store_id = int(store_id)
         except (TypeError, ValueError):
-            raise BadRequest(_('اختر المستودع.'), 400,
+            raise BadRequest(_('Choose the warehouse.'), 400,
                              code='store_required')
         store = request.env['quick.delivery.store'].sudo().browse(store_id)
         if not store.exists():
-            raise BadRequest(_('مستودع غير معروف.'), 404,
+            raise BadRequest(_('Unknown warehouse.'), 404,
                              code='unknown_store')
         try:
             load = request.env['quick.delivery.load'].sudo(
@@ -1188,8 +1189,8 @@ class QuickCommerceController(http.Controller):
         except ScanError as error:
             raise self._blind_refusal(error)
         payload = {'status': 'success',
-                   'message': _('حمولة %(load)s مفتوحة من %(store)s. '
-                                'امسح الطرود التي تأخذها.')
+                   'message': _('Load %(load)s opened from %(store)s. Scan '
+                                'the parcels you are taking.')
                    % {'load': load.name,
                       'store': store.display_name}}
         payload.update(self._driver_state(driver))
@@ -1207,19 +1208,19 @@ class QuickCommerceController(http.Controller):
         try:
             line_id = int(data.get('line_id'))
         except (TypeError, ValueError):
-            raise BadRequest(_('سطر غير معروف.'), 400, code='bad_line')
+            raise BadRequest(_('Unknown line.'), 400, code='bad_line')
         line = request.env['quick.delivery.load.line'].sudo().browse(line_id)
         # سطرُ غيره لا يُغلق من جواله: الحمولة لمندوبٍ بعينه.
         if not line.exists() or line.load_id.driver_id != driver:
-            raise BadRequest(_('هذا السطر ليس في حمولتك.'), 403,
+            raise BadRequest(_('This line is not in your load.'), 403,
                              code='not_your_line')
         # الإرجاع لا يُقبل بضغطة: جردٌ يلزمه الكرتون في اليد عند
         # المستودع. وبابٌ ثانٍ بلا حارس المسافة يُفرّغ الحارسَ الأول
         # من معناه.
         if (data.get('outcome') or '') == 'returned':
-            raise BadRequest(_(
-                'الإرجاع يُسجَّل بمسح باركود الطرف عند المستودع، لا '
-                'بضغطة.'), 400, code='return_needs_scan')
+            raise BadRequest(_('A return is recorded by scanning the '
+                               'parcel barcode at the warehouse, not by a '
+                               'tap.'), 400, code='return_needs_scan')
         try:
             line.action_qd_set_outcome(
                 data.get('outcome'),
@@ -1228,9 +1229,9 @@ class QuickCommerceController(http.Controller):
         except ScanError as error:
             raise self._blind_refusal(error)
         payload = {'status': 'success',
-                   'message': _('سُلّم %s.') % line.parcel_code
+                   'message': _('%s delivered.') % line.parcel_code
                    if line.outcome == 'delivered'
-                   else _('رجع %s للمستودع.') % line.parcel_code}
+                   else _('%s returned to the warehouse.') % line.parcel_code}
         payload.update(self._driver_state(driver))
         return _json_response(payload)
 
@@ -1284,7 +1285,8 @@ class QuickCommerceController(http.Controller):
                 raise self._blind_refusal(error)
             payload = {'status': 'success', 'kind': 'blind_return',
                        'code': line.parcel_code,
-                       'message': _('رجع %s للمستودع.') % line.parcel_code}
+                       'message': _('%s returned to the warehouse.')
+                                  % line.parcel_code}
             payload.update(self._driver_state(driver))
             return _json_response(payload)
 
@@ -1304,7 +1306,8 @@ class QuickCommerceController(http.Controller):
                 payload = {
                     'status': 'success', 'kind': 'blind', 'took': True,
                     'code': line.parcel_code,
-                    'message': _('أخذتَ %(code)s. معك %(count)s طرفاً.')
+                    'message': _('You claimed %(code)s. You hold %(count)s '
+                                 'parcels.')
                     % {'code': line.parcel_code,
                        'count': blind.missing_count},
                 }

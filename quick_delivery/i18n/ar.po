@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-05 23:45+0000\n"
-"PO-Revision-Date: 2026-12-05 23:45+0000\n"
+"POT-Creation-Date: 2026-12-06 10:45+0000\n"
+"PO-Revision-Date: 2026-12-06 10:45+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -15,6 +15,153 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/store.py:0
+msgid ""
+"\"%(name)s\" is the broker for %(count)s merchants: detach the merchants "
+"before removing the broker flag, otherwise every order of theirs is "
+"rejected."
+msgstr "\"%(name)s\" وسيطٌ لـ%(count)s تاجر: افصل التجّار عنه قبل سحب صفة الوسيط، وإلا رُدَّت طلباتُهم كلُّها."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/store.py:0
+msgid "\"%(name)s\": \"%(broker)s\" is not a broker."
+msgstr "\"%(name)s\": \"%(broker)s\" ليس وسيطاً."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"\"%s\" is an instant-delivery driver: a load is for a warehouse driver only."
+" Change their account kind first."
+msgstr "\"%s\" مندوبُ توصيلٍ فوري: الحمولة لمندوب المستودع وحده. حوّل نوعَ حسابه أولاً."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/store.py:0
+msgid "\"%s\": an account cannot be its own broker."
+msgstr "\"%s\": لا يكون الحساب وسيطَ نفسه."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"%(key)s\n"
+"\n"
+"Copy it now and hand it to the merchant: it will not be shown again, and what we store is its hash, not its text. The old key is void - their system will be rejected until you give them the new one."
+msgstr "%(key)s\n\nانسخه الآن وأعطه للتاجر: لن يُعرض مرة أخرى، والمخزَّن بصمته لا نصّه. والمفتاح القديم بطل - نظامهم سيُرفض حتى تعطيهم الجديد."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/wizard/sim_issue_wizard.py:0
+msgid ""
+"%(new)d new and %(old)d already present, all now in the custody of "
+"%(driver)s (total held: %(total)d)."
+msgstr "%(new)d جديدة و%(old)d موجودة مسبقاً، كلّها الآن في عهدة %(driver)s (المجموع عنده: %(total)d)."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "%(store)s - open the app for details"
+msgstr "%(store)s - افتح التطبيق للتفاصيل"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "%.1f km"
+msgstr "%.1f كم"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/wizard/sim_issue_wizard.py:0
+msgid "%d SIMs issued"
+msgstr "صُرفت %d شريحة"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "%d m"
+msgstr "%d متر"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/controllers/main.py:0
+msgid "%s delivered."
+msgstr "سُلّم %s."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/webpush.py:0
+msgid ""
+"%s has not enabled notifications on any device yet. They open the app and "
+"allow notifications, then try again."
+msgstr "لم يُفعّل %s الإشعارات على أي جهاز بعد. يفتح التطبيق ويسمح بالإشعارات، ثم أعد المحاولة."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/controllers/main.py:0
+msgid "%s returned to the warehouse."
+msgstr "رجع %s للمستودع."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/custody.py:0
+msgid "A %(operator)s SIM is in your custody."
+msgstr "شريحة %(operator)s في عهدتك."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/store.py:0
+msgid ""
+"A branch code we do not know for account \"%(client)s\": \"%(code)s\". "
+"Registered with us: %(known)s%(more)s"
+msgstr "كود فرع لا نعرفه لحساب \"%(client)s\": \"%(code)s\". المسجَّل عندنا: %(known)s%(more)s"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid ""
+"A cancellation event with no orderNumber - we do not know which order to "
+"cancel."
+msgstr "حدث إلغاء بلا orderNumber - لا نعرف أي طلب يُلغى."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"A cash-on-delivery order with a zero collection amount - the amount is "
+"required, otherwise the driver custody goes out short."
+msgstr "طلب \"دفع عند الاستلام\" بمبلغ تحصيل صفر - المبلغ مطلوب، وإلا خرجت عهدة المندوب ناقصة."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "A count line with no code: every parcel is scanned by its own code."
+msgstr "سطرُ عدٍّ بلا رمز: كلُّ طردٍ يُمسح برمزه."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "A load line with no parcel."
+msgstr "سطرُ حمولةٍ بلا شحنة."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"A prepaid order with a collection amount of %s - nothing is collected on it."
+msgstr "طلب مدفوع مسبقاً بمبلغ تحصيل %s - لا يُحصَّل منه شيء."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/controllers/main.py:0
+msgid ""
+"A return is recorded by scanning the parcel barcode at the warehouse, not by"
+" a tap."
+msgstr "الإرجاع يُسجَّل بمسح باركود الطرف عند المستودع، لا بضغطة."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_api_url
@@ -83,6 +230,32 @@ msgstr "جميع طلبات التوصيل"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__cod_amount
 msgid "Amount to collect (SAR)"
 msgstr "مبلغ التحصيل (SAR)"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "An event unrelated to order creation: %s"
+msgstr "حدث لا يخصّ إنشاء الطلبات: %s"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "An order already under way cannot be declined - call the ops room."
+msgstr "لا يمكن ردّ طلب بدأ تنفيذه - اتصل بغرفة العمليات."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/sim.py:0
+msgid ""
+"An order from driver custody with no operator set - so we do not know which "
+"driver carries what is to be handed over."
+msgstr "طلب من عهدة المندوب بلا مشغّل محدَّد - فلا يُعرف أي مندوب يحمل ما يُسلَّم."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "An order in this state cannot be accepted."
+msgstr "لا يُقبل طلب في هذه الحالة."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__app_lang
@@ -189,6 +362,39 @@ msgid "Branch"
 msgstr "الفرع"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/store.py:0
+msgid "Branch \"%(name)s\": latitude %(lat)s is out of range (-90 to 90)."
+msgstr "فرع \"%(name)s\": خط العرض %(lat)s خارج المدى (-90 إلى 90)."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/store.py:0
+msgid "Branch \"%(name)s\": longitude %(lng)s is out of range (-180 to 180)."
+msgstr "فرع \"%(name)s\": خط الطول %(lng)s خارج المدى (-180 إلى 180)."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/store.py:0
+msgid ""
+"Branch \"%s\": self-claim by driver scan is for warehouses only. A branch "
+"parcel is assigned automatically to the nearest driver, so it is not scanned"
+" to be claimed."
+msgstr "فرع \"%s\": الأخذُ بمسحة المندوب للمستودعات وحدها. طردُ الفرع يُسنَد تلقائياً لأقرب مندوب، فلا يُمسح ليُؤخَذ."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/store.py:0
+msgid "Branch \"%s\": the coordinates are missing. Zero is not a location."
+msgstr "فرع \"%s\": الإحداثيات ناقصة. الصفر ليس موقعاً."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/store.py:0
+msgid "Branch \"%s\": the limit cannot be negative - zero means no limit."
+msgstr "فرع \"%s\": الحدّ لا يكون سالباً - صفرٌ يعني بلا حدّ."
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_form
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
 msgid "Branch / Warehouse"
@@ -257,6 +463,12 @@ msgid "Branches and Warehouses"
 msgstr "الفروع والمستودعات"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/store.py:0
+msgid "Branches of %s"
+msgstr "فروع %s"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_is_broker
 #: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_is_broker
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_search
@@ -300,6 +512,12 @@ msgid "Cancel"
 msgstr "إلغاء"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Cancellation for an order we do not have: %s"
+msgstr "إلغاء لطلب غير موجود عندنا: %s"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_list
 msgid "Capture mode"
 msgstr "وضع الالتقاط"
@@ -335,6 +553,12 @@ msgstr "القناة التي نجحت"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_channel_list
 msgid "Channels"
 msgstr "القنوات"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/controllers/main.py:0
+msgid "Choose the warehouse."
+msgstr "اختر المستودع."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__city
@@ -384,6 +608,45 @@ msgid "Code"
 msgstr "الكود"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Code %(code)s is with %(driver)s in load %(load)s."
+msgstr "الرمز %(code)s مع %(driver)s في حمولة %(load)s."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Code %s is already returned."
+msgstr "الرمز %s مُرجَعٌ بالفعل."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Code %s is already scanned in your load."
+msgstr "الرمز %s ممسوحٌ في حمولتك بالفعل."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Code %s is not in this load - check the load or the driver."
+msgstr "الرمز %s ليس في هذه الحمولة - تحقّق من الحمولة أو المندوب."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Code %s is not in your load - check the code or ask the ops room."
+msgstr "الرمز %s ليس في حمولتك - تحقّق من الرمز أو راجع غرفة العمليات."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"Code %s matches more than one parcel - the merchant order number is "
+"duplicated across two accounts. Scan our own number, or pick the parcel by "
+"hand."
+msgstr "الرمز %s يُطابق أكثر من شحنة - رقمُ التاجر مُكرَّر بين حسابين. امسح رقمنا أو حدّد الشحنة بيدك."
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
 msgid "Collection"
 msgstr "التحصيل"
@@ -424,6 +687,27 @@ msgid "Contains unverified pickups"
 msgstr "فيها أخذٌ بلا تحقّق موقع"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"Coordinates for %(what)s are out of valid range (lat=%(lat)s, lng=%(lng)s)."
+msgstr "إحداثيات %(what)s خارج النطاق الصحيح (lat=%(lat)s, lng=%(lng)s)."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"Coordinates for %s are missing - a driver cannot be assigned without a "
+"location."
+msgstr "إحداثيات %s مفقودة - لا يمكن إسناد مندوب بلا موقع."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Count the returns"
+msgstr "جرد الراجع"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
 msgid "Count-only loads"
 msgstr "حمولات بالعدد"
@@ -433,6 +717,14 @@ msgstr "حمولات بالعدد"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_list
 msgid "Created at"
 msgstr "وقت الإنشاء"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/sandbox.py:0
+msgid ""
+"Created by the simulator to test the integration. Not a person: no PIN, and "
+"no mobile that rings."
+msgstr "أنشأه المحاكي لاختبار الربط. ليس شخصاً: لا رمز دخول له ولا جوال يرنّ."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__current_lat
@@ -448,6 +740,12 @@ msgstr "خط الطول الحالي"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
 msgid "Current session"
 msgstr "الجلسة الحالية"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/custody.py:0
+msgid "Custody of %s"
+msgstr "عهدة %s"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__is_cod_settled
@@ -715,9 +1013,21 @@ msgid "Devices receiving notifications"
 msgstr "أجهزة تصلها الإشعارات"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "Did not accept within %d seconds"
+msgstr "لم يقبل خلال %d ثانية"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_search
 msgid "Did not arrive"
 msgstr "لم يصل"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/webpush.py:0
+msgid "Did not arrive."
+msgstr "لم يصل."
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_search
@@ -745,6 +1055,12 @@ msgid "Dispatch and position metrics"
 msgstr "قياسات الإسناد والموقع"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/controllers/main.py:0
+msgid "Dispatch is limited to the delivery team."
+msgstr "التوزيع محصور بفريق التوصيل."
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__store_arrival_distance
 msgid "Distance from the branch (m)"
 msgstr "بُعده عن الفرع (م)"
@@ -765,6 +1081,12 @@ msgstr "بُعده عن المستودع (م)"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
 msgid "District"
 msgstr "الحي"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/wizard/load_scan_wizard.py:0
+msgid "Done %(count)s: %(names)s"
+msgstr "تمّ %(count)s: %(names)s"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__driver_id
@@ -828,6 +1150,14 @@ msgid "Driver mobile"
 msgstr "جوال المندوب"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_driver.py:0
+msgid ""
+"Driver mobile \"%s\" is too short - it needs at least nine digits to be a "
+"valid login number."
+msgstr "جوال المندوب \"%s\" قصير - يجب أن يحمل تسع خانات على الأقل ليكون رقم دخول صالحاً."
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__name
 msgid "Driver name"
 msgstr "اسم المندوب"
@@ -865,6 +1195,20 @@ msgid "Drivers"
 msgstr "المندوبون"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"Drivers are available but their locations are unknown - they have not opened"
+" the app, or not allowed location."
+msgstr "مندوبون متاحون لكن مواقعهم غير معروفة - لم يفتحوا التطبيق أو لم يسمحوا بالموقع."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "Dropped by %(names)s and no other driver is available."
+msgstr "تخلّى عنه %(names)s ولا مندوب آخر متاح."
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__today_earnings
 msgid "Earnings today (SAR)"
 msgstr "أرباح اليوم (SAR)"
@@ -885,14 +1229,38 @@ msgid "Endpoint code"
 msgstr "رمز المسار"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/messaging.py:0
+msgid "Enter a number to test with first."
+msgstr "اكتب رقماً للتجربة أولاً."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/sim.py:0
+msgid "Enter the SIM serial number before closing the delivery."
+msgstr "أدخل الرقم التسلسلي للشريحة قبل إغلاق التسليم."
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__custody_at
 msgid "Entered custody"
 msgstr "دخلت العهدة"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Event ignored"
+msgstr "حدث مُهمَل"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_webhook_list
 msgid "Event time"
 msgstr "وقت الحدث"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "Every available driver is on another order - you need an extra driver."
+msgstr "كل المندوبين المتاحين على طلبات أخرى - تحتاج مندوباً إضافياً."
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
@@ -910,6 +1278,12 @@ msgstr "رفض صراحةً"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
 msgid "Express Delivery"
 msgstr "التوصيل السريع"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/messaging.py:0
+msgid "Failed (%(code)s): %(error)s"
+msgstr "فشل (%(code)s): %(error)s"
 
 #. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_message__state__failed
@@ -1164,6 +1538,19 @@ msgid "Integration incomplete"
 msgstr "ربطه ناقص"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/controllers/main.py:0
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Invalid data"
+msgstr "بيانات غير صالحة"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/messaging.py:0
+msgid "Invalid mobile number: %s"
+msgstr "رقم جوال غير صالح: %s"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_issue_form
 msgid "Issue"
 msgstr "صرف"
@@ -1249,12 +1636,71 @@ msgid "Late now"
 msgstr "متأخرة الآن"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_driver.py:0
+msgid "Latitude out of range: %s"
+msgstr "خط عرض خارج النطاق: %s"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__load_id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__load_id
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_form
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
 msgid "Load"
 msgstr "حمولة"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/controllers/main.py:0
+msgid "Load %(load)s opened from %(store)s. Scan the parcels you are taking."
+msgstr "حمولة %(load)s مفتوحة من %(store)s. امسح الطرود التي تأخذها."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"Load %(name)s does not close: %(out)s went out, %(done)s delivered, %(back)s"
+" returned - and %(miss)s unaccounted for. Scan the rest, or record what "
+"happened to it."
+msgstr "لا تُقفل حمولة %(name)s: خرج %(out)s، سُلّم %(done)s، رجع %(back)s - و%(miss)s غير محسوب. امسح الباقي أو سجّل ما جرى له."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Load %s closed."
+msgstr "حمولة %s مُقفَلة."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Load %s is closed - nothing is added to it."
+msgstr "الحمولة %s مُقفَلة - لا يُضاف إليها."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Load %s is not an open count load."
+msgstr "حمولة %s ليست حمولةَ عدٍّ مفتوحة."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Load %s is not in loading."
+msgstr "الحمولة %s ليست في التحميل."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Load %s is not with the driver."
+msgstr "الحمولة %s ليست مع المندوب."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"Load %s was self-claimed by the driver - it is already with them, and is not"
+" handed over a second time. It is counted and closed at the end of the day."
+msgstr "الحمولة %s أخذها المندوب بنفسه - هي معه أصلاً، ولا تُسلَّم مرةً ثانية. تُجرَد وتُقفَل آخر اليوم."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__load_line_ids
@@ -1289,6 +1735,12 @@ msgid "Loads"
 msgstr "الحمولات"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "Location accuracy +/-%d m"
+msgstr "دقة الموقع ±%d م"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_service_level_search
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
 msgid "Locked out"
@@ -1298,6 +1750,18 @@ msgstr "الموقوفون"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__login_locked_until
 msgid "Locked until"
 msgstr "مقفول حتى"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_driver.py:0
+msgid "Login PIN for driver %s"
+msgstr "رمز دخول المندوب %s"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_driver.py:0
+msgid "Longitude out of range: %s"
+msgstr "خط طول خارج النطاق: %s"
 
 #. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_sim__state__lost
@@ -1473,6 +1937,18 @@ msgid "Net (SAR)"
 msgstr "الصافي (SAR)"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "New API key for %s"
+msgstr "مفتاح API جديد لـ%s"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "New delivery order"
+msgstr "طلب توصيل جديد"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__next_attempt_at
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__next_attempt_at
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__next_attempt_at
@@ -1485,9 +1961,46 @@ msgid "No PIN"
 msgstr "بلا رمز دخول"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/messaging.py:0
+msgid "No approved template name."
+msgstr "لا اسم قالب معتمَد."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/custody.py:0
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "No code was read - scan again."
+msgstr "لم يُقرأ رمز - أعد المسح."
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
 msgid "No driver"
 msgstr "بلا مندوب"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/sim.py:0
+msgid "No driver holds a %s SIM - issue SIMs first."
+msgstr "لا مندوب في عهدته شريحة %s - اصرف شرائح أولاً."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "No driver is available now - everyone is offline."
+msgstr "لا مندوب متاح الآن - الجميع غير متصل."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "No location"
+msgstr "بلا موقع"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "No mapper for format \"%(format)s\" - add a _qd_map_%(format)s method."
+msgstr "لا مُحوّل لصيغة \"%(format)s\" - أضف دالة _qd_map_%(format)s."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__claim_unverified
@@ -1504,6 +2017,12 @@ msgstr "بلا جهاز مسجَّل"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_decline_search
 msgid "No response"
 msgstr "لم يستجب"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/wizard/sim_issue_wizard.py:0
+msgid "No valid serial number was read."
+msgstr "لم يُقرأ أي رقم تسلسلي صالح."
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
@@ -1531,12 +2050,37 @@ msgid "Notes"
 msgstr "ملاحظات"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/wizard/load_scan_wizard.py:0
+msgid "Nothing was scanned."
+msgstr "لم يُمسح شيء."
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_push_sub
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__push_subscription_ids
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_push_devices
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_sub_list
 msgid "Notification Devices"
 msgstr "أجهزة الإشعارات"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/webpush.py:0
+msgid "Notification test"
+msgstr "تجربة إشعار"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/wizard/sim_issue_wizard.py:0
+msgid "Numbers registered to another operator: %s"
+msgstr "أرقام مسجَّلة لمشغّل آخر: %s"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"Offered to %(count)d drivers with no acceptance - needs manual assignment."
+msgstr "دار على %(count)d مندوبين بلا قبول - يحتاج إسناداً يدوياً."
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
@@ -1547,6 +2091,18 @@ msgstr "في مهمة"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
 msgid "Open inbox"
 msgstr "عرض الوارد"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Opened by a driver scan - claimed by count at %s."
+msgstr "فُتحت بمسحة المندوب - أخذٌ بالعدد من %s."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Opened by a driver scan - self-claimed at the warehouse."
+msgstr "فُتحت بمسحة المندوب - أخذ بنفسه من المستودع."
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
@@ -1570,6 +2126,30 @@ msgstr "المشغّل"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__order_id
 msgid "Order"
 msgstr "الطلب"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Order %(order)s is already closed (%(state)s) - it was not cancelled."
+msgstr "الطلب %(order)s مُغلق أصلاً (%(state)s) - لم يُلغَ."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Order %s already exists - no second order was created."
+msgstr "الطلب %s موجود مسبقاً - لم يُنشأ طلب ثانٍ."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Order %s cancelled at the merchant's request."
+msgstr "أُلغي الطلب %s بطلب التاجر."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Order %s created."
+msgstr "أُنشئ الطلب %s."
 
 #. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_declines
@@ -1618,6 +2198,34 @@ msgid "Orders this month"
 msgstr "طلبات الشهر"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid ""
+"Othaim did not send %(label)s (geo.%(key)s) - a driver cannot be assigned "
+"without a location."
+msgstr "العثيم لم يرسل %(label)s (geo.%(key)s) - لا يمكن إسناد مندوب بلا موقع."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Othaim did not send payload.orderNumber."
+msgstr "العثيم لم يرسل payload.orderNumber."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Othaim did not send the branch name (payload.branch.nameAr)."
+msgstr "العثيم لم يرسل اسم الفرع (payload.branch.nameAr)."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid ""
+"Othaim did not send the customer name or mobile (payload.customer.fullName /"
+" mobileNumber)."
+msgstr "العثيم لم يرسل اسم العميل أو جواله (payload.customer.fullName / mobileNumber)."
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_form
 msgid "Out with the driver"
 msgstr "خرجت مع المندوب"
@@ -1637,6 +2245,73 @@ msgstr "رمز الدخول (PIN)"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__pin_hash
 msgid "PIN hash"
 msgstr "بصمة رمز الدخول"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_driver.py:0
+msgid ""
+"PIN: %(pin)s — login mobile: %(phone)s. Write it down now and hand it to the"
+" driver: it will not be shown again, and what we store is its hash, not its "
+"text. Their open sessions have been ended."
+msgstr "الرمز: %(pin)s — الجوال للدخول: %(phone)s. اكتبه الآن وأعطه للمندوب: لن يُعرض مرة أخرى، والمخزَّن بصمته لا نصّه. وجلساته القائمة أُنهيت."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Parcel %(name)s is closed (%(state)s)."
+msgstr "الشحنة %(name)s مُغلقة (%(state)s)."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Parcel %(name)s is in load %(load)s with %(driver)s."
+msgstr "الشحنة %(name)s في حمولة %(load)s مع %(driver)s."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Parcel %s is already returned."
+msgstr "الشحنة %s مُرجعة بالفعل."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Parcel %s is already scanned in this load."
+msgstr "الشحنة %s ممسوحة في هذه الحمولة."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"Parcel %s is an instant-delivery order, not a warehouse parcel - it is "
+"assigned to the nearest driver and is not loaded."
+msgstr "الشحنة %s شحنةُ توصيل فوري لا شحنةَ مستودع - تُسنَد لأقرب مندوب ولا تُحمَّل."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"Parcel %s is delivered - it cannot be returned. If it is in your hand then "
+"the delivery was recorded in error, check with the ops room."
+msgstr "الشحنة %s مُسلَّمة - لا تُرجع. إن كانت في يدك فالتسليم مُسجَّل خطأً، راجع غرفة العمليات."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/custody.py:0
+msgid "Parcel %s is in your custody."
+msgstr "الشحنة %s في عهدتك."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Parcel %s is not a warehouse parcel."
+msgstr "الشحنة %s ليست شحنة مستودع."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/custody.py:0
+msgid "Parcel %s picked up."
+msgstr "استلمت الشحنة %s."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__parcel_code
@@ -1689,6 +2364,14 @@ msgid "Pickup"
 msgstr "الاستلام"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"Please enter the verification code from the customer, or photograph the "
+"order at the door - an order does not close without proof."
+msgstr "يُرجى إدخال رمز التحقق من العميل أو تصوير الطلب عند الباب - لا يُغلق الطلب بلا إثبات."
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_form
 msgid "Position"
 msgstr "الموقع"
@@ -1708,6 +2391,12 @@ msgstr "الموقع موثوق"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__customer_postal_code
 msgid "Postal code"
 msgstr "الرمز البريدي"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Processed %(ok)d of %(total)d calls."
+msgstr "عُولج %(ok)d من %(total)d نداء."
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
@@ -1755,6 +2444,12 @@ msgid "Raw inbox from the merchant system"
 msgstr "الوارد الخام من نظام التاجر"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "Reading %d seconds old"
+msgstr "قراءة عمرها %d ثانية"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__reason
 msgid "Reason"
 msgstr "السبب"
@@ -1790,11 +2485,19 @@ msgid "Registered branch"
 msgstr "الفرع المسجَّل"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/wizard/load_scan_wizard.py:0
+msgid "Rejected %(count)s:"
+msgstr "رُفض %(count)s:"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_throttle__blocked_hits
 msgid "Rejected calls"
 msgstr "نداءات مرفوضة"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_form
 msgid "Reprocess"
 msgstr "إعادة المعالجة"
@@ -1803,6 +2506,12 @@ msgstr "إعادة المعالجة"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_list
 msgid "Reprocess selected"
 msgstr "إعادة معالجة المحدَّد"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Required fields missing: %s"
+msgstr "حقول مطلوبة ناقصة: %s"
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_list
@@ -1863,6 +2572,30 @@ msgid "SIM"
 msgstr "شريحة"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/sim.py:0
+msgid "SIM %(serial)s is in state \"%(state)s\" - it cannot be issued."
+msgstr "الشريحة %(serial)s حالتها \"%(state)s\" - لا تُصرف."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/sim.py:0
+msgid "SIM %s is not in anyone's custody."
+msgstr "الشريحة %s ليست في عهدة أحد."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/sim.py:0
+msgid "SIM %s is not in your custody - check with the ops room."
+msgstr "الشريحة %s ليست في عهدتك - راجع غرفة العمليات."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/sim.py:0
+msgid "SIM %s was handed to a customer - it cannot be marked lost."
+msgstr "الشريحة %s سُلِّمت لعميل - لا تُعلَّم مفقودة."
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_qd_sims
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_sims_section
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_list
@@ -1917,6 +2650,12 @@ msgid "Sandbox driver"
 msgstr "مندوب تجريبي"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/sandbox.py:0
+msgid "Sandbox driver %(index)d - %(client)s"
+msgstr "مندوب تجريبي %(index)d - %(client)s"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
 msgid "Sandbox drivers"
 msgstr "المندوبون التجريبيون"
@@ -1937,9 +2676,11 @@ msgid "Scan load parcels"
 msgstr "مسح طرود حمولة"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_scan_form
 msgid "Scan parcels"
-msgstr "مسح الطرود"
+msgstr "مسح طرود"
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_form
@@ -1950,6 +2691,12 @@ msgstr "امسح طرود التحميل"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_form
 msgid "Scan returns"
 msgstr "امسح الراجع"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Scan the load parcels"
+msgstr "مسح طرود الحمولة"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__scan_code
@@ -2081,9 +2828,27 @@ msgid "Sent at"
 msgstr "وقت الإرسال"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/webpush.py:0
+msgid "Sent to %d devices."
+msgstr "أُرسل إلى %d جهاز."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/messaging.py:0
+msgid "Sent. Response code %s."
+msgstr "أُرسلت. رمز الاستجابة %s."
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__serial
 msgid "Serial number (ICCID)"
 msgstr "الرقم التسلسلي (ICCID)"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/sim.py:0
+msgid "Serial number too short (%s) - it looks incomplete."
+msgstr "رقم تسلسلي قصير (%s) - يبدو أنه ناقص."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_issue__serials
@@ -2111,6 +2876,21 @@ msgstr "يخدم هذه الشركات"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_service_level_list
 msgid "Service Levels"
 msgstr "أصناف الخدمة"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/service_level.py:0
+msgid "Service class \"%(name)s\" (%(code)s) is not served at present."
+msgstr "صنف \"%(name)s\" (%(code)s) غير مخدوم حالياً."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/service_level.py:0
+msgid ""
+"Service class \"%s\" is assigned in batches, and the code does not run "
+"routing yet: a driver carries one order, so the first parcel takes them out "
+"of the fleet for a whole day. Leave it unserved until routing is built."
+msgstr "صنف \"%s\" إسنادُه مُجمَّع، والشيفرة لا تنفّذ خط السير بعد: المندوب يحمل طلباً واحداً، فأول شحنة تخصمه من الأسطول يوماً كاملاً. اتركه غير مخدوم حتى يُبنى خط السير."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__service_level_id
@@ -2159,6 +2939,14 @@ msgstr "شحنات في عهدته"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
 msgid "Short address"
 msgstr "الرمز المختصر"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/address.py:0
+msgid ""
+"Short address \"%s\" is not in national address format: four letters then "
+"four digits, like RRRD2929."
+msgstr "الرمز المختصر \"%s\" ليس على صيغة العنوان الوطني: أربعة أحرف ثم أربعة أرقام، مثل RRRD2929."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__login_key
@@ -2250,9 +3038,31 @@ msgid "Template language"
 msgstr "لغة القالب"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/messaging.py:0
+msgid ""
+"Test\n"
+"Delivery system\n"
+"123456\n"
+"no link"
+msgstr "تجربة\nنظام التوصيل\n123456\nبلا رابط"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/webpush.py:0
+msgid "Test notification"
+msgstr "تجربة الإشعار"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__test_number
 msgid "Test number"
 msgstr "رقم للتجربة"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/messaging.py:0
+msgid "Test result"
+msgstr "نتيجة التجربة"
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
@@ -2266,14 +3076,257 @@ msgid "Text"
 msgstr "النص"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"The API key is too short (%(len)d characters). The minimum is %(min)d - or "
+"tap \"Generate a new key\"."
+msgstr "مفتاح الـAPI قصير (%(len)d حرفاً). الحدّ الأدنى %(min)d - أو اضغط \"توليد مفتاح جديد\"."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/webpush.py:0
+msgid "The PyJWT library is not available - the push cannot be signed."
+msgstr "مكتبة PyJWT غير متاحة - لا يمكن توقيع الدفع."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/sim.py:0
+msgid "The SIM is %(have)s and the order is for %(want)s."
+msgstr "الشريحة من %(have)s والطلب لـ%(want)s."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/messaging.py:0
+msgid ""
+"The WhatsApp account is not configured (phone number id or access token "
+"missing)."
+msgstr "حساب واتساب غير مضبوط (معرّف الرقم أو رمز الوصول ناقص)."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"The available drivers are dedicated to other companies - dedicate a driver "
+"to %s or lift the dedication."
+msgstr "المندوبون المتاحون مخصَّصون لشركات أخرى - خصّص مندوباً لـ%s أو ارفع التخصيص."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/home.py:0
+msgid "The delivery screens are limited to the delivery team."
+msgstr "شاشات التوصيل محصورة بفريق التوصيل."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/messaging.py:0
+msgid "The headers are not valid JSON."
+msgstr "الترويسات ليست JSON صالحاً."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/messaging.py:0
+msgid "The headers must be a JSON object."
+msgstr "الترويسات يجب أن تكون كائن JSON."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_driver.py:0
+msgid ""
+"The login PIN \"%s\" is one of the predictable numbers. Choose another - or "
+"tap \"Generate PIN\"."
+msgstr "رمز الدخول \"%s\" من الأرقام المتوقَّعة. اختر غيره - أو اضغط \"توليد رمز دخول\"."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_driver.py:0
+msgid "The login PIN must be four to six digits only."
+msgstr "رمز الدخول يجب أن يكون من أربعة إلى ستة أرقام فقط."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/service_level.py:0
+msgid "The maximum time for service class \"%s\" must be greater than zero."
+msgstr "أقصى مدة لصنف \"%s\" يجب أن تكون أكبر من صفر."
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__merchant_declared_count
 msgid "The merchant says"
 msgstr "التاجر يقول"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/messaging.py:0
+msgid "The messaging provider is not configured."
+msgstr "مزوّد الرسائل غير مضبوط."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"The nearest available driver is %(km).1f km away - the radius is "
+"%(radius).1f km. Widen the radius or move a driver closer."
+msgstr "أقرب مندوب متاح يبعد %(km).1f كم - والنطاق %(radius).1f كم. وسّع النطاق أو قرّب مندوباً."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/controllers/main.py:0
+msgid "The ops room is limited to the delivery team."
+msgstr "غرفة العمليات محصورة بفريق التوصيل."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/store.py:0
+msgid ""
+"The order for \"%s\" arrived through a broker: the branch code (store_code) "
+"is required - without it we do not know which branch to collect from."
+msgstr "طلبُ \"%s\" وصل عبر وسيط: كود الفرع (store_code) مطلوب - بلا كودٍ لا نعرف من أيّ فرعٍ نستلم."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/store.py:0
+msgid ""
+"The pickup point is missing: send store_name with its coordinates, or "
+"store_code for a registered branch."
+msgstr "نقطة الاستلام ناقصة: أرسل store_name وإحداثياته، أو store_code لفرعٍ مسجَّل."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "The proof-of-delivery file is not an image (JPEG/PNG/WEBP)."
+msgstr "ملف إثبات التسليم ليس صورة (JPEG/PNG/WEBP)."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "The proof-of-delivery photo is invalid (base64 encoding)."
+msgstr "صورة إثبات التسليم غير صالحة (ترميز base64)."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"The proof-of-delivery photo is too small (%d bytes) - please photograph the "
+"order at the door."
+msgstr "صورة إثبات التسليم صغيرة جداً (%d بايت) - يُرجى تصوير الطلب عند الباب."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "The request body is not a JSON object."
+msgstr "جسم الطلب ليس كائن JSON."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/service_level.py:0
+msgid ""
+"The requested %(asked)s minutes exceed the cap of %(cap)s minutes%(scope)s. "
+"A long window is a batched shipment, not instant delivery."
+msgstr "المدة المطلوبة %(asked)s دقيقة تتجاوز سقف %(cap)s دقيقة%(scope)s. المدة الطويلة شحنةٌ مُجمَّعة لا توصيلٌ فوري."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/webpush.py:0
+msgid "The subscription data is incomplete."
+msgstr "بيانات الاشتراك ناقصة."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "The target delivery time must be greater than zero."
+msgstr "مدة التوصيل المستهدفة يجب أن تكون أكبر من صفر."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "The value of %(field)s is not a number: %(value)r"
+msgstr "قيمة %(field)s ليست رقماً: %(value)r"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "The value of %s is missing - no assignment without a location"
+msgstr "قيمة %s مفقودة - لا يمكن الإسناد بلا موقع"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "The verification code is wrong. Attempts left: %d."
+msgstr "رمز التحقق غير صحيح. المحاولات المتبقية: %d."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "There are no parcels in load %s."
+msgstr "لا طرود في الحمولة %s."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/sim.py:0
+msgid ""
+"There is no SIM with number %s - check that the number was read correctly."
+msgstr "لا توجد شريحة بالرقم %s - تأكّد من قراءة الرقم."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_driver.py:0
+msgid "There is no unsettled cash custody on %s."
+msgstr "لا توجد عهدة تحصيل غير مسوّاة على %s."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"This is a registered parcel - it is closed from the order screen, not from "
+"the load."
+msgstr "هذه شحنةٌ مُسجَّلة - تُغلق من شاشة الطلب لا من الحمولة."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/custody.py:0
+msgid ""
+"This is your parcel (%s) - not picked up yet. Tap \"Arrived at branch\" then"
+" scan."
+msgstr "هذه شحنتك (%s) - لم تُستلم بعد. اضغط \"وصلت إلى الفرع\" ثم امسح."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/controllers/main.py:0
+msgid "This line is not in your load."
+msgstr "هذا السطر ليس في حمولتك."
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
 msgid "This month"
 msgstr "هذا الشهر"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "This order is not yours."
+msgstr "هذا الطلب ليس لك."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/custody.py:0
+msgid ""
+"This parcel is not in your custody - return it to the branch and scan your "
+"own parcel."
+msgstr "هذه الشحنة ليست في عهدتك - أعدها إلى الفرع وامسح شحنتك."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"This warehouse allows %(max)s parcels per load, and you hold %(taken)s. "
+"Close your load or check with the warehouse."
+msgstr "حدُّ هذا المستودع %(max)s طرفاً في الحمولة، ومعك %(taken)s. أقفِل حمولتك أو راجع المستودع."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "This warehouse is not claimed by count."
+msgstr "هذا المستودع لا يُؤخذ منه بالعدد."
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_decline_list
@@ -2317,6 +3370,14 @@ msgid "Tracking or merchant order number"
 msgstr "رقم التتبع أو طلب التاجر"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"Transition not allowed on order %(order)s: from \"%(current)s\" to "
+"\"%(new)s\"."
+msgstr "انتقال غير مسموح في الطلب %(order)s: من \"%(current)s\" إلى \"%(new)s\"."
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__kind
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__kind
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__kind
@@ -2331,9 +3392,70 @@ msgid "Unaccounted"
 msgstr "غير محسوب"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Unknown action from the mapper: %s"
+msgstr "إجراء غير معروف من المُحوّل: %s"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/custody.py:0
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Unknown code: %s"
+msgstr "رمز غير معروف: %s"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "Unknown delivery failure reason: %s"
+msgstr "سبب تعذر التسليم غير معروف: %s"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/controllers/main.py:0
+msgid "Unknown line."
+msgstr "سطر غير معروف."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Unknown outcome: %s"
+msgstr "إقرار غير معروف: %s"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Unknown payment method from Othaim: %s"
+msgstr "طريقة دفع غير معروفة من العثيم: %s"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "Unknown payment method: %s"
+msgstr "طريقة دفع غير معروفة: %s"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/service_level.py:0
+msgid "Unknown service class: %(sent)s. Served: %(served)s."
+msgstr "صنف خدمة غير معروف: %(sent)s. المخدوم: %(served)s."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/controllers/main.py:0
+msgid "Unknown warehouse."
+msgstr "مستودع غير معروف."
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
 msgid "Unsettled custody"
 msgstr "عهدة غير مسوّاة"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/messaging.py:0
+msgid "Unspecified"
+msgstr "غير محدَّد"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__vehicle_plate
@@ -2432,3 +3554,94 @@ msgstr "بداية النافذة"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__otp_attempts
 msgid "Wrong code attempts"
 msgstr "محاولات الرمز الخاطئة"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"You are %(distance)s away from %(where)s.\n"
+"Get closer and try again. If the location on the map is wrong, tap \"Delivery failed / problem\" and tell the ops room."
+msgstr "أنت على بُعد %(distance)s من %(where)s.\nاقترب ثم أعد المحاولة. وإن كان الموقع على الخريطة خاطئاً فاضغط \"تعذّر التسليم / مشكلة\" وبلّغ غرفة العمليات."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"You are %(km).1f km from the warehouse. Claiming happens there, not from a "
+"distance."
+msgstr "أنت على بُعد %(km).1f كم من المستودع. الأخذ يكون عنده لا من بعيد."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/controllers/main.py:0
+msgid "You claimed %(code)s. You hold %(count)s parcels."
+msgstr "أخذتَ %(code)s. معك %(count)s طرفاً."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"You claimed %(name)s - it is now in your custody. You hold %(count)s in "
+"today's load."
+msgstr "أخذتَ %(name)s - صارت في عهدتك. معك %(count)s في حمولة اليوم."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"You have load %(load)s from %(store)s still open. Finish what is in it "
+"first."
+msgstr "معك حمولة %(load)s من %(store)s لم تُقفل. أنهِ ما فيها أولاً."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid ""
+"You have passed the code attempt limit (%d) on this order. Close it with a "
+"proof-of-delivery photo, or check with the ops room."
+msgstr "تجاوزت حدّ محاولات الرمز (%d) على هذا الطلب. أغلقه بصورة إثبات التسليم، أو راجع غرفة العمليات."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/webpush.py:0
+msgid "You received this notification - alerts are working."
+msgstr "وصلك هذا الإشعار - التنبيهات تعمل."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"Your account is an instant-delivery driver, not a warehouse driver. Check "
+"with the ops room to have your account kind changed."
+msgstr "حسابك مندوبُ توصيلٍ فوري، لا مندوبَ مستودع. راجع غرفة العمليات ليُحوَّل نوعُ حسابك."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "promisedMinutes is not a number: %r"
+msgstr "promisedMinutes ليست رقماً: %r"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "sla_minutes is not a number"
+msgstr "sla_minutes ليست رقماً"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+msgid "the branch"
+msgstr "الفرع"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "the branch location"
+msgstr "موقع الفرع"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/delivery_order.py:0
+#: code:addons/quick_delivery/models/intake.py:0
+msgid "the customer's location"
+msgstr "موقع العميل"

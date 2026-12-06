@@ -143,7 +143,8 @@ def generate_keypair():
 def vapid_headers(endpoint, private_raw, public_raw, subject):
     """ترويسة Authorization بتوقيع ES256 (RFC 8292)."""
     if pyjwt is None:
-        raise UserError(_('مكتبة PyJWT غير متاحة - لا يمكن توقيع الدفع.'))
+        raise UserError(_('The PyJWT library is not available - the push '
+                          'cannot be signed.'))
     parts = urlsplit(endpoint)
     claims = {
         'aud': '%s://%s' % (parts.scheme, parts.netloc),
@@ -244,7 +245,7 @@ class QuickDeliveryPushSubscription(models.Model):
         """
         endpoint = (endpoint or '').strip()
         if not endpoint or not p256dh or not auth:
-            raise UserError(_('بيانات الاشتراك ناقصة.'))
+            raise UserError(_('The subscription data is incomplete.'))
         # نقطة الدفع يكتبها المتصفح، وجوالٌ مُخترَق قد يكتب عنواناً
         # داخلياً فيجعل الخادم بوّابةً إلى شبكته.
         check_outbound_url(self.env, endpoint, 'Push endpoint')
@@ -497,27 +498,27 @@ class QuickDeliveryDriver(models.Model):
         """
         self.ensure_one()
         if not self.push_subscription_ids:
-            raise UserError(_(
-                'لم يُفعّل %s الإشعارات على أي جهاز بعد. يفتح التطبيق '
-                'ويسمح بالإشعارات، ثم أعد المحاولة.') % self.name)
+            raise UserError(_('%s has not enabled notifications on any device '
+                              'yet. They open the app and allow '
+                              'notifications, then try again.') % self.name)
         Push = self.env['quick.delivery.push'].sudo()
         record = Push.create({
             'driver_id': self.id,
-            'title': _('تجربة إشعار'),
-            'body': _('وصلك هذا الإشعار - التنبيهات تعمل.'),
+            'title': _('Notification test'),
+            'body': _('You received this notification - alerts are working.'),
             'url': '/driver',
             'kind': 'test',
         })
         record._deliver()
         if record.state == 'sent':
-            message = _('أُرسل إلى %d جهاز.') % record.device_count
+            message = _('Sent to %d devices.') % record.device_count
             kind = 'success'
         else:
-            message = record.last_error or _('لم يصل.')
+            message = record.last_error or _('Did not arrive.')
             kind = 'danger'
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
-            'params': {'title': _('تجربة الإشعار'), 'message': message,
+            'params': {'title': _('Test notification'), 'message': message,
                        'type': kind, 'sticky': kind == 'danger'},
         }

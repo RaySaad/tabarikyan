@@ -23,7 +23,37 @@ from odoo.tests import TransactionCase, tagged
 
 # حوافظ بايثون المسمّاة والمُرقَّمة، وحوافظ أودو في الشاشات.
 PLACEHOLDER_RE = re.compile(r'%\([a-zA-Z_][a-zA-Z0-9_]*\)[sdfr]|%[sdfr]')
+NAMED_RE = re.compile(r'%\([^)]*\)[-#0-9. +]*[a-zA-Z]')
+LOOSE_RE = re.compile(r'%[-#0-9. +]*[a-zA-Z]')
 ARABIC_RE = re.compile(r'[؀-ۿ]')
+
+# نصُّ `_()` في المصدر: نصوصٌ متلاصقة تُجمع إلى msgid واحد.
+GETTEXT_RE = re.compile(
+    r"(?<![A-Za-z0-9_])_\(\s*((?:'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")"
+    r"(?:\s*(?:'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\"))*)",
+    re.S)
+PY_LITERAL_RE = re.compile(r"'((?:[^'\\]|\\.)*)'|\"((?:[^\"\\]|\\.)*)\"",
+                           re.S)
+
+
+def _loose_placeholders(text):
+    """الحوافظُ غيرُ المسمّاة - والمسمّياتُ تُمحى قبل العدّ.
+
+    وكانت القاعدةُ `(?<!\\()%[sdfr]`: ترفض ما بعد قوسٍ فاتح لتستثني
+    `%(name)s`، فتستثني معها `(%s)` - وهي حافظٌ غيرُ مسمّى كاملُ
+    الخطر. فكان في الوحدة نصٌّ فيه `%s` و`(%s)` يمرُّ بلا حارس.
+    """
+    return LOOSE_RE.findall(NAMED_RE.sub('', text))
+
+
+def _join_literals(group):
+    """النصُّ المنطقيّ من أجزائه المتلاصقة، كما يراه بايثون."""
+    parts = []
+    for found in PY_LITERAL_RE.finditer(group):
+        raw = found.group(1) if found.group(1) is not None else found.group(2)
+        parts.append(raw.replace("\\'", "'").replace('\\"', '"')
+                     .replace('\\n', '\n').replace('\\t', '\t'))
+    return ''.join(parts)
 
 
 def _unquote(chunk):
@@ -136,6 +166,66 @@ class TestArabicCatalogue(TransactionCase):
         فالحارسُ على ما فيه أكثر من واحد - والواحدُ لا يُقلب.
         """
         loose = [english for english, arabic in self._pairs()
-                 if arabic and len(re.findall(r'(?<!\()%[sdfr]', english)) > 1]
+                 if arabic and len(_loose_placeholders(english)) > 1]
         self.assertFalse(loose, 'أكثرُ من حافظٍ غير مسمّى في: %s'
                          % '، '.join(loose[:3]))
+
+    def test_every_line_in_the_catalogue_is_a_well_formed_po_line(self):
+        """البنيةُ قبل المضمون: سطرٌ مكسور يفسد ما حوله لا نفسه وحده.
+
+        وقع هذا فعلاً: الأداةُ التي تبني الكتالوج استعملت `re.sub`
+        بنصِّ بدلٍ فيه `\\n` مكتوبةً حرفين، و`re.sub` **يُفسّر** الهروبَ
+        في البدل - فصارت سطراً حقيقياً داخل `msgstr`. وفي صيغة PO
+        السطرُ الفارغ فاصلُ الكتل، فانكسرت الكتلةُ وما بعدها.
+
+        ولم يظهر إلا في أول شريحةٍ فيها رسالةٌ ذاتُ أسطر (مفتاح الـAPI
+        ورسالةُ البُعد). ثلاثُ كتلٍ فسدت، والعدُّ وحده لا يكشفها: لذا
+        يُفحص **كلُّ سطر** - إما تعليقٌ أو كلمةٌ مفتاحية أو نصٌّ
+        مُقتبَس، ولا رابعَ.
+        """
+        allowed = re.compile(r'^(#|msgid\b|msgstr\b|msgctxt\b|"|$)')
+        text = io.open(self.po_path, encoding='utf-8').read()
+        stray = [(number, line) for number, line
+                 in enumerate(text.split('\n'), 1)
+                 if not allowed.match(line)]
+        self.assertFalse(
+            stray, 'أسطرٌ خارج صيغة PO - الكتلةُ وما بعدها فاسدة: %s'
+            % '، '.join('%d: %s' % (n, l[:40]) for n, l in stray[:4]))
+        declared = len(re.findall(r'^msgid ', text, re.M))
+        self.assertEqual(
+            declared - 1, len(self._pairs()),
+            'عددُ الكتل لا يطابق ما قُرئ منها - كتلةٌ بلا msgstr')
+
+    def test_every_message_in_the_code_has_an_arabic_entry(self):
+        """الحارسُ الذي كان غائباً، وهو خطرُ العكس بعينه.
+
+        الاختباراتُ الأخرى تفحص الكتالوجَ **في نفسه**: كلُّ سطرٍ
+        بمرجع، وكلُّ حافظٍ متطابق. ولا واحدَ منها يسأل السؤالَ الذي
+        يُهمّ المندوبَ: هل لكلِّ رسالةٍ في الكود سطرٌ في الكتالوج؟
+
+        فلو عُكست شريحةٌ من الرسائل إلى الإنجليزية ونُسي بناءُ
+        `ar.po` بعدها - أو بُني من أزواجٍ ناقصة - لم يسقط اختبارٌ
+        واحد، ولظهرت الرسالةُ إنجليزيةً للمندوب لحظةَ الخطأ: وهي
+        أسوأُ لحظةٍ لتضييع لغته.
+        """
+        here = os.path.dirname(os.path.abspath(__file__))
+        root = os.path.dirname(here)
+        pairs = dict(self._pairs())
+        missing = []
+        for folder in ('models', 'controllers', 'wizard'):
+            base = os.path.join(root, folder)
+            if not os.path.isdir(base):
+                continue
+            for name in sorted(os.listdir(base)):
+                if not name.endswith('.py'):
+                    continue
+                source = io.open(os.path.join(base, name),
+                                 encoding='utf-8').read()
+                for found in GETTEXT_RE.finditer(source):
+                    term = _join_literals(found.group(1))
+                    if term and not pairs.get(term, '').strip():
+                        missing.append('%s: %s' % (name, term[:60]))
+        self.assertFalse(
+            missing,
+            'رسائلُ في الكود بلا عربية في ar.po (%d): %s'
+            % (len(missing), ' | '.join(missing[:6])))

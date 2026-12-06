@@ -215,7 +215,7 @@ class TestWarehouseLoad(QuickDeliveryCommon):
         self._deliver(parcels[0])
         with self.assertRaises(UserError) as caught:
             load.action_close()
-        self.assertIn('غير محسوب', str(caught.exception))
+        self.assertIn('unaccounted for', str(caught.exception))
         self.assertEqual(load.state, 'out')
 
     def test_a_balanced_load_closes(self):

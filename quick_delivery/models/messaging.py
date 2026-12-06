@@ -165,7 +165,7 @@ class QuickDeliveryChannel(models.Model):
                 if account:
                     label = '%s (%s)' % (account.name or '',
                                          account.phone_number or '')
-            rec.wa_account_label = label or _('غير محدَّد')
+            rec.wa_account_label = label or _('Unspecified')
 
     @api.onchange('kind')
     def _onchange_kind(self):
@@ -185,9 +185,9 @@ class QuickDeliveryChannel(models.Model):
                                     .replace('{api_key}', 'x')
                                     .replace('{sender}', 'x'))
             except Exception:
-                raise ValidationError(_('الترويسات ليست JSON صالحاً.'))
+                raise ValidationError(_('The headers are not valid JSON.'))
             if not isinstance(parsed, dict):
-                raise ValidationError(_('الترويسات يجب أن تكون كائن JSON.'))
+                raise ValidationError(_('The headers must be a JSON object.'))
 
     # ------------------------------------------------------------------
     # بيانات اعتماد واتساب
@@ -222,7 +222,7 @@ class QuickDeliveryChannel(models.Model):
         self.ensure_one()
         number = normalize_phone(phone)
         if not number:
-            return False, 0, _('رقم جوال غير صالح: %s') % phone
+            return False, 0, _('Invalid mobile number: %s') % phone
         if self.kind == 'whatsapp':
             return self._qd_send_whatsapp(number, message)
         return self._qd_send_sms(number, message)
@@ -230,10 +230,10 @@ class QuickDeliveryChannel(models.Model):
     def _qd_send_whatsapp(self, number, message):
         phone_uid, token = self._qd_wa_credentials()
         if not phone_uid or not token:
-            return False, 0, _('حساب واتساب غير مضبوط (معرّف الرقم أو '
-                               'رمز الوصول ناقص).')
+            return False, 0, _('The WhatsApp account is not configured (phone '
+                               'number id or access token missing).')
         if not self.wa_template_name:
-            return False, 0, _('لا اسم قالب معتمَد.')
+            return False, 0, _('No approved template name.')
 
         # كل سطر في النص متغيّرٌ في القالب، بترتيبه: {{1}} ثم {{2}}...
         # لأن القالب المعتمَد نصّه ثابت عند ميتا ولا نملك إلا ملء فراغاته.
@@ -271,7 +271,7 @@ class QuickDeliveryChannel(models.Model):
     def _qd_send_sms(self, number, message):
         data = self.sudo()
         if not self.endpoint_url or not data.api_key:
-            return False, 0, _('مزوّد الرسائل غير مضبوط.')
+            return False, 0, _('The messaging provider is not configured.')
         # النص يمرّ عبر json.dumps ثم تُنزع علاماته: سطر جديد أو علامة
         # اقتباس في رسالة عربية كان يُفسد الـJSON المُرسل.
         safe = json.dumps(message, ensure_ascii=False)[1:-1]
@@ -306,16 +306,16 @@ class QuickDeliveryChannel(models.Model):
     def action_send_test(self):
         self.ensure_one()
         if not self.test_number:
-            raise UserError(_('اكتب رقماً للتجربة أولاً.'))
+            raise UserError(_('Enter a number to test with first.'))
         ok, code, error = self._qd_send(
-            self.test_number, _('تجربة\nنظام التوصيل\n123456\nبلا رابط'))
+            self.test_number, _('Test\nDelivery system\n123456\nno link'))
         return {
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
-                'title': _('نتيجة التجربة'),
-                'message': (_('أُرسلت. رمز الاستجابة %s.') % code if ok
-                            else _('فشل (%(code)s): %(error)s')
+                'title': _('Test result'),
+                'message': (_('Sent. Response code %s.') % code if ok
+                            else _('Failed (%(code)s): %(error)s')
                                  % {'code': code, 'error': error}),
                 'sticky': True,
                 'type': 'success' if ok else 'danger',

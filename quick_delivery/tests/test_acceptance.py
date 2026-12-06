@@ -100,7 +100,7 @@ class TestAcceptance(QuickDeliveryCommon):
         order.auto_assign_nearest_driver()
         self.assertEqual(order.state, 'searching_driver')
         self.assertFalse(order.driver_id)
-        self.assertIn('تخلّى عنه', order.dispatch_note or '')
+        self.assertIn('Dropped by', order.dispatch_note or '')
 
     def test_he_may_still_take_other_orders(self):
         """الاستبعاد للطلب وحده لا للمندوب."""
@@ -204,7 +204,7 @@ class TestAcceptance(QuickDeliveryCommon):
 
         self.assertTrue(order.needs_attention)
         self.assertFalse(order.driver_id)
-        self.assertIn('يدوياً', order.dispatch_note or '')
+        self.assertIn('manual assignment', order.dispatch_note or '')
 
     def test_an_escalated_order_is_skipped_by_auto_dispatch(self):
         order = self._order(merchant_order_id='ESC-2')

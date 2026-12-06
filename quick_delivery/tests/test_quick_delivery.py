@@ -892,7 +892,7 @@ class TestOthaimAdapter(QuickDeliveryCommon):
         self.assertEqual(second.state, 'mapped')
         self.assertEqual(second.order_id, first.order_id,
                          'إعادة الإرسال أنشأت طلباً ثانياً')
-        self.assertIn('موجود مسبقاً', second.result_note)
+        self.assertIn('already exists', second.result_note)
 
     # ------------------------------------------------------- النواقص
     def test_a_missing_customer_location_is_refused_by_name(self):
@@ -904,8 +904,8 @@ class TestOthaimAdapter(QuickDeliveryCommon):
         body['payload']['customer']['address'].pop('geo')
         record = self._capture(body)
         self.assertEqual(record.state, 'failed')
-        self.assertIn('العثيم لم يرسل', record.error)
-        self.assertIn('موقع العميل', record.error)
+        self.assertIn('Othaim did not send', record.error)
+        self.assertIn("the customer's location", record.error)
 
     def test_a_missing_branch_location_is_refused(self):
         body = self._body(payload={'orderNumber': 'OTH-RYD-NOSTORE'})
@@ -917,7 +917,7 @@ class TestOthaimAdapter(QuickDeliveryCommon):
             'orderNumber': 'OTH-RYD-PAY',
             'payment': {'paymentType': 'CRYPTO'}}))
         self.assertEqual(record.state, 'failed')
-        self.assertIn('طريقة دفع غير معروفة', record.error)
+        self.assertIn('Unknown payment method', record.error)
 
     def test_a_missing_order_number_is_refused(self):
         body = self._body()
@@ -962,7 +962,7 @@ class TestOthaimAdapter(QuickDeliveryCommon):
             'eventType': 'ORDER.CANCELLED_BY_MERCHANT',
             'payload': {'orderNumber': 'OTH-NOT-OURS'}})
         self.assertEqual(record.state, 'failed')
-        self.assertIn('غير موجود', record.error)
+        self.assertIn('we do not have', record.error)
 
     def test_an_unrelated_event_is_ignored_not_failed(self):
         """يدفعون أحداثهم كلها على مسار واحد: حشرها في "تعذّر" يُغرق
@@ -1134,7 +1134,7 @@ class TestCustomerMessaging(QuickDeliveryCommon):
             'message_template': '{otp}'})
         ok, code, error = bare._qd_send('0551234567', '123456')
         self.assertFalse(ok)
-        self.assertIn('غير مضبوط', error)
+        self.assertIn('not configured', error)
 
     def test_whatsapp_without_a_template_name_fails_clearly(self):
         channel = self.Channel.create({
@@ -1143,7 +1143,7 @@ class TestCustomerMessaging(QuickDeliveryCommon):
             'message_template': '{otp}'})
         ok, code, error = channel._qd_send('0551234567', '123456')
         self.assertFalse(ok)
-        self.assertIn('قالب', error)
+        self.assertIn('template', error)
 
     # ------------------------------------------------------ التراجع
     def test_the_second_channel_is_tried_when_the_first_fails(self):
@@ -1298,7 +1298,7 @@ class TestHardening(QuickDeliveryCommon):
         self.driver.driver_status = 'offline'
         order = self._order(merchant_order_id='HARD-WHY-1')
         self.assertFalse(order.driver_id)
-        self.assertIn('غير متصل', order.dispatch_note)
+        self.assertIn('offline', order.dispatch_note)
 
     def test_it_says_when_the_nearest_driver_is_too_far(self):
         """الرسالة تقول القرار: وسّع النطاق أو قرّب مندوباً."""
@@ -1306,21 +1306,21 @@ class TestHardening(QuickDeliveryCommon):
                            'current_lng': 39.1925})      # جدة
         order = self._order(merchant_order_id='HARD-WHY-2')
         self.assertFalse(order.driver_id)
-        self.assertIn('كم', order.dispatch_note)
-        self.assertIn('النطاق', order.dispatch_note)
+        self.assertIn('km', order.dispatch_note)
+        self.assertIn('radius', order.dispatch_note)
 
     def test_it_says_when_everyone_is_busy(self):
         first = self._order(merchant_order_id='HARD-WHY-3')
         self.assertEqual(first.driver_id, self.driver)
         second = self._order(merchant_order_id='HARD-WHY-4')
         self.assertFalse(second.driver_id)
-        self.assertIn('طلبات أخرى', second.dispatch_note)
+        self.assertIn('another order', second.dispatch_note)
 
     def test_it_says_when_locations_are_unknown(self):
         self.driver.write({'current_lat': 0.0, 'current_lng': 0.0})
         order = self._order(merchant_order_id='HARD-WHY-5')
         self.assertFalse(order.driver_id)
-        self.assertIn('التطبيق', order.dispatch_note)
+        self.assertIn('the app', order.dispatch_note)
 
     def test_the_note_is_cleared_once_assigned(self):
         """الضابط المقابل: سببٌ قديم باقٍ على طلب أُسند يُضلّل."""
@@ -1525,7 +1525,7 @@ class TestDedicatedDrivers(QuickDeliveryCommon):
         self.driver.client_ids = [(6, 0, [self.panda.id])]
         order = self._order(merchant_order_id='DED-WHY',
                             client_id=self.client.id)
-        self.assertIn('مخصَّصون', order.dispatch_note)
+        self.assertIn('dedicated to other companies', order.dispatch_note)
         self.assertIn(self.client.name, order.dispatch_note)
 
     def test_serving_several_merchants(self):

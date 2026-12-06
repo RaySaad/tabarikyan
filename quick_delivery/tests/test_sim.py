@@ -104,7 +104,7 @@ class TestSimDelivery(QuickDeliveryCommon):
         """المصيدة الثانية."""
         order = self._sim_order('SIM-NOHOLD')
         self.assertFalse(order.driver_id)
-        self.assertIn('شريحة', order.dispatch_note or '')
+        self.assertIn('SIM', order.dispatch_note or '')
 
     def test_the_operator_must_match(self):
         """معه زين والطلب إس تي سي - ليس مرشّحاً."""

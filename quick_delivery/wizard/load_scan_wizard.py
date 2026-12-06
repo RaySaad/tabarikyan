@@ -56,7 +56,7 @@ class QuickDeliveryLoadScan(models.TransientModel):
                 seen.add(key)
                 codes.append(code)
         if not codes:
-            raise UserError(_('لم يُمسح شيء.'))
+            raise UserError(_('Nothing was scanned.'))
         return codes
 
     def _qd_run(self, method):
@@ -73,10 +73,10 @@ class QuickDeliveryLoadScan(models.TransientModel):
                 failed.append('%s: %s' % (code, error))
         report = []
         if done:
-            report.append(_('تمّ %(count)s: %(names)s')
+            report.append(_('Done %(count)s: %(names)s')
                           % {'count': len(done), 'names': '، '.join(done)})
         if failed:
-            report.append(_('رُفض %(count)s:') % {'count': len(failed)})
+            report.append(_('Rejected %(count)s:') % {'count': len(failed)})
             report.extend(failed)
         self.write({'result': '\n'.join(report), 'codes': False})
         return {

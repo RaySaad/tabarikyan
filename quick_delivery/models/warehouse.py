@@ -128,9 +128,9 @@ class QuickDeliveryStoreProximity(models.Model):
                 'أخذٌ مرفوض: %s من %s - يبعد %d م (السماح %d م).',
                 driver.name if driver else '?', self.display_name,
                 distance, limit)
-            raise ScanError(_(
-                'أنت على بُعد %(km).1f كم من المستودع. الأخذ يكون '
-                'عنده لا من بعيد.') % {'km': distance / 1000.0},
+            raise ScanError(_('You are %(km).1f km from the warehouse. '
+                              'Claiming happens there, not from a '
+                              'distance.') % {'km': distance / 1000.0},
                 'too_far')
         return distance
 
@@ -203,9 +203,9 @@ class QuickDeliveryOrderWarehouse(models.Model):
         if driver.driver_kind != 'warehouse':
             # مندوبُ الفوري لو أخذ عشرين طرفاً سقط من أسطول الإسناد
             # صامتاً، ولا تعرف غرفةُ العمليات لمَ جفَّت الخريطة.
-            raise ScanError(_(
-                'حسابك مندوبُ توصيلٍ فوري، لا مندوبَ مستودع. راجع '
-                'غرفة العمليات ليُحوَّل نوعُ حسابك.'),
+            raise ScanError(_('Your account is an instant-delivery driver, '
+                              'not a warehouse driver. Check with the ops '
+                              'room to have your account kind changed.'),
                 'not_warehouse_driver')
 
         store = self.store_id
@@ -214,9 +214,9 @@ class QuickDeliveryOrderWarehouse(models.Model):
             taken = self.env['quick.delivery.load.line'].sudo().search_count([
                 ('load_id', '=', load.id), ('returned_at', '=', False)])
             if taken >= store.max_claim:
-                raise ScanError(_(
-                    'حدُّ هذا المستودع %(max)s طرفاً في الحمولة، ومعك '
-                    '%(taken)s. أقفِل حمولتك أو راجع المستودع.')
+                raise ScanError(_('This warehouse allows %(max)s parcels per '
+                                  'load, and you hold %(taken)s. Close your '
+                                  'load or check with the warehouse.')
                     % {'max': store.max_claim, 'taken': taken},
                     'claim_limit')
 
@@ -245,8 +245,8 @@ class QuickDeliveryOrderWarehouse(models.Model):
             'took': True,
             'state': self.state,
             'load': _load_payload(load),
-            'message': _('أخذتَ %(name)s - صارت في عهدتك. معك '
-                         '%(count)s في حمولة اليوم.')
+            'message': _('You claimed %(name)s - it is now in your custody. '
+                         'You hold %(count)s in today\'s load.')
             % {'name': self.name, 'count': load.issued_count},
         }
 
@@ -361,9 +361,10 @@ class QuickDeliveryLoad(models.Model):
         """
         for rec in self:
             if rec.driver_id and rec.driver_id.driver_kind != 'warehouse':
-                raise ValidationError(_(
-                    '"%s" مندوبُ توصيلٍ فوري: الحمولة لمندوب المستودع '
-                    'وحده. حوّل نوعَ حسابه أولاً.') % rec.driver_id.name)
+                raise ValidationError(_('"%s" is an instant-delivery driver: '
+                                        'a load is for a warehouse driver '
+                                        'only. Change their account kind '
+                                        'first.') % rec.driver_id.name)
 
     @api.model_create_multi
     def create(self, vals_list):
@@ -384,7 +385,7 @@ class QuickDeliveryLoad(models.Model):
         """
         upper = (code or '').strip().upper()
         if not upper:
-            raise UserError(_('لم يُقرأ رمز - أعد المسح.'))
+            raise UserError(_('No code was read - scan again.'))
         Order = self.env['quick.delivery.order'].sudo()
         # limit=2 ليُرى التكرار لا ليُخفى: رقمُ التاجر فريدٌ عند
         # حسابه وحده، فحسابان قد يُرسلان "1001" كلاهما. وlimit=1
@@ -393,9 +394,10 @@ class QuickDeliveryLoad(models.Model):
         # بعيد.
         matches = Order.search(Order._qd_code_domain(upper), limit=2)
         if len(matches) > 1:
-            raise UserError(_(
-                'الرمز %s يُطابق أكثر من شحنة - رقمُ التاجر مُكرَّر '
-                'بين حسابين. امسح رقمنا أو حدّد الشحنة بيدك.') % upper)
+            raise UserError(_('Code %s matches more than one parcel - the '
+                              'merchant order number is duplicated across two '
+                              'accounts. Scan our own number, or pick the '
+                              'parcel by hand.') % upper)
         return matches[:1], upper
 
     @api.model
@@ -433,7 +435,8 @@ class QuickDeliveryLoad(models.Model):
             'date': fields.Date.context_today(self),
             'self_claimed': True,
             'state': 'out',
-            'note': _('فُتحت بمسحة المندوب - أخذ بنفسه من المستودع.'),
+            'note': _('Opened by a driver scan - self-claimed at the '
+                      'warehouse.'),
         })
 
     # ------------------------------------------------ الحمولة بالعدد
@@ -457,20 +460,20 @@ class QuickDeliveryLoad(models.Model):
                             accuracy=None, fix_age=None):
         """يفتح حمولةَ عدٍّ على مستودعٍ بعينه."""
         if driver.driver_kind != 'warehouse':
-            raise ScanError(_(
-                'حسابك مندوبُ توصيلٍ فوري، لا مندوبَ مستودع. راجع '
-                'غرفة العمليات ليُحوَّل نوعُ حسابك.'),
+            raise ScanError(_('Your account is an instant-delivery driver, '
+                              'not a warehouse driver. Check with the ops '
+                              'room to have your account kind changed.'),
                 'not_warehouse_driver')
         if not store or store.load_mode != 'by_driver_blind':
-            raise ScanError(_(
-                'هذا المستودع لا يُؤخذ منه بالعدد.'), 'not_blind_store')
+            raise ScanError(_('This warehouse is not claimed by '
+                              'count.'), 'not_blind_store')
         open_load = self._qd_find_blind_load(driver)
         if open_load:
             if open_load.store_id == store:
                 return open_load
-            raise ScanError(_(
-                'معك حمولة %(load)s من %(store)s لم تُقفل. أنهِ ما '
-                'فيها أولاً.') % {'load': open_load.name,
+            raise ScanError(_('You have load %(load)s from %(store)s '
+                              'still open. Finish what is in it '
+                              'first.') % {'load': open_load.name,
                                   'store': open_load.store_id.display_name},
                 'load_open')
         store._qd_check_driver_is_here(lat, lng, accuracy, fix_age,
@@ -482,7 +485,7 @@ class QuickDeliveryLoad(models.Model):
             'blind': True,
             'store_id': store.id,
             'state': 'out',
-            'note': _('فُتحت بمسحة المندوب - أخذٌ بالعدد من %s.')
+            'note': _('Opened by a driver scan - claimed by count at %s.')
             % store.display_name,
         })
         _logger.info('حمولة عدٍّ مفتوحة: %s في %s (%s).',
@@ -498,18 +501,18 @@ class QuickDeliveryLoad(models.Model):
         """
         self.ensure_one()
         if not self.blind or self.state != 'out':
-            raise ScanError(_('حمولة %s ليست حمولةَ عدٍّ مفتوحة.')
+            raise ScanError(_('Load %s is not an open count load.')
                             % self.name, 'load_closed')
         upper = (code or '').strip().upper()
         if not upper:
-            raise ScanError(_('لم يُقرأ رمز - أعد المسح.'), 'empty_code')
+            raise ScanError(_('No code was read - scan again.'), 'empty_code')
         Line = self.env['quick.delivery.load.line'].sudo()
         mine = Line.search([('load_id', '=', self.id),
                             ('parcel_code', '=', upper)], limit=1)
         if mine:
             # المسحُ السريع يُكرّر بالخطأ، ولولا الرفض لانتفخ "خرج
             # معه" وظهر فرقٌ ليس فرقاً.
-            raise ScanError(_('الرمز %s ممسوحٌ في حمولتك بالفعل.')
+            raise ScanError(_('Code %s is already scanned in your load.')
                             % upper, 'already_scanned')
         # ونفسُ الرمز في حمولةٍ أخرى مفتوحةٍ من نفس المستودع: كرتونٌ
         # واحد لا يكون مع رجلين. والنطاقُ على المستودع لا على الجدول
@@ -523,8 +526,8 @@ class QuickDeliveryLoad(models.Model):
             ('outcome', '=', 'open'),
         ], limit=1)
         if elsewhere:
-            raise ScanError(_(
-                'الرمز %(code)s مع %(driver)s في حمولة %(load)s.')
+            raise ScanError(_('Code %(code)s is with %(driver)s in load '
+                              '%(load)s.')
                 % {'code': upper,
                    'driver': elsewhere.load_id.driver_id.name,
                    'load': elsewhere.load_id.name},
@@ -562,22 +565,21 @@ class QuickDeliveryLoad(models.Model):
         """
         self.ensure_one()
         if not self.blind or self.state != 'out':
-            raise ScanError(_('حمولة %s ليست حمولةَ عدٍّ مفتوحة.')
+            raise ScanError(_('Load %s is not an open count load.')
                             % self.name, 'load_closed')
         upper = (code or '').strip().upper()
         if not upper:
-            raise ScanError(_('لم يُقرأ رمز - أعد المسح.'), 'empty_code')
+            raise ScanError(_('No code was read - scan again.'), 'empty_code')
         Line = self.env['quick.delivery.load.line'].sudo()
         line = Line.search([('load_id', '=', self.id),
                             ('parcel_code', '=', upper)], limit=1)
         if not line:
             # الفرق بين "ليس في حمولتك" و"أُقرّ عنه" هو الفرق بين
             # كرتونٍ أخذه رجلٌ آخر وكرتونٍ مسحه هو قبل قليل.
-            raise ScanError(_(
-                'الرمز %s ليس في حمولتك - تحقّق من الرمز أو راجع '
-                'غرفة العمليات.') % upper, 'not_in_load')
+            raise ScanError(_('Code %s is not in your load - check the code '
+                              'or ask the ops room.') % upper, 'not_in_load')
         if line.outcome == 'returned':
-            raise ScanError(_('الرمز %s مُرجَعٌ بالفعل.') % upper,
+            raise ScanError(_('Code %s is already returned.') % upper,
                             'already_returned')
 
         self.store_id._qd_check_driver_is_here(lat, lng, accuracy, fix_age,
@@ -606,22 +608,23 @@ class QuickDeliveryLoad(models.Model):
         self.ensure_one()
         if not self._qd_accepts_scan_out():
             if self.self_claimed:
-                raise UserError(_(
-                    'الحمولة %s مُقفَلة - لا يُضاف إليها.') % self.name)
-            raise UserError(_('الحمولة %s ليست في التحميل.') % self.name)
+                raise UserError(_('Load %s is closed - nothing is added to '
+                                  'it.') % self.name)
+            raise UserError(_('Load %s is not in loading.') % self.name)
         if order is None:
             order, upper = self._qd_find_parcel(code)
         else:
             upper = (code or '').strip().upper()
         if not order:
-            raise UserError(_('رمز غير معروف: %s') % upper)
+            raise UserError(_('Unknown code: %s') % upper)
         if not order.is_warehouse:
-            raise UserError(_(
-                'الشحنة %s شحنةُ توصيل فوري لا شحنةَ مستودع - تُسنَد '
-                'لأقرب مندوب ولا تُحمَّل.') % order.name)
+            raise UserError(_('Parcel %s is an instant-delivery order, '
+                              'not a warehouse parcel - it is assigned '
+                              'to the nearest driver and is not '
+                              'loaded.') % order.name)
         if order.state in ('delivered', 'failed', 'cancelled'):
             label = dict(order._fields['state'].selection).get(order.state)
-            raise UserError(_('الشحنة %(name)s مُغلقة (%(state)s).')
+            raise UserError(_('Parcel %(name)s is closed (%(state)s).')
                             % {'name': order.name, 'state': label})
         open_line = self.env['quick.delivery.load.line'].sudo().search([
             ('order_id', '=', order.id),
@@ -630,10 +633,10 @@ class QuickDeliveryLoad(models.Model):
         ], limit=1)
         if open_line:
             if open_line.load_id == self:
-                raise UserError(_('الشحنة %s ممسوحة في هذه الحمولة.')
+                raise UserError(_('Parcel %s is already scanned in this load.')
                                 % order.name)
-            raise UserError(_(
-                'الشحنة %(name)s في حمولة %(load)s مع %(driver)s.')
+            raise UserError(_('Parcel %(name)s is in load %(load)s with '
+                              '%(driver)s.')
                 % {'name': order.name, 'load': open_line.load_id.name,
                    'driver': open_line.load_id.driver_id.name})
 
@@ -653,21 +656,21 @@ class QuickDeliveryLoad(models.Model):
         """إرجاع طرفٍ إلى المستودع آخر اليوم."""
         self.ensure_one()
         if self.state != 'out':
-            raise UserError(_('الحمولة %s ليست مع المندوب.') % self.name)
+            raise UserError(_('Load %s is not with the driver.') % self.name)
         order, upper = self._qd_find_parcel(code)
         line = self.line_ids.filtered(
             lambda rec: rec.order_id == order) if order else False
         if not line:
-            raise UserError(_(
-                'الرمز %s ليس في هذه الحمولة - تحقّق من الحمولة أو '
-                'المندوب.') % upper)
+            raise UserError(_('Code %s is not in this load - check the load '
+                              'or the driver.') % upper)
         line = line[0]
         if line.returned_at:
-            raise UserError(_('الشحنة %s مُرجعة بالفعل.') % order.name)
+            raise UserError(_('Parcel %s is already returned.') % order.name)
         if order.state == 'delivered':
-            raise UserError(_(
-                'الشحنة %s مُسلَّمة - لا تُرجع. إن كانت في يدك فالتسليم '
-                'مُسجَّل خطأً، راجع غرفة العمليات.') % order.name)
+            raise UserError(_('Parcel %s is delivered - it cannot be '
+                              'returned. If it is in your hand then the '
+                              'delivery was recorded in error, check with the '
+                              'ops room.') % order.name)
 
         line.sudo().returned_at = fields.Datetime.now()
         # تعود إلى الانتظار لا إلى الإخفاق: لم تُسلَّم اليوم فحسب.
@@ -681,14 +684,16 @@ class QuickDeliveryLoad(models.Model):
     def action_confirm(self):
         for rec in self:
             if rec.self_claimed:
-                raise UserError(_(
-                    'الحمولة %s أخذها المندوب بنفسه - هي معه أصلاً، '
-                    'ولا تُسلَّم مرةً ثانية. تُجرَد وتُقفَل آخر اليوم.')
+                raise UserError(_('Load %s was self-claimed by the driver - '
+                                  'it is already with them, and is not handed '
+                                  'over a second time. It is counted and '
+                                  'closed at the end of the day.')
                     % rec.name)
             if rec.state != 'draft':
-                raise UserError(_('الحمولة %s ليست في التحميل.') % rec.name)
+                raise UserError(_('Load %s is not in loading.') % rec.name)
             if not rec.line_ids:
-                raise UserError(_('لا طرود في الحمولة %s.') % rec.name)
+                raise UserError(
+                    _('There are no parcels in load %s.') % rec.name)
             rec.state = 'out'
         return True
 
@@ -700,12 +705,13 @@ class QuickDeliveryLoad(models.Model):
         """
         for rec in self:
             if rec.state != 'out':
-                raise UserError(_('الحمولة %s ليست مع المندوب.') % rec.name)
+                raise UserError(
+                    _('Load %s is not with the driver.') % rec.name)
             if rec.missing_count:
-                raise UserError(_(
-                    'لا تُقفل حمولة %(name)s: خرج %(out)s، سُلّم '
-                    '%(done)s، رجع %(back)s - و%(miss)s غير محسوب. '
-                    'امسح الباقي أو سجّل ما جرى له.')
+                raise UserError(_('Load %(name)s does not close: %(out)s went '
+                                  'out, %(done)s delivered, %(back)s returned '
+                                  '- and %(miss)s unaccounted for. Scan the '
+                                  'rest, or record what happened to it.')
                     % {'name': rec.name, 'out': rec.issued_count,
                        'done': rec.delivered_count,
                        'back': rec.returned_count,
@@ -720,11 +726,11 @@ class QuickDeliveryLoad(models.Model):
         if self.self_claimed:
             # تقبل الاثنين في وقتٍ واحد: ما أخذه بنفسه ولم يمسحه
             # يُضاف، وما رجع يُجرَد.
-            title = _('مسح طرود الحمولة')
+            title = _('Scan the load parcels')
         elif self.state == 'draft':
-            title = _('مسح طرود')
+            title = _('Scan parcels')
         else:
-            title = _('جرد الراجع')
+            title = _('Count the returns')
         return {
             'type': 'ir.actions.act_window',
             'name': title,
@@ -830,14 +836,15 @@ class QuickDeliveryLoadLine(models.Model):
         for rec in self:
             if rec.blind:
                 if not rec.parcel_code:
-                    raise ValidationError(_(
-                        'سطرُ عدٍّ بلا رمز: كلُّ طردٍ يُمسح برمزه.'))
+                    raise ValidationError(
+                        _('A count line with no code: every parcel is scanned '
+                          'by its own code.'))
             elif not rec.order_id:
-                raise ValidationError(_(
-                    'سطرُ حمولةٍ بلا شحنة.'))
+                raise ValidationError(_('A load line with no parcel.'))
             elif not rec.order_id.is_warehouse:
                 raise ValidationError(
-                    _('الشحنة %s ليست شحنة مستودع.') % rec.order_id.name)
+                    _('Parcel %s is not a warehouse '
+                      'parcel.') % rec.order_id.name)
 
     _code_once_per_load = models.Constraint(
         'unique(load_id, parcel_code)',
@@ -853,14 +860,14 @@ class QuickDeliveryLoadLine(models.Model):
         """
         self.ensure_one()
         if outcome not in ('delivered', 'returned', 'open'):
-            raise ScanError(_('إقرار غير معروف: %s') % outcome,
+            raise ScanError(_('Unknown outcome: %s') % outcome,
                             'bad_outcome')
         if not self.blind:
-            raise ScanError(_(
-                'هذه شحنةٌ مُسجَّلة - تُغلق من شاشة الطلب لا من '
-                'الحمولة.'), 'not_blind_line')
+            raise ScanError(_('This is a registered parcel - it is '
+                              'closed from the order screen, not from '
+                              'the load.'), 'not_blind_line')
         if self.load_id.state != 'out':
-            raise ScanError(_('حمولة %s مُقفَلة.') % self.load_id.name,
+            raise ScanError(_('Load %s closed.') % self.load_id.name,
                             'load_closed')
         vals = {'outcome': outcome, 'outcome_at': fields.Datetime.now()}
         if lat is not None and lng is not None:

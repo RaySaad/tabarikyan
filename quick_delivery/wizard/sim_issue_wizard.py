@@ -41,7 +41,7 @@ class QuickDeliverySimIssue(models.TransientModel):
                 seen.add(serial)
                 serials.append(serial)
         if not serials:
-            raise UserError(_('لم يُقرأ أي رقم تسلسلي صالح.'))
+            raise UserError(_('No valid serial number was read.'))
 
         existing = Sim.search([('serial', 'in', serials)])
         by_serial = {sim.serial: sim for sim in existing}
@@ -52,8 +52,7 @@ class QuickDeliverySimIssue(models.TransientModel):
         wrong = existing.filtered(
             lambda sim: sim.operator_id != self.operator_id)
         if wrong:
-            raise UserError(_(
-                'أرقام مسجَّلة لمشغّل آخر: %s'
+            raise UserError(_('Numbers registered to another operator: %s'
             ) % ', '.join(wrong.mapped('serial')[:10]))
 
         (existing | created)._qd_issue_to(self.driver_id)
@@ -61,10 +60,10 @@ class QuickDeliverySimIssue(models.TransientModel):
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
-                'title': _('صُرفت %d شريحة') % len(serials),
-                'message': _(
-                    '%(new)d جديدة و%(old)d موجودة مسبقاً، كلّها الآن في '
-                    'عهدة %(driver)s (المجموع عنده: %(total)d).'
+                'title': _('%d SIMs issued') % len(serials),
+                'message': _('%(new)d new and %(old)d already present, all '
+                             'now in the custody of %(driver)s (total held: '
+                             '%(total)d).'
                 ) % {'new': len(created), 'old': len(existing),
                      'driver': self.driver_id.name,
                      'total': self.driver_id.sim_count},

@@ -141,17 +141,17 @@ class QuickDeliveryStore(models.Model):
         """
         for rec in self:
             if not rec.lat or not rec.lng:
-                raise ValidationError(_(
-                    'فرع "%s": الإحداثيات ناقصة. الصفر ليس موقعاً.')
+                raise ValidationError(_('Branch "%s": the coordinates are '
+                                        'missing. Zero is not a location.')
                     % rec.name)
             if not -90.0 <= rec.lat <= 90.0:
-                raise ValidationError(_(
-                    'فرع "%(name)s": خط العرض %(lat)s خارج المدى '
-                    '(-90 إلى 90).') % {'name': rec.name, 'lat': rec.lat})
+                raise ValidationError(
+                    _('Branch "%(name)s": latitude %(lat)s is out of range '
+                      '(-90 to 90).') % {'name': rec.name, 'lat': rec.lat})
             if not -180.0 <= rec.lng <= 180.0:
-                raise ValidationError(_(
-                    'فرع "%(name)s": خط الطول %(lng)s خارج المدى '
-                    '(-180 إلى 180).') % {'name': rec.name, 'lng': rec.lng})
+                raise ValidationError(
+                    _('Branch "%(name)s": longitude %(lng)s is out of range '
+                      '(-180 to 180).') % {'name': rec.name, 'lng': rec.lng})
 
     @api.constrains('fulfilment', 'load_mode')
     def _check_load_mode(self):
@@ -163,18 +163,20 @@ class QuickDeliveryStore(models.Model):
         """
         for rec in self:
             if rec.fulfilment != 'warehouse' and rec.load_mode != 'by_ops':
-                raise ValidationError(_(
-                    'فرع "%s": الأخذُ بمسحة المندوب للمستودعات وحدها. '
-                    'طردُ الفرع يُسنَد تلقائياً لأقرب مندوب، فلا يُمسح '
-                    'ليُؤخَذ.') % rec.name)
+                raise ValidationError(_('Branch "%s": self-claim by driver '
+                                        'scan is for warehouses only. A '
+                                        'branch parcel is assigned '
+                                        'automatically to the nearest '
+                                        'driver, so it is not scanned to be '
+                                        'claimed.') % rec.name)
 
     @api.constrains('max_claim')
     def _check_max_claim(self):
         for rec in self:
             if rec.max_claim < 0:
-                raise ValidationError(_(
-                    'فرع "%s": الحدّ لا يكون سالباً - صفرٌ يعني بلا '
-                    'حدّ.') % rec.name)
+                raise ValidationError(
+                    _('Branch "%s": the limit cannot be negative - zero means '
+                      'no limit.') % rec.name)
 
     @api.model
     def _qd_normalise(self, code):
@@ -280,8 +282,8 @@ class ResPartnerAccountKind(models.Model):
     def _check_broker_link(self):
         for rec in self:
             if rec.qd_broker_id and rec.qd_broker_id == rec:
-                raise ValidationError(_(
-                    '"%s": لا يكون الحساب وسيطَ نفسه.') % rec.name)
+                raise ValidationError(_('"%s": an account cannot be its own '
+                                        'broker.') % rec.name)
             # المعرّفُ لا يُشترط عند الربط: لا يُعرف قبل أول طلبٍ
             # حقيقيّ. فيُترك فارغاً، ويُلتقط ما يُرسله الوسيط فعلاً
             # في "الوارد من التجّار"، ثم يُنسخ منه.
@@ -289,18 +291,19 @@ class ResPartnerAccountKind(models.Model):
             # **ولا يُخمَّن**: وثيقةٌ تقول 'merchantId' ونظامٌ يُرسل
             # 'store_ref' - والفرقُ لا يُكتشف إلا من حمولةٍ حقيقية.
             if rec.qd_broker_id and not rec.qd_broker_id.qd_is_broker:
-                raise ValidationError(_(
-                    '"%(name)s": "%(broker)s" ليس وسيطاً.')
+                raise ValidationError(_('"%(name)s": "%(broker)s" is not a '
+                                        'broker.')
                     % {'name': rec.name, 'broker': rec.qd_broker_id.name})
             if not rec.qd_is_broker and rec.qd_brokered_client_ids:
                 # ولولا هذا لانقطعت شحناتُ تجّاره صامتةً: مفتاحُه
                 # يبقى صحيحاً فيُقبل، ثم لا يُحلّ له تاجرٌ فيُردّ
                 # كلُّ طلبٍ بـunknown_merchant - ويُقال "الربط يعمل
                 # أمس ولا يعمل اليوم" بلا سببٍ ظاهر.
-                raise ValidationError(_(
-                    '"%(name)s" وسيطٌ لـ%(count)s تاجر: افصل التجّار '
-                    'عنه قبل سحب صفة الوسيط، وإلا رُدَّت طلباتُهم '
-                    'كلُّها.') % {'name': rec.name,
+                raise ValidationError(
+                    _('"%(name)s" is the broker for %(count)s merchants: '
+                      'detach the merchants before removing the broker '
+                      'flag, otherwise every order of theirs is '
+                      'rejected.') % {'name': rec.name,
                                   'count': len(rec.qd_brokered_client_ids)})
 
     _broker_ref_uniq = models.Constraint(
@@ -330,7 +333,7 @@ class ResPartnerAccountKind(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': _('فروع %s') % self.name,
+            'name': _('Branches of %s') % self.name,
             'res_model': 'quick.delivery.store',
             'view_mode': 'list,form',
             'domain': [('client_id', '=', self.id)],
@@ -405,8 +408,9 @@ class QuickDeliveryOrderStore(models.Model):
                     # فبلا هذا الرفض يصل الشريك خطأَ قاعدة بيانات 500
                     # لا يُفهم منه ما ينقصه.
                     raise StoreError(
-                        _('نقطة الاستلام ناقصة: أرسل store_name '
-                          'وإحداثياته، أو store_code لفرعٍ مسجَّل.'),
+                        _('The pickup point is missing: send store_name with '
+                          'its coordinates, or store_code for a registered '
+                          'branch.'),
                         'store_required')
                 if 'is_warehouse' not in vals:
                     # لا فرع: بطاقةُ الحساب هي التصريح، كما كانت.
@@ -445,8 +449,8 @@ class QuickDeliveryOrderStore(models.Model):
                     [('client_id', '=', client.id)], limit=10).mapped('code')
                 more = ('، ...' if client.qd_store_count > len(known) else '')
                 raise StoreError(
-                    _('كود فرع لا نعرفه لحساب "%(client)s": '
-                      '"%(code)s". المسجَّل عندنا: %(known)s%(more)s')
+                    _('A branch code we do not know for account "%(client)s": '
+                      '"%(code)s". Registered with us: %(known)s%(more)s')
                     % {'client': client.name, 'code': code,
                        'known': '، '.join(known) or '(لا فروع)',
                        'more': more},
@@ -457,8 +461,9 @@ class QuickDeliveryOrderStore(models.Model):
             # لا نعرف من أيّ فرعٍ نستلم - وتاجرُ الفرع الواحد لا
             # يُسأل عنه.
             raise StoreError(
-                _('طلبُ "%s" وصل عبر وسيط: كود الفرع (store_code) '
-                  'مطلوب - بلا كودٍ لا نعرف من أيّ فرعٍ نستلم.')
+                _('The order for "%s" arrived through a broker: the branch '
+                  'code (store_code) is required - without it we do not know '
+                  'which branch to collect from.')
                 % client.name,
                 'store_code_required')
         return Store.browse()

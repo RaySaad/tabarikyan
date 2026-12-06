@@ -985,7 +985,7 @@ class TestOtpAttempts(HttpCase):
         # حتى الرمز الصحيح يُرفض بعد الحدّ: يبقى أثر لمن حاول.
         blocked = self._try_code(order, token, order.sudo().delivery_otp)
         self.assertEqual(blocked.status_code, 400)
-        self.assertIn('حدّ محاولات', blocked.json()['error'])
+        self.assertIn('code attempt limit', blocked.json()['error'])
         order.invalidate_recordset()
         self.assertEqual(order.state, 'picked_up')
 

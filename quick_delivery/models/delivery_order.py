@@ -180,9 +180,9 @@ class ResPartner(models.Model):
             if not value:
                 continue
             if len(value) < API_KEY_MIN_LENGTH:
-                raise ValidationError(_(
-                    'مفتاح الـAPI قصير (%(len)d حرفاً). الحدّ الأدنى '
-                    '%(min)d - أو اضغط "توليد مفتاح جديد".'
+                raise ValidationError(_('The API key is too short (%(len)d '
+                                        'characters). The minimum is %(min)d '
+                                        '- or tap "Generate a new key".'
                 ) % {'len': len(value), 'min': API_KEY_MIN_LENGTH})
             rec.sudo().write({
                 'api_key_index': self._qd_api_key_index(value),
@@ -242,11 +242,12 @@ class ResPartner(models.Model):
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
-                'title': _('مفتاح API جديد لـ%s') % self.name,
-                'message': _(
-                    '%(key)s\n\nانسخه الآن وأعطه للتاجر: لن يُعرض مرة '
-                    'أخرى، والمخزَّن بصمته لا نصّه. والمفتاح القديم '
-                    'بطل - نظامهم سيُرفض حتى تعطيهم الجديد.'
+                'title': _('New API key for %s') % self.name,
+                'message': _('%(key)s\n\nCopy it now and hand it to the '
+                             'merchant: it will not be shown again, and what '
+                             'we store is its hash, not its text. The old key '
+                             'is void - their system will be rejected until '
+                             'you give them the new one.'
                 ) % {'key': new_key},
                 'sticky': True,
                 'type': 'warning',
@@ -569,32 +570,36 @@ class QuickDeliveryOrder(models.Model):
                 targets.insert(0, (rec.store_lat, rec.store_lng, 'Branch'))
             for lat, lng, label in targets:
                 if not lat or not lng:
-                    raise ValidationError(_(
-                        'إحداثيات %s مفقودة - لا يمكن إسناد مندوب بلا موقع.'
+                    raise ValidationError(
+                        _('Coordinates for %s are missing - a driver cannot '
+                          'be assigned without a location.'
                     ) % label)
                 if not -90.0 <= lat <= 90.0 or not -180.0 <= lng <= 180.0:
-                    raise ValidationError(_(
-                        'إحداثيات %s خارج النطاق الصحيح (lat=%s, lng=%s).'
-                    ) % (label, lat, lng))
+                    raise ValidationError(
+                        _('Coordinates for %(what)s are out of valid range '
+                          '(lat=%(lat)s, lng=%(lng)s).'
+                    ) % {'what': label, 'lat': lat, 'lng': lng})
 
     @api.constrains('payment_method', 'cod_amount')
     def _check_cod_amount(self):
         for rec in self:
             if rec.payment_method == 'COD' and rec.cod_amount <= 0:
-                raise ValidationError(_(
-                    'طلب "دفع عند الاستلام" بمبلغ تحصيل صفر - المبلغ مطلوب، '
-                    'وإلا خرجت عهدة المندوب ناقصة.'))
+                raise ValidationError(_('A cash-on-delivery order with a zero '
+                                        'collection amount - the amount is '
+                                        'required, otherwise the driver '
+                                        'custody goes out short.'))
             if rec.payment_method == 'PREPAID' and rec.cod_amount:
-                raise ValidationError(_(
-                    'طلب مدفوع مسبقاً بمبلغ تحصيل %s - لا يُحصَّل منه شيء.'
+                raise ValidationError(_('A prepaid order with a collection '
+                                        'amount of %s - nothing is collected '
+                                        'on it.'
                 ) % rec.cod_amount)
 
     @api.constrains('sla_minutes')
     def _check_sla_minutes(self):
         for rec in self:
             if rec.sla_minutes <= 0:
-                raise ValidationError(_('مدة التوصيل المستهدفة يجب أن تكون '
-                                        'أكبر من صفر.'))
+                raise ValidationError(_('The target delivery time must be '
+                                        'greater than zero.'))
 
     @api.depends('tracking_token')
     def _compute_tracking_url(self):
@@ -777,9 +782,8 @@ class QuickDeliveryOrder(models.Model):
                 continue
             allowed = self.ALLOWED_TRANSITIONS.get(rec.state, ())
             if new_state not in allowed:
-                raise UserError(_(
-                    'انتقال غير مسموح في الطلب %(order)s: من "%(current)s" '
-                    'إلى "%(new)s".'
+                raise UserError(_('Transition not allowed on order %(order)s: '
+                                  'from "%(current)s" to "%(new)s".'
                 ) % {
                     'order': rec.name,
                     'current': dict(rec._fields['state'].selection).get(
@@ -974,12 +978,12 @@ class QuickDeliveryOrder(models.Model):
         # الاتجاهين - لا تُثبت قرباً فتُقبل، ولا بُعداً فتُمنع.
         reason = ''
         if lat is None or lng is None:
-            reason = _('بلا موقع')
+            reason = _('No location')
         elif accuracy is not None and accuracy > self._geofence_param(
                 'accuracy_m', DEFAULT_GEOFENCE_ACCURACY_M):
-            reason = _('دقة الموقع ±%d م') % int(accuracy)
+            reason = _('Location accuracy +/-%d m') % int(accuracy)
         elif fix_age is not None and fix_age > MAX_FIX_AGE_SECONDS:
-            reason = _('قراءة عمرها %d ثانية') % int(fix_age)
+            reason = _('Reading %d seconds old') % int(fix_age)
         if reason:
             self.sudo().location_trusted = False
             _logger.info('الطلب %s: %s ← %s بلا تحقّق من المسافة (%s).',
@@ -998,16 +1002,16 @@ class QuickDeliveryOrder(models.Model):
         # "±١٨٠ متر" ليس بعيداً، وردُّه خطأ في النظام لا في الرجل.
         tolerance = limit + int(accuracy or 0)
         if distance > tolerance:
-            where = _('الفرع') if target == 'store' else _('موقع العميل')
+            where = (_('the branch') if target == 'store'
+                     else _('the customer\'s location'))
             _logger.warning(
                 'الطلب %s: مُنع %s من %s - يبعد %d م عن %s (السماح %d م).',
                 self.name, self.driver_id.name, new_state, distance,
                 where, tolerance)
-            raise UserError(_(
-                'أنت على بُعد %(distance)s من %(where)s.\n'
-                'اقترب ثم أعد المحاولة. وإن كان الموقع على الخريطة '
-                'خاطئاً فاضغط "تعذّر التسليم / مشكلة" وبلّغ غرفة '
-                'العمليات.'
+            raise UserError(_('You are %(distance)s away from %(where)s.\nGet '
+                              'closer and try again. If the location on the '
+                              'map is wrong, tap "Delivery failed / problem" '
+                              'and tell the ops room.'
             ) % {'distance': self._qd_human_distance(distance),
                  'where': where})
         return distance
@@ -1015,8 +1019,8 @@ class QuickDeliveryOrder(models.Model):
     @api.model
     def _qd_human_distance(self, metres):
         if metres >= 1000:
-            return _('%.1f كم') % (metres / 1000.0)
-        return _('%d متر') % metres
+            return _('%.1f km') % (metres / 1000.0)
+        return _('%d m') % metres
 
     def _qd_record_distance(self, new_state, distance):
         if distance is None:
@@ -1033,9 +1037,9 @@ class QuickDeliveryOrder(models.Model):
         """المندوب يؤكّد أنه أخذ الطلب - فيتوقّف عدّاد السحب."""
         self.ensure_one()
         if self.driver_id != driver:
-            raise UserError(_('هذا الطلب ليس لك.'))
+            raise UserError(_('This order is not yours.'))
         if self.state != 'driver_assigned':
-            raise UserError(_('لا يُقبل طلب في هذه الحالة.'))
+            raise UserError(_('An order in this state cannot be accepted.'))
         if self.accepted_at:
             return self
         self.sudo().write({'accepted_at': fields.Datetime.now()})
@@ -1081,8 +1085,8 @@ class QuickDeliveryOrder(models.Model):
         if self.assign_attempts >= MAX_DISPATCH_ATTEMPTS:
             values['needs_attention'] = True
             values['dispatch_note'] = _(
-                'دار على %(count)d مندوبين بلا قبول - يحتاج إسناداً '
-                'يدوياً.') % {'count': self.assign_attempts}
+                'Offered to %(count)d drivers with no acceptance - needs '
+                'manual assignment.') % {'count': self.assign_attempts}
         self.sudo().write(values)
         driver.sudo()._qd_refresh_status()
         _logger.warning('سُحب الطلب %s من %s (%s) بعد %d ثانية.',
@@ -1092,10 +1096,10 @@ class QuickDeliveryOrder(models.Model):
     def _qd_decline(self, driver, reason=''):
         self.ensure_one()
         if self.driver_id != driver:
-            raise UserError(_('هذا الطلب ليس لك.'))
+            raise UserError(_('This order is not yours.'))
         if self.state != 'driver_assigned':
-            raise UserError(_('لا يمكن ردّ طلب بدأ تنفيذه - اتصل '
-                              'بغرفة العمليات.'))
+            raise UserError(_('An order already under way cannot be declined '
+                              '- call the ops room.'))
         return self._qd_release('declined', reason, by_driver=driver)
 
     @api.model
@@ -1121,8 +1125,8 @@ class QuickDeliveryOrder(models.Model):
         ], limit=100)
         for order in stalled:
             driver = order.driver_id
-            if not order._qd_release('timeout',
-                                     _('لم يقبل خلال %d ثانية') % timeout):
+            lapsed = _('Did not accept within %d seconds') % timeout
+            if not order._qd_release('timeout', lapsed):
                 continue
             missed = driver.sudo().missed_assignments + 1
             values = {'missed_assignments': missed}
@@ -1151,7 +1155,8 @@ class QuickDeliveryOrder(models.Model):
         # من تخلّى عنه مستبعَد، فقد يكون الباقي صفراً لهذا السبب وحده -
         # وقراره مختلف تماماً عن "لا مندوب قريب".
         if refused and not ranked:
-            note = _('تخلّى عنه %(names)s ولا مندوب آخر متاح.') % {
+            note = _('Dropped by %(names)s and no other driver is '
+                     'available.') % {
                 'names': '، '.join(refused.mapped('name'))}
             if self.dispatch_note != note:
                 self.sudo().dispatch_note = note
@@ -1164,24 +1169,26 @@ class QuickDeliveryOrder(models.Model):
             ('client_ids', 'not in', self.client_id.id),
         ])
         if not ranked and dedicated_elsewhere:
-            note = _('المندوبون المتاحون مخصَّصون لشركات أخرى - خصّص '
-                     'مندوباً لـ%s أو ارفع التخصيص.') % self.client_id.name
+            note = _('The available drivers are dedicated to other '
+                     'companies - dedicate a driver to %s or lift the '
+                     'dedication.') % self.client_id.name
             if self.dispatch_note != note:
                 self.sudo().dispatch_note = note
             return
         if ranked:
             nearest = ranked[0][0]
-            note = _('أقرب مندوب متاح يبعد %(km).1f كم - والنطاق '
-                     '%(radius).1f كم. وسّع النطاق أو قرّب مندوباً.') % {
+            note = _('The nearest available driver is %(km).1f km away - the '
+                     'radius is %(radius).1f km. Widen the radius or move a '
+                     'driver closer.') % {
                 'km': nearest, 'radius': radius}
         elif Driver.search_count([('driver_status', '=', 'busy')]):
-            note = _('كل المندوبين المتاحين على طلبات أخرى - تحتاج '
-                     'مندوباً إضافياً.')
+            note = _('Every available driver is on another order - you need '
+                     'an extra driver.')
         elif Driver.search_count([('driver_status', '=', 'online')]):
-            note = _('مندوبون متاحون لكن مواقعهم غير معروفة - لم يفتحوا '
-                     'التطبيق أو لم يسمحوا بالموقع.')
+            note = _('Drivers are available but their locations are unknown - '
+                     'they have not opened the app, or not allowed location.')
         else:
-            note = _('لا مندوب متاح الآن - الجميع غير متصل.')
+            note = _('No driver is available now - everyone is offline.')
         if self.dispatch_note != note:
             self.sudo().dispatch_note = note
 
@@ -1221,16 +1228,18 @@ class QuickDeliveryOrder(models.Model):
         try:
             decoded = base64.b64decode(raw, validate=True)
         except Exception:
-            raise UserError(_('صورة إثبات التسليم غير صالحة (ترميز base64).'))
+            raise UserError(_('The proof-of-delivery photo is invalid (base64 '
+                              'encoding).'))
         if len(decoded) < 4096:
-            raise UserError(_(
-                'صورة إثبات التسليم صغيرة جداً (%d بايت) - يُرجى تصوير '
-                'الطلب عند الباب.') % len(decoded))
+            raise UserError(_('The proof-of-delivery photo is too small (%d '
+                              'bytes) - please photograph the order at the '
+                              'door.') % len(decoded))
         # JPEG: FF D8 FF | PNG: 89 50 4E 47 | WEBP: RIFF....WEBP
         if not (decoded.startswith(b'\xff\xd8\xff')
                 or decoded.startswith(b'\x89PNG')
                 or (decoded[:4] == b'RIFF' and decoded[8:12] == b'WEBP')):
-            raise UserError(_('ملف إثبات التسليم ليس صورة (JPEG/PNG/WEBP).'))
+            raise UserError(_('The proof-of-delivery file is not an image '
+                              '(JPEG/PNG/WEBP).'))
         return raw
 
     def action_mark_delivered(self, otp_code=None, photo_base64=None):
@@ -1239,9 +1248,10 @@ class QuickDeliveryOrder(models.Model):
         vals = {'state': 'delivered', 'delivered_at': fields.Datetime.now()}
         if otp_code:
             if self.otp_attempts >= MAX_OTP_ATTEMPTS:
-                raise UserError(_(
-                    'تجاوزت حدّ محاولات الرمز (%d) على هذا الطلب. '
-                    'أغلقه بصورة إثبات التسليم، أو راجع غرفة العمليات.'
+                raise UserError(_('You have passed the code attempt limit '
+                                  '(%d) on this order. Close it with a '
+                                  'proof-of-delivery photo, or check with the '
+                                  'ops room.'
                 ) % MAX_OTP_ATTEMPTS)
             if not self.verify_otp(otp_code):
                 # المحاولات تُعدّ وتُسجَّل: الحدّ وحده بلا أثر لا يكشف
@@ -1251,17 +1261,18 @@ class QuickDeliveryOrder(models.Model):
                     'رمز خاطئ على الطلب %s (المحاولة %d) من المندوب %s',
                     self.name, self.otp_attempts,
                     self.driver_id.name or '-')
-                raise UserError(_(
-                    'رمز التحقق غير صحيح. المحاولات المتبقية: %d.'
+                raise UserError(_('The verification code is wrong. Attempts '
+                                  'left: %d.'
                 ) % max(0, MAX_OTP_ATTEMPTS - self.otp_attempts))
             vals['pod_method'] = 'otp'
             vals['otp_attempts'] = 0
         else:
             photo = self.normalize_photo_payload(photo_base64)
             if not photo:
-                raise UserError(_(
-                    'يُرجى إدخال رمز التحقق من العميل أو تصوير الطلب عند '
-                    'الباب - لا يُغلق الطلب بلا إثبات.'))
+                raise UserError(_('Please enter the verification code from '
+                                  'the customer, or photograph the order at '
+                                  'the door - an order does not close without '
+                                  'proof.'))
             vals['pod_photo'] = photo
             vals['pod_method'] = 'photo'
         self.write(vals)
@@ -1271,7 +1282,7 @@ class QuickDeliveryOrder(models.Model):
         self.ensure_one()
         valid = dict(self._fields['failure_reason'].selection)
         if failure_reason not in valid:
-            raise UserError(_('سبب تعذر التسليم غير معروف: %s')
+            raise UserError(_('Unknown delivery failure reason: %s')
                             % failure_reason)
         self.write({'state': 'failed',
                     'failure_reason': failure_reason,
@@ -1395,8 +1406,8 @@ class QuickDeliveryOrder(models.Model):
                 continue
             Push._enqueue(
                 rec.driver_id,
-                title=_('طلب توصيل جديد'),
-                body=_('%(store)s - افتح التطبيق للتفاصيل') % {
+                title=_('New delivery order'),
+                body=_('%(store)s - open the app for details') % {
                     'store': rec.store_name or rec.client_id.name or ''},
                 url='/driver',
                 order=rec,

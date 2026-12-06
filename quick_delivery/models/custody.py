@@ -136,7 +136,7 @@ class QuickDeliveryOrderCustody(models.Model):
         """
         raw = (code or '').strip()
         if not raw:
-            raise ScanError(_('لم يُقرأ رمز - أعد المسح.'), 'empty_code')
+            raise ScanError(_('No code was read - scan again.'), 'empty_code')
         upper = raw.upper()
         code_domain = self._qd_code_domain(upper)
 
@@ -168,8 +168,8 @@ class QuickDeliveryOrderCustody(models.Model):
             _logger.info('مسحٌ لشحنة ليست في عهدة %s (id=%s): %s',
                          driver.name, driver.id, raw)
             raise ScanError(
-                _('هذه الشحنة ليست في عهدتك - أعدها إلى الفرع وامسح '
-                  'شحنتك.'), 'not_your_shipment')
+                _('This parcel is not in your custody - return it to the '
+                  'branch and scan your own parcel.'), 'not_your_shipment')
         # يُسجَّل، وهو أحقُّ بالسجل من أخيه: "ليست في عهدتك" جوابُها
         # في حالة الطرف - تُقرأ من الشاشة. أما هذا فجوابُه في **النصّ
         # نفسه**: ملصقُ التاجر يحمل رقمه الداخلي لا ما أرسله، أو
@@ -180,7 +180,7 @@ class QuickDeliveryOrderCustody(models.Model):
             'رمز لا يُطابق شيئاً - مسحه %s (id=%s): %r. ليس في جدول '
             'الطلبات (لا رقمنا ولا رقم التاجر) ولا شريحةً.',
             driver.name, driver.id, raw)
-        raise ScanError(_('رمز غير معروف: %s') % raw, 'unknown_code')
+        raise ScanError(_('Unknown code: %s') % raw, 'unknown_code')
 
     @api.model
     def _qd_scan_payload(self, kind, record, took):
@@ -190,19 +190,19 @@ class QuickDeliveryOrderCustody(models.Model):
                 'kind': 'sim',
                 'serial': record.serial,
                 'operator': record.operator_id.name or '',
-                'message': _('شريحة %(operator)s في عهدتك.')
+                'message': _('A %(operator)s SIM is in your custody.')
                 % {'operator': record.operator_id.name or ''},
             }
         # ثلاث رسائل لا رسالتان: "في عهدتك" قبل الاستلام كذبٌ صغير
         # يُطمئن المندوب على ما لم يأخذه بعد، فيمضي وقد تركه على
         # الكاونتر.
         if took:
-            message = _('استلمت الشحنة %s.') % record.name
+            message = _('Parcel %s picked up.') % record.name
         elif record.state == CUSTODY_STATE:
-            message = _('الشحنة %s في عهدتك.') % record.name
+            message = _('Parcel %s is in your custody.') % record.name
         else:
-            message = _('هذه شحنتك (%s) - لم تُستلم بعد. اضغط "وصلت '
-                        'إلى الفرع" ثم امسح.') % record.name
+            message = _('This is your parcel (%s) - not picked up yet. Tap '
+                        '"Arrived at branch" then scan.') % record.name
         return {
             'kind': 'order',
             'tracking_number': record.name,
@@ -236,7 +236,7 @@ class QuickDeliveryDriverCustody(models.Model):
         self.ensure_one()
         return {
             'type': 'ir.actions.act_window',
-            'name': _('عهدة %s') % self.name,
+            'name': _('Custody of %s') % self.name,
             'res_model': 'quick.delivery.order',
             'view_mode': 'list,form',
             'domain': [('driver_id', '=', self.id),

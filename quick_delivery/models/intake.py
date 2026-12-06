@@ -209,12 +209,13 @@ class QuickDeliveryInbox(models.Model):
         try:
             data = json.loads(self.raw_body or '')
             if not isinstance(data, dict):
-                raise ValidationError(_('جسم الطلب ليس كائن JSON.'))
+                raise ValidationError(_('The request body is not a JSON '
+                                        'object.'))
             instruction = self._qd_map_payload(self.client_id, data)
             order, note, _created = self._qd_apply(
                 self.client_id, instruction)
         except (UserError, ValidationError) as error:
-            message = error.args[0] if error.args else _('بيانات غير صالحة')
+            message = error.args[0] if error.args else _('Invalid data')
             self.sudo().write({'state': 'failed', 'error': message,
                                'result_note': False})
             return Order.browse()
@@ -247,7 +248,7 @@ class QuickDeliveryInbox(models.Model):
 
         if action == 'ignore':
             return (Order.browse(),
-                    instruction.get('note') or _('حدث مُهمَل'), False)
+                    instruction.get('note') or _('Event ignored'), False)
 
         reference = instruction['merchant_order_id']
         existing = Order.search([
@@ -259,28 +260,32 @@ class QuickDeliveryInbox(models.Model):
             # آمنٌ للتكرار: إعادة إرسال التاجر عند انقطاع، أو ضغط
             # "إعادة المعالجة" مرتين، لا يُنشئان طلبين.
             if existing:
-                return existing, _('الطلب %s موجود مسبقاً - لم يُنشأ '
-                                   'طلب ثانٍ.') % existing.name, False
+                return existing, _('Order %s already exists - no second order '
+                                   'was created.') % existing.name, False
             order = Order.create(instruction['vals'])
-            return order, _('أُنشئ الطلب %s.') % order.name, True
+            return order, _('Order %s created.') % order.name, True
 
         if action == 'cancel':
             if not existing:
                 raise ValidationError(
-                    _('إلغاء لطلب غير موجود عندنا: %s') % reference)
+                    _('Cancellation for an order we do not have: '
+                      '%s') % reference)
             if existing.state not in Order.OPEN_STATES:
                 return (existing,
-                        _('الطلب %s مُغلق أصلاً (%s) - لم يُلغَ.')
-                        % (existing.name, existing.state), False)
+                        _('Order %(order)s is already closed (%(state)s) - '
+                          'it was not cancelled.')
+                        % {'order': existing.name,
+                           'state': existing.state}, False)
             existing.write({
                 'state': 'cancelled',
                 'failure_reason': 'cancelled_by_merchant',
                 'failure_notes': instruction.get('note') or '',
             })
             return (existing,
-                    _('أُلغي الطلب %s بطلب التاجر.') % existing.name, False)
+                    _('Order %s cancelled at the merchant\'s '
+                      'request.') % existing.name, False)
 
-        raise ValidationError(_('إجراء غير معروف من المُحوّل: %s') % action)
+        raise ValidationError(_('Unknown action from the mapper: %s') % action)
 
     def action_replay(self):
         """إعادة تحويل ما التُقط - بعد كتابة مُحوّل التاجر."""
@@ -295,8 +300,8 @@ class QuickDeliveryInbox(models.Model):
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
-                'title': _('إعادة المعالجة'),
-                'message': _('عُولج %(ok)d من %(total)d نداء.')
+                'title': _('Reprocess'),
+                'message': _('Processed %(ok)d of %(total)d calls.')
                            % {'ok': mapped, 'total': len(self)},
                 'type': 'success' if mapped else 'warning',
             },
@@ -317,8 +322,8 @@ class QuickDeliveryInbox(models.Model):
         handler = getattr(self, '_qd_map_%s' % fmt, None)
         if handler is None:
             raise ValidationError(
-                _('لا مُحوّل لصيغة "%s" - أضف دالة _qd_map_%s.')
-                % (fmt, fmt))
+                _('No mapper for format "%(format)s" - add a '
+                  '_qd_map_%(format)s method.') % {'format': fmt})
         instruction = handler(client, data)
         if instruction.get('action') == 'create':
             instruction['vals']['client_id'] = client.id
@@ -347,16 +352,16 @@ class QuickDeliveryInbox(models.Model):
         missing = [name for name, source in required
                    if not source.get(name.split('.')[-1])]
         if missing:
-            raise ValidationError(_('حقول مطلوبة ناقصة: %s')
+            raise ValidationError(_('Required fields missing: %s')
                                   % ', '.join(missing))
 
         method = str(pay.get('method') or 'PREPAID').upper()
         if method not in ('PREPAID', 'COD'):
-            raise ValidationError(_('طريقة دفع غير معروفة: %s') % method)
+            raise ValidationError(_('Unknown payment method: %s') % method)
         try:
             sla_minutes = int(data.get('sla_minutes') or 30)
         except (TypeError, ValueError):
-            raise ValidationError(_('sla_minutes ليست رقماً'))
+            raise ValidationError(_('sla_minutes is not a number'))
 
         # الحارس نفسه للوارد الداخلي: الباب ليس الـAPI وحده - من يُرسل
         # إلى رابط الاستقبال يُرسل الحمولة نفسها.
@@ -417,7 +422,8 @@ class QuickDeliveryInbox(models.Model):
         if event in ('ORDER.CANCELLED_BY_MERCHANT', 'ORDER.CANCELLED'):
             if not reference:
                 raise ValidationError(
-                    _('حدث إلغاء بلا orderNumber - لا نعرف أي طلب يُلغى.'))
+                    _('A cancellation event with no orderNumber - we do not '
+                      'know which order to cancel.'))
             return {
                 'action': 'cancel',
                 'merchant_order_id': reference,
@@ -427,11 +433,12 @@ class QuickDeliveryInbox(models.Model):
         if event not in ('ORDER.READY_FOR_PICKUP', 'ORDER.CREATED'):
             # ليس عطلاً: يدفعون أحداثهم كلها على مسار واحد.
             return {'action': 'ignore',
-                    'note': _('حدث لا يخصّ إنشاء الطلبات: %s')
+                    'note': _('An event unrelated to order creation: %s')
                             % (event or '(بلا نوع)')}
 
         if not reference:
-            raise ValidationError(_('العثيم لم يرسل payload.orderNumber.'))
+            raise ValidationError(_('Othaim did not send '
+                                    'payload.orderNumber.'))
 
         branch = body.get('branch') or {}
         customer = body.get('customer') or {}
@@ -442,26 +449,26 @@ class QuickDeliveryInbox(models.Model):
         store_name = (branch.get('nameAr') or branch.get('nameEn')
                       or branch.get('code'))
         if not store_name:
-            raise ValidationError(_('العثيم لم يرسل اسم الفرع '
+            raise ValidationError(_('Othaim did not send the branch name '
                                     '(payload.branch.nameAr).'))
         customer_name = (customer.get('fullName') or '').strip()
         customer_phone = str(customer.get('mobileNumber') or '').strip()
         if not customer_name or not customer_phone:
             raise ValidationError(
-                _('العثيم لم يرسل اسم العميل أو جواله '
+                _('Othaim did not send the customer name or mobile '
                   '(payload.customer.fullName / mobileNumber).'))
 
         method = self.OTHAIM_PAYMENTS.get(
             str(payment.get('paymentType') or '').strip().upper())
         if not method:
-            raise ValidationError(_('طريقة دفع غير معروفة من العثيم: %s')
+            raise ValidationError(_('Unknown payment method from Othaim: %s')
                                   % payment.get('paymentType'))
         amount = float((payment.get('amountDue') or {}).get('value') or 0.0)
 
         try:
             sla = int(fulfillment.get('promisedMinutes') or 30)
         except (TypeError, ValueError):
-            raise ValidationError(_('promisedMinutes ليست رقماً: %r')
+            raise ValidationError(_('promisedMinutes is not a number: %r')
                                   % fulfillment.get('promisedMinutes'))
 
         # العثيم لا يُرسل صنفاً، فالصنف الافتراضي على بطاقته هو التصريح
@@ -479,15 +486,15 @@ class QuickDeliveryInbox(models.Model):
                 'store_code': branch.get('code'),
                 'store_name': store_name,
                 'store_lat': self._qd_geo(branch.get('geo'), 'latitude',
-                                          'موقع الفرع'),
+                                          _('the branch location')),
                 'store_lng': self._qd_geo(branch.get('geo'), 'longitude',
-                                          'موقع الفرع'),
+                                          _('the branch location')),
                 'customer_name': customer_name,
                 'customer_phone': customer_phone,
                 'customer_lat': self._qd_geo(address.get('geo'), 'latitude',
-                                             'موقع العميل'),
+                                             _("the customer's location")),
                 'customer_lng': self._qd_geo(address.get('geo'), 'longitude',
-                                             'موقع العميل'),
+                                             _("the customer's location")),
                 'address_notes': self._qd_othaim_address(address),
                 **self.env['quick.delivery.order']._qd_address_vals(
                     address, 'othaim'),
@@ -506,8 +513,8 @@ class QuickDeliveryInbox(models.Model):
         """
         if not isinstance(geo, dict) or geo.get(key) in (None, ''):
             raise ValidationError(
-                _('العثيم لم يرسل %(label)s (geo.%(key)s) - لا يمكن '
-                  'إسناد مندوب بلا موقع.')
+                _('Othaim did not send %(label)s (geo.%(key)s) - a driver '
+                  'cannot be assigned without a location.')
                 % {'label': label, 'key': key})
         return self._qd_coordinate(geo.get(key), '%s.%s' % (label, key))
 
@@ -516,7 +523,14 @@ class QuickDeliveryInbox(models.Model):
         """العنوان عندهم أجزاء، وعندنا سطر يقرأه المندوب على جواله."""
         parts = [address.get('district'), address.get('street')]
         if address.get('buildingNo'):
-            parts.append(_('مبنى %s') % address['buildingNo'])
+            # **لا تُعكس ولا تُترجَم**: هذه ليست تسميةَ واجهة بل جزءٌ من
+            # عنوانٍ يُركَّب ويُحفظ على الطلب، ويُقرأ على جوّال المندوب
+            # وفي صفحة تتبُّع العميل. وأجزاؤه الأخرى عربيةٌ من التاجر،
+            # والفاصلُ `، ` عربيّ. فلو مرّت على `_()` لتبعت لغةَ مَن
+            # نفّذ النداء - وهو نداءُ API بلا لغة، أي الإنجليزية - فصار
+            # العنوانُ المحفوظ "النرجس، شارع الأمير سلطان، Building
+            # 2314"، ولا رجعةَ فيه: النصُّ مخزونٌ لا مُترجَمٌ عند العرض.
+            parts.append('مبنى %s' % address['buildingNo'])
         parts.append(address.get('additionalDirections'))
         return '، '.join(part for part in parts if part)
 
@@ -528,9 +542,11 @@ class QuickDeliveryInbox(models.Model):
         try:
             number = float(value)
         except (TypeError, ValueError):
-            raise ValidationError(_('قيمة %(field)s ليست رقماً: %(value)r')
+            raise ValidationError(_('The value of %(field)s is not a number: '
+                                    '%(value)r')
                                   % {'field': label, 'value': value})
         if not number:
             raise ValidationError(
-                _('قيمة %s مفقودة - لا يمكن الإسناد بلا موقع') % label)
+                _('The value of %s is missing - no assignment without a '
+                  'location') % label)
         return number

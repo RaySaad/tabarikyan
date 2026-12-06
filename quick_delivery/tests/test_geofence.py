@@ -48,9 +48,9 @@ class TestGeofence(QuickDeliveryCommon):
             order._qd_check_location('arrived_at_store',
                                      lat=FAR[0], lng=FAR[1], accuracy=10)
         message = str(caught.exception)
-        self.assertIn('كم', message)
-        self.assertIn('الفرع', message)
-        self.assertIn('تعذّر التسليم', message,
+        self.assertIn('km', message)
+        self.assertIn('the branch', message)
+        self.assertIn('Delivery failed', message,
                       'لم يُعطَ مخرجاً حين يكون الموقع على الخريطة خاطئاً')
 
     def test_arriving_from_the_store_passes(self):
@@ -66,7 +66,7 @@ class TestGeofence(QuickDeliveryCommon):
         with self.assertRaises(UserError) as caught:
             order._qd_check_location('delivered', lat=FAR[0], lng=FAR[1],
                                      accuracy=10)
-        self.assertIn('العميل', str(caught.exception))
+        self.assertIn("the customer's location", str(caught.exception))
 
     def test_delivering_at_the_customer_passes(self):
         order = self._assigned('GEO-DEL-OK')
@@ -185,7 +185,7 @@ class TestGeofenceHttp(TestDriverApi):
             {'state': 'arrived_at_store', 'lat': 24.80, 'lng': 46.75,
              'accuracy': 10}, token)
         self.assertEqual(response.status_code, 400, response.text)
-        self.assertIn('بُعد', response.json().get('error', ''))
+        self.assertIn('away from', response.json().get('error', ''))
         order.invalidate_recordset()
         self.assertEqual(order.state, 'driver_assigned',
                          'الحالة تغيّرت رغم رفض المسافة')

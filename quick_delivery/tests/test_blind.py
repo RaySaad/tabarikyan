@@ -392,7 +392,7 @@ class TestBlindLoad(QuickDeliveryCommon):
         self.assertEqual(load.missing_count, 1)
         with self.assertRaises(UserError) as caught:
             load.action_close()
-        self.assertIn('غير محسوب', str(caught.exception))
+        self.assertIn('unaccounted for', str(caught.exception))
 
     def test_a_balanced_blind_load_closes(self):
         load = self._open()

@@ -147,13 +147,13 @@ class TestCustodyScan(QuickDeliveryCommon):
         order._qd_accept(self.driver)
         payload = self.Order._qd_scan_payload('order', order, False)
         self.assertFalse(payload['took'])
-        self.assertNotIn('في عهدتك', payload['message'])
+        self.assertNotIn('in your custody', payload['message'])
 
     def test_a_scan_after_pickup_says_it_is_held(self):
         order = self._at_store('CUST-MSG2')
         order.write({'state': 'picked_up'})
         payload = self.Order._qd_scan_payload('order', order, False)
-        self.assertIn('في عهدتك', payload['message'])
+        self.assertIn('in your custody', payload['message'])
 
     # ------------------------------------------------- الردّ بعد القبول
     def test_an_accepted_order_can_still_be_declined(self):

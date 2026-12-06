@@ -206,19 +206,24 @@ class QuickDeliveryDriver(models.Model):
         الأرضية، فيُفسد الخريطة وحساب المسافات."""
         for rec in self:
             if not -90.0 <= rec.current_lat <= 90.0:
-                raise ValidationError(_('خط عرض خارج النطاق: %s')
+                raise ValidationError(_('Latitude out of range: %s')
                                       % rec.current_lat)
             if not -180.0 <= rec.current_lng <= 180.0:
-                raise ValidationError(_('خط طول خارج النطاق: %s')
+                raise ValidationError(_('Longitude out of range: %s')
                                       % rec.current_lng)
 
     @api.constrains('phone')
     def _check_phone(self):
         for rec in self:
             if len(self._phone_key(rec.phone)) < 9:
-                raise ValidationError(_(
-                    'جوال المندوب "%s" قصير - يجب أن يحمل تسع خانات على '
-                    'الأقل ليكون رقم دخول صالحاً.') % (rec.phone or ''))
+                # النصُّ الفارغ يُرفع من السطر: مُصدِّرُ gettext يراه
+                # لاصقاً بـ`_()` فيحسبه msgid فارغاً ويُحذّر في كل
+                # تصدير - وتحذيرٌ يتكرّر بلا سبب يُعلّم تجاهلَ غيره.
+                phone = rec.phone or ''
+                raise ValidationError(
+                    _('Driver mobile "%s" is too short - it needs '
+                      'at least nine digits to be a valid login '
+                      'number.') % phone)
 
     def _compute_pin(self):
         """لا يُقرأ أبداً: المخزَّن بصمةٌ لا نصّ."""
@@ -231,12 +236,12 @@ class QuickDeliveryDriver(models.Model):
             if not value:
                 continue
             if not PIN_RE.match(value):
-                raise ValidationError(_(
-                    'رمز الدخول يجب أن يكون من أربعة إلى ستة أرقام فقط.'))
+                raise ValidationError(_('The login PIN must be four to six '
+                                        'digits only.'))
             if value in WEAK_PINS or len(set(value)) == 1:
-                raise ValidationError(_(
-                    'رمز الدخول "%s" من الأرقام المتوقَّعة. اختر غيره - '
-                    'أو اضغط "توليد رمز دخول".') % value)
+                raise ValidationError(_('The login PIN "%s" is one of the '
+                                        'predictable numbers. Choose another '
+                                        '- or tap "Generate PIN".') % value)
             rec.sudo().write({
                 'pin_hash': PIN_CRYPT_CONTEXT.hash(value),
                 # رمز جديد يُنهي الجلسات القائمة: من يُغيَّر رمزه يُخرج
@@ -440,11 +445,12 @@ class QuickDeliveryDriver(models.Model):
             'type': 'ir.actions.client',
             'tag': 'display_notification',
             'params': {
-                'title': _('رمز دخول المندوب %s') % self.name,
-                'message': _(
-                    'الرمز: %(pin)s — الجوال للدخول: %(phone)s. اكتبه الآن '
-                    'وأعطه للمندوب: لن يُعرض مرة أخرى، والمخزَّن بصمته لا '
-                    'نصّه. وجلساته القائمة أُنهيت.'
+                'title': _('Login PIN for driver %s') % self.name,
+                'message': _('PIN: %(pin)s — login mobile: %(phone)s. Write '
+                             'it down now and hand it to the driver: it will '
+                             'not be shown again, and what we store is its '
+                             'hash, not its text. Their open sessions have '
+                             'been ended.'
                 ) % {'pin': new_pin, 'phone': self.phone or ''},
                 'sticky': True,
                 'type': 'warning',
@@ -466,7 +472,7 @@ class QuickDeliveryDriver(models.Model):
                 ('is_cod_settled', '=', False),
             ])
             if not unsettled:
-                raise UserError(_('لا توجد عهدة تحصيل غير مسوّاة على %s.')
+                raise UserError(_('There is no unsettled cash custody on %s.')
                                 % rec.name)
             settled_total = sum(unsettled.mapped('cod_amount'))
             unsettled.write({'is_cod_settled': True,

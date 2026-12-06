@@ -338,7 +338,7 @@ class TestSelfClaim(QuickDeliveryCommon):
         load = self.Load.create({'driver_id': self.wh_driver.id})
         with self.assertRaises(UserError) as caught:
             load.action_scan_out('DUP-1001')
-        self.assertIn('أكثر من شحنة', str(caught.exception))
+        self.assertIn('more than one parcel', str(caught.exception))
 
     def test_the_claim_loads_the_parcel_it_resolved_not_a_namesake(self):
         """الأخذ لا يبحث ثانيةً بالرمز: الطرفُ الذي فُحص هو الطرفُ

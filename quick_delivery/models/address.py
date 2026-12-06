@@ -93,9 +93,10 @@ class QuickDeliveryOrderAddress(models.Model):
         for rec in self:
             value = rec.customer_short_address
             if value and not SHORT_ADDRESS_RE.match(value):
-                raise ValidationError(_(
-                    'الرمز المختصر "%s" ليس على صيغة العنوان الوطني: '
-                    'أربعة أحرف ثم أربعة أرقام، مثل RRRD2929.') % value)
+                raise ValidationError(_('Short address "%s" is not in '
+                                        'national address format: four '
+                                        'letters then four digits, like '
+                                        'RRRD2929.') % value)
 
     @api.model
     def _qd_address_vals(self, data, label=''):
