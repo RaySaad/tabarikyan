@@ -108,14 +108,14 @@ class QuickDeliveryWebhook(models.Model):
             except OutboundUrlError as error:
                 record.write({'state': 'failed', 'attempts': attempts,
                               'last_error': str(error)[:250]})
-                _logger.error('رابط إبلاغ مرفوض للعميل %s: %s',
-                              client.name, error)
+                _logger.error('رابط إبلاغ مرفوض لـ%s: %s',
+                              target.name, error)
                 continue
             try:
                 response = requests.post(
                     url,
                     json=record.payload,
-                    headers={'X-Webhook-Secret': client.webhook_secret or '',
+                    headers={'X-Webhook-Secret': target.webhook_secret or '',
                              'X-Delivery-Id': str(record.id)},
                     timeout=REQUEST_TIMEOUT,
                 )
