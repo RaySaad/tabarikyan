@@ -107,7 +107,7 @@
                 <filter name="filter_blind" string="By count - no shipment data"
                         domain="[('load_mode', '=', 'by_driver_blind')]"/>
                 <separator/>
-                <filter name="filter_closed" string="Closed"
+                <filter name="filter_closed" string="Closed branches"
                         domain="[('active', '=', False)]"/>
                 <separator/>
                 <filter name="group_client" string="Account"

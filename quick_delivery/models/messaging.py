@@ -92,39 +92,43 @@ class QuickDeliveryChannel(models.Model):
     active = fields.Boolean(string='Active', default=True)
     sequence = fields.Integer(
         string='Attempt order', default=10,
-        help='تُجرَّب القنوات بالترتيب حتى تنجح واحدة. ضع واتساب أولاً '
-             'والرسالة النصية بعده.')
+        help='The channels are tried in order until one succeeds. Put '
+             'WhatsApp first and SMS after it.')
     kind = fields.Selection([
-        ('whatsapp', 'واتساب (Meta Cloud API)'),
-        ('taqnyat', 'رسالة نصية - تقنيات'),
-        ('msegat', 'رسالة نصية - مسجات'),
-        ('unifonic', 'رسالة نصية - يونيفونك'),
-        ('generic', 'رسالة نصية - مزوّد آخر'),
+        ('whatsapp', 'WhatsApp (Meta Cloud API)'),
+        ('taqnyat', 'SMS - Taqnyat'),
+        ('msegat', 'SMS - Msegat'),
+        ('unifonic', 'SMS - Unifonic'),
+        ('generic', 'SMS - another provider'),
     ], string='Type', required=True, default='whatsapp')
     is_whatsapp = fields.Boolean(compute='_compute_is_whatsapp')
 
     # ------------------------------------------------------- واتساب
     wa_account_id = fields.Integer(
         string='WhatsApp account in Odoo',
-        help='مُعرّف سجل "حساب Whatsapp للأعمال" في أودو. يُقرأ منه رمز '
-             'الوصول ومعرّف الرقم، فتبقى بيانات الاعتماد في مكان واحد.')
+        help='The id of the "WhatsApp Business Account" record in Odoo. The '
+             'access token and the phone number id are read from it, so the '
+             'credentials stay in one place.')
     wa_account_label = fields.Char(string='Account',
                                    compute='_compute_wa_account_label')
     wa_phone_uid = fields.Char(
         string='Message id (manual override)',
         groups='quick_delivery.group_qd_manager',
-        help='يُستعمل حين لا يكون موديول واتساب مثبّتاً - أو للتجربة.')
+        help='Used when the WhatsApp module is not installed - or for '
+             'testing.')
     wa_token = fields.Char(
         string='Arrival code (manual override)', copy=False,
         groups='quick_delivery.group_qd_manager')
     wa_template_name = fields.Char(
         string='Approved template name',
-        help='اسم القالب كما اعتمدته ميتا بالحرف. الرسالة خارج نافذة '
-             'الأربع والعشرين ساعة لا تُرسل إلا بقالب معتمَد.')
+        help='The template name exactly as Meta approved it. A message '
+             'outside the twenty-four hour window is sent only with an '
+             'approved template.')
     wa_language = fields.Char(string='Template language', default='ar')
     graph_version = fields.Char(
         string='Meta API version', default=DEFAULT_GRAPH_VERSION,
-        help='إصدارات الواجهة تُسحب بعد مدة - يُغيَّر هنا بلا تعديل كود.')
+        help='Interface versions are withdrawn after a while - change it here '
+             'without touching code.')
 
     # -------------------------------------------------- رسالة نصية
     endpoint_url = fields.Char(string='Provider URL')
@@ -132,22 +136,23 @@ class QuickDeliveryChannel(models.Model):
                           groups='quick_delivery.group_qd_manager')
     sender_name = fields.Char(
         string='Sender name',
-        help='اسم المُرسِل المعتمد لدى هيئة الاتصالات عبر مزوّدك. '
-             'الإرسال باسم غير معتمد يُرفض من الشبكة لا من الكود.')
+        help='The sender name approved by the Communications Authority '
+             'through your provider. Sending under an unapproved name is '
+             'refused by the network, not by the code.')
     headers_json = fields.Text(
         string='Headers (JSON)',
         default='{"Content-Type": "application/json"}',
-        help='يُستبدل فيها {api_key} و{sender}.')
+        help='{api_key} and {sender} are substituted in it.')
     body_template = fields.Text(
         string='Body template',
-        help='يُستبدل فيه {phone} و{message} و{sender} و{api_key}.')
+        help='{phone}, {message}, {sender} and {api_key} are substituted in '
+             'it.')
 
     message_template = fields.Text(
         string='Message text', default=DEFAULT_SMS_TEMPLATE, required=True,
-        help='للرسائل النصية: النص كاملاً.\n'
-             'لواتساب: ترتيب المتغيّرات في القالب المعتمَد، سطرٌ لكل '
-             'متغيّر.\n'
-             'المتغيّرات: {otp} {driver} {merchant} {order} {tracking_url} '
+        help='For SMS: the full text. For WhatsApp: the order of the '
+             'variables in the approved template, one line per variable. The '
+             'variables: {otp} {driver} {merchant} {order} {tracking_url} '
              '{cod_amount}')
     test_number = fields.Char(string='Test number')
 
@@ -339,13 +344,13 @@ class QuickDeliveryMessage(models.Model):
     phone = fields.Char(string='Mobile', required=True)
     body = fields.Text(string='Text', required=True)
     kind = fields.Selection([
-        ('otp', 'رمز الاستلام'),
+        ('otp', 'Receipt code'),
     ], string='Type', default='otp', required=True, index=True)
     channel_id = fields.Many2one('quick.delivery.channel',
                                  string='Channel that succeeded', readonly=True)
     state = fields.Selection([
-        ('pending', 'بانتظار الإرسال'),
-        ('sent', 'أُرسلت'),
+        ('pending', 'Queued to send'),
+        ('sent', 'Sent'),
         ('failed', 'Failed permanently'),
     ], default='pending', required=True, index=True, string='Status')
     attempts = fields.Integer(string='Attempts', default=0)
@@ -357,7 +362,7 @@ class QuickDeliveryMessage(models.Model):
 
     _one_per_kind = models.Constraint(
         'unique(order_id, kind)',
-        'أُرسلت رسالة من هذا النوع لهذا الطلب بالفعل.',
+        'A message of this type has already been sent for this order.',
     )
 
     @api.model_create_multi

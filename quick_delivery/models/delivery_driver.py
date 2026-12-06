@@ -61,15 +61,15 @@ class QuickDeliveryDriver(models.Model):
     # اختيارُه على جهازه. فمن سُجّل بلغةٍ خطأ يُصلحها بنفسه ولا
     # ينتظر غرفة العمليات.
     app_lang = fields.Selection([
-        ('ar', 'العربية'),
+        ('ar', 'Arabic'),
         ('en', 'English'),
     ], string='App language', default='ar', required=True,
-        help='اللغة التي تُفتح بها شاشته أول مرة. يُبدّلها بنفسه من '
-             'زرٍّ في أعلى التطبيق.')
+        help='The language their screen opens in the first time. They switch '
+             'it themselves from a button at the top of the app.')
     phone = fields.Char(
         string='Driver mobile', required=True,
-        help='رقم الدخول إلى التطبيق. يُقبل بأي صيغة (05x أو +9665x أو '
-             '009665x) - المقارنة على آخر تسع خانات.')
+        help='The login number for the app. Any format is accepted (05x or '
+             '+9665x or 009665x) - the comparison is on the last nine digits.')
     # مفتاح الدخول: آخر تسع خانات من الأرقام وحدها. المندوب يكتب رقمه
     # كما يحفظه - 0551234567 أو +966551234567 - فلا يُحرم من الدخول
     # لاختلاف صيغة لا معنى له.
@@ -82,8 +82,9 @@ class QuickDeliveryDriver(models.Model):
         'res.partner', 'qd_driver_client_rel', 'driver_id', 'client_id',
         string='Serves these companies',
         domain=[('is_qcommerce_client', '=', True)],
-        help='اتركه فارغاً ليخدم كل الشركات. وتحديدُ شركة يمنع عنه '
-             'طلبات غيرها في الإسناد التلقائي.')
+        help='Leave it empty to serve every company. Naming a company keeps '
+             'the orders of other companies away from them in automatic '
+             'dispatch.')
     serves_all_clients = fields.Boolean(
         string='Serves everyone', compute='_compute_serves_all_clients',
         search='_search_serves_all_clients')
@@ -93,8 +94,8 @@ class QuickDeliveryDriver(models.Model):
     # التجريبي إلى غيره. وهو ليس شخصاً: لا رمز دخول له ولا جوال يرنّ.
     is_sandbox = fields.Boolean(
         string='Sandbox driver', index=True, copy=False,
-        help='يُنشئه المحاكي لاختبار الربط مع شركاء التكامل. '
-             'لا يظهر في غرفة العمليات ولا يصله طلب حقيقي.')
+        help='Created by the simulator to test integrations with partners. It '
+             'does not appear in the ops room and no real order reaches it.')
 
     # ------------------------------------------------------------------
     # بيانات الدخول
@@ -102,15 +103,16 @@ class QuickDeliveryDriver(models.Model):
     pin = fields.Char(
         string='PIN', compute='_compute_pin',
         inverse='_inverse_pin', groups='quick_delivery.group_qd_manager',
-        help='أربعة إلى ستة أرقام. يُخزَّن مُعمّى - فلا يُقرأ بعد كتابته '
-             'ولا من قاعدة البيانات. إن نسيه المندوب يُولَّد غيره.')
+        help='Four to six digits. Stored hashed - it cannot be read back '
+             'after it is written, not even from the database. If the driver '
+             'forgets it, another is generated.')
     pin_hash = fields.Char(
         string='PIN hash', copy=False,
         groups='quick_delivery.group_qd_manager')
     has_pin = fields.Boolean(
         string='Has a PIN', compute='_compute_has_pin',
         search='_search_has_pin', compute_sudo=True,
-        help='مندوب بلا رمز لا يستطيع الدخول إلى التطبيق.')
+        help='A driver with no PIN cannot sign in to the app.')
     session_token = fields.Char(
         string='Session token', copy=False, index=True,
         groups='quick_delivery.group_qd_manager')
@@ -129,9 +131,9 @@ class QuickDeliveryDriver(models.Model):
     # الحالة والموقع
     # ------------------------------------------------------------------
     driver_status = fields.Selection([
-        ('offline', 'غير متصل'),
-        ('online', 'متاح للطلبات'),
-        ('busy', 'في مهمة توصيل'),
+        ('offline', 'Offline'),
+        ('online', 'Available for orders'),
+        ('busy', 'On a delivery'),
     ], default='offline', string='Driver status', required=True, index=True)
     current_lat = fields.Float(string='Current latitude', digits=(10, 7))
     current_lng = fields.Float(string='Current longitude', digits=(10, 7))
@@ -162,11 +164,12 @@ class QuickDeliveryDriver(models.Model):
 
     _login_key_uniq = models.Constraint(
         'unique(login_key)',
-        'رقم الجوال هذا مسجَّل لمندوب آخر - رقم الدخول يجب أن يكون فريداً.',
+        'This mobile number belongs to another driver - the login '
+        'number must be unique.',
     )
     _session_token_uniq = models.Constraint(
         'unique(session_token)',
-        'رمز الجلسة مستخدم لمندوب آخر بالفعل.',
+        'This session token is already in use by another driver.',
     )
 
     # ------------------------------------------------------------------

@@ -59,12 +59,13 @@ class QuickDeliveryOrderCustody(models.Model):
 
     custody_at = fields.Datetime(
         string='Entered custody', readonly=True, copy=False,
-        help='لحظة أخذ المندوب الشحنة من الفرع.')
+        help='The moment the driver took the parcel from the branch.')
     custody_scan_code = fields.Char(
         string='Scanned code', readonly=True, copy=False,
-        help='ما قرأه الماسح بالحرف. يُحفظ كما وصل لا مُطبَّعاً: حين '
-             'يختلف عن رقمنا يكون الاختلاف نفسه هو الجواب - ملصق '
-             'التاجر يحمل رقمه لا رقمنا.')
+        help='What the scanner read, character for character. Stored as it '
+             'arrived, not normalised: when it differs from our own number, '
+             'that difference is itself the answer - the merchant label '
+             'carries their number, not ours.')
     in_driver_custody = fields.Boolean(
         string='In driver custody', compute='_compute_in_driver_custody',
         store=True, index=True)

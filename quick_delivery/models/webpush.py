@@ -227,7 +227,7 @@ class QuickDeliveryPushSubscription(models.Model):
     # الجهاز الواحد نقطةٌ واحدة: إعادة فتح التطبيق تُحدِّث ولا تُكرّر،
     # وإلا تراكمت عشرات النقاط الميتة لجوالٍ واحد.
     _endpoint_unique = models.Constraint(
-        'unique(endpoint)', 'هذا الجهاز مسجَّل بالفعل.')
+        'unique(endpoint)', 'This device is already registered.')
 
     @api.depends('driver_id', 'user_agent')
     def _compute_display_name(self):
@@ -292,15 +292,15 @@ class QuickDeliveryPush(models.Model):
     body = fields.Char(string='Text', required=True)
     url = fields.Char(string='Destination')
     kind = fields.Selection([
-        ('new_order', 'طلب جديد'),
-        ('test', 'تجربة'),
+        ('new_order', 'New order'),
+        ('test', 'Test'),
     ], string='Type', required=True, default='new_order')
 
     state = fields.Selection([
-        ('pending', 'بالانتظار'),
-        ('sent', 'أُرسل'),
-        ('failed', 'أخفق'),
-        ('no_device', 'لا جهاز مسجَّل'),
+        ('pending', 'Waiting'),
+        ('sent', 'Pushed'),
+        ('failed', 'Failed'),
+        ('no_device', 'Device not registered'),
     ], string='Status', default='pending', required=True, index=True)
     attempts = fields.Integer(string='Attempts')
     next_attempt_at = fields.Datetime(string='Next attempt',
@@ -311,7 +311,7 @@ class QuickDeliveryPush(models.Model):
 
     _one_per_order = models.Constraint(
         'unique(order_id, driver_id, kind)',
-        'أُرسل إشعار هذا الطلب لهذا المندوب بالفعل.')
+        'This order has already been notified to this driver.')
 
     # ------------------------------------------------------------------
     @api.model

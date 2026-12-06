@@ -62,33 +62,37 @@ class QuickDeliveryServiceLevel(models.Model):
     name = fields.Char(string='Service level', required=True, translate=False)
     code = fields.Char(
         string='Code', required=True,
-        help='ما يُرسله نظام الوسيط في حقل service_level - اكتبه كما '
-             'يكتبونه هم بالحرف.')
+        help='What the broker system sends in the service_level field - write '
+             'it exactly as they write it.')
     sequence = fields.Integer(string='Order', default=10)
     active = fields.Boolean(
         string='We serve', default=True,
-        help='أطفئه لتوقف بيع الصنف: يُرفض على الباب برمز '
-             'service_level_unavailable بدل أن يُقبل ثم لا يُنفَّذ.')
+        help='Turn it off to stop selling the class: it is refused at the '
+             'door with the code service_level_unavailable instead of being '
+             'accepted and then not carried out.')
 
     # الصنف لا يوصف بمدته بل بطريقة إسناده: هنا يسكن الفرق الذي يجعل
     # "نفس اليوم" عملاً آخر لا رقماً أكبر.
     dispatch_mode = fields.Selection([
-        ('immediate', 'إسناد فوري - مندوب لطلب'),
-        ('batched', 'خط سير مُجمَّع - مندوب لعدة طرود'),
+        ('immediate', 'Instant dispatch - one driver per order'),
+        ('batched', 'Batched route - one driver, many parcels'),
     ], string='Assignment method', default='immediate', required=True,
-        help='المُجمَّع غير منفَّذ في الشيفرة بعد، فلا يُفعَّل صنفٌ به.')
+        help='Batching is not implemented in the code yet, so no class is '
+             'enabled with it.')
 
     max_sla_minutes = fields.Integer(
         string='Maximum allowed time (min)', default=120,
-        help='أطول مدة يقبلها الباب لهذا الصنف. ما تجاوزها يُرفض لا '
-             'يُقصَّر: لو قُصّر صامتاً لظنّ الوسيط مدةً وظننا أخرى، '
-             'ووصلت الشكوى من العميل لا من النظام.')
+        help='The longest window the door accepts for this class. Anything '
+             'beyond it is refused, not shortened: were it shortened in '
+             'silence, the broker would assume one window and we another, and '
+             'the complaint would come from the customer rather than from the '
+             'system.')
 
     order_count = fields.Integer(string='Order count',
                                  compute='_compute_order_count')
 
     _code_uniq = models.Constraint(
-        'unique(code)', 'كود صنف الخدمة مستخدم بالفعل.')
+        'unique(code)', 'This service class code is already in use.')
 
     def _compute_order_count(self):
         counts = dict(self.env['quick.delivery.order'].sudo()._read_group(
@@ -144,7 +148,8 @@ class QuickDeliveryOrderServiceLevel(models.Model):
     service_level_id = fields.Many2one(
         'quick.delivery.service.level', string='Service level',
         index=True, ondelete='restrict',
-        help='يصل من نظام الوسيط، أو الصنف الافتراضي على بطاقة التاجر.')
+        help='Arrives from the broker system, or the default class on the '
+             'merchant card.')
 
     @api.model
     def _qd_max_sla_minutes(self):
@@ -208,5 +213,5 @@ class QuickDeliveryClientServiceLevel(models.Model):
 
     qd_service_level_id = fields.Many2one(
         'quick.delivery.service.level', string='Default service level',
-        help='يُستخدم حين لا يُرسل نظام التاجر الصنف. اتركه فارغاً لمن '
-             'يُرسله في كل طلب.')
+        help='Used when the merchant system does not send a class. Leave it '
+             'empty for anyone who sends it with every order.')

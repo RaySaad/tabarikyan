@@ -43,23 +43,26 @@ class ResPartner(models.Model):
 
     qd_intake_code = fields.Char(
         string='Intake endpoint code', copy=False, index=True, readonly=True,
-        help='الجزء العشوائي في رابط الاستقبال الخاص بهذا التاجر. '
-             'الرابط نفسه سرّ، فلا يُخمَّن.')
+        help='The random part of the intake URL of this merchant. The URL is '
+             'itself a secret, so it must not be guessable.')
     qd_intake_url = fields.Char(
         string='Intake URL', compute='_compute_qd_intake_url',
-        help='أعطِ هذا الرابط لنظام التاجر ليدفع عليه الطلبات.')
+        help='Give this URL to the merchant system so it can push orders to '
+             'it.')
     qd_capture_mode = fields.Boolean(
         string='Capture mode (during integration)', default=True,
-        help='مفعّلاً: أي نداء يصل يُحفظ كما وصل ويُرد 202 ولو كانت '
-             'صيغته مجهولة - فلا يضيع شيء أثناء الربط.\n'
-             'مطفأً: المسار صارم، وصيغة خاطئة ترجع 400 فوراً. '
-             'أطفئه بعد انتهاء الربط: قبول طلب لا نفهمه في الإنتاج '
-             'يعني طلباً لن يصل أحداً والتاجر يظنّه مقبولاً.')
+        help='On: any call that arrives is stored as it arrived and answered '
+             'with 202 even if its format is unknown - so nothing is lost '
+             'while the integration is being built. Off: the path is strict, '
+             'and a wrong format returns 400 at once. Turn it off once the '
+             'integration is done: accepting an order we do not understand in '
+             'production means an order that will reach nobody while the '
+             'merchant believes it was accepted.')
     qd_payload_format = fields.Selection(
         selection='_qd_payload_format_selection',
         string='Payload format', default='native', required=True,
-        help='صيغة الطلب التي يرسلها هذا التاجر. لكل تاجر مُحوّله، '
-             'فإضافة الثالث لا تمسّ الاثنين.')
+        help='The order format this merchant sends. Each merchant has its own '
+             'mapper, so adding a third does not touch the other two.')
     qd_inbox_count = fields.Integer(
         string='Incoming calls', compute='_compute_qd_inbox_count')
     qd_inbox_pending = fields.Integer(
@@ -71,10 +74,17 @@ class ResPartner(models.Model):
 
         لا نخترع صيغاً لم نرها: الصيغة الأصلية وحدها الآن، والبقية
         تُضاف من نداء حقيقي ملتقَط.
+
+        والتسميتان في `_()` **خلافاً لسائر التعدادات**: التعدادُ
+        الديناميّ لا يُصدّره أودو إلى القالب - فلا سجلَّ
+        `ir.model.fields.selection` لقائمةٍ تُحسب في كل نداء. فلو
+        كُتبتا بلا `_()` بقيتا على لغةٍ واحدة أبداً، ولا طريقَ
+        للترجمة بعدُ. و`_()` يُدخلهما القالبَ كمصطلحَي كود، والدالّةُ
+        تُنفَّذ مع كل طلب فتتبع لغةَ قارئها.
         """
         return [
-            ('native', 'الصيغة الأصلية (صيغتنا)'),
-            ('othaim', 'العثيم (ORDER.READY_FOR_PICKUP)'),
+            ('native', _('Our own format')),
+            ('othaim', _('Othaim (ORDER.READY_FOR_PICKUP)')),
         ]
 
     @api.depends('qd_intake_code')
@@ -113,7 +123,7 @@ class ResPartner(models.Model):
 
     _qd_intake_code_uniq = models.Constraint(
         'unique(qd_intake_code)',
-        'رمز مسار الاستقبال مستخدم لتاجر آخر بالفعل.',
+        'This intake path code is already in use by another merchant.',
     )
 
     def action_qd_generate_intake_code(self):
@@ -150,13 +160,13 @@ class QuickDeliveryInbox(models.Model):
     headers = fields.Json(string='Headers', readonly=True)
     raw_body = fields.Text(string='Body as received', readonly=True)
     state = fields.Selection([
-        ('received', 'وصل - بانتظار التحويل'),
-        ('mapped', 'نُفِّذ'),
+        ('received', 'Received - awaiting mapping'),
+        ('mapped', 'Processed'),
         # حدثٌ لا يخصّ الطلبات ليس عطلاً: التجّار يدفعون أحداثهم كلها
         # على مسار واحد، وحشرها في "تعذّر" يُغرق الشاشة بأحمر كاذب
         # فيضيع العطل الحقيقي بينه.
-        ('ignored', 'مُهمَل - حدث لا يخصّنا'),
-        ('failed', 'تعذّر التحويل'),
+        ('ignored', 'Ignored - an event not for us'),
+        ('failed', 'Mapping failed'),
     ], string='Status', default='received', required=True, index=True)
     error = fields.Text(string='Failure reason', readonly=True)
     result_note = fields.Char(string='What happened', readonly=True)
@@ -432,9 +442,12 @@ class QuickDeliveryInbox(models.Model):
 
         if event not in ('ORDER.READY_FOR_PICKUP', 'ORDER.CREATED'):
             # ليس عطلاً: يدفعون أحداثهم كلها على مسار واحد.
+            # البديلُ في `_()` هو أيضاً: يُحشى في رسالةٍ مُترجَمة،
+            # فلو بقي خارجَه ظهر على لغةٍ واحدة وسطَ جملةٍ بأخرى.
+            kind = event or _('(no type)')
             return {'action': 'ignore',
                     'note': _('An event unrelated to order creation: %s')
-                            % (event or '(بلا نوع)')}
+                            % kind}
 
         if not reference:
             raise ValidationError(_('Othaim did not send '

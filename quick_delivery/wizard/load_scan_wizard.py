@@ -37,7 +37,8 @@ class QuickDeliveryLoadScan(models.TransientModel):
                                 string='Driver')
     codes = fields.Text(
         string='Scanned codes',
-        help='رمزٌ في كل سطر. امسح الطرود متتابعةً ثم اضغط الزر.')
+        help='One code per line. Scan the parcels one after another, then '
+             'press the button.')
     result = fields.Text(string='Result', readonly=True)
 
     def _qd_codes(self):

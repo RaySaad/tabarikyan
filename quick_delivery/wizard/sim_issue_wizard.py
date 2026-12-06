@@ -25,9 +25,10 @@ class QuickDeliverySimIssue(models.TransientModel):
         'quick.delivery.sim.operator', string='Operator', required=True)
     serials = fields.Text(
         string='Serial numbers', required=True,
-        help='رقم في كل سطر. يُقبل اللصق من ملف المشغّل أو المسح '
-             'بالماسح. الموجود مسبقاً يُنقل إلى عهدة المندوب، '
-             'والجديد يُسجَّل ثم يُصرف.')
+        help='One number per line. Pasting from the operator file or scanning '
+             'with the scanner are both accepted. An existing one is moved '
+             'into the custody of the driver, and a new one is registered '
+             'then issued.')
 
     def action_issue(self):
         self.ensure_one()

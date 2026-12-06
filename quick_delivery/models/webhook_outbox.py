@@ -39,12 +39,12 @@ class QuickDeliveryWebhook(models.Model):
     target_id = fields.Many2one(
         'res.partner', string='Webhook target', index=True,
         ondelete='cascade',
-        help='من يُرسَل إليه هذا السطر. فارغٌ في الأسطر القديمة - '
-             'وتُقرأ وجهتُها من التاجر كما كانت.')
+        help='Who this row is sent to. Empty on older rows - and their target '
+             'is read from the merchant as it was.')
     payload = fields.Json(string='Payload sent', required=True)
     state = fields.Selection([
-        ('pending', 'بانتظار الإرسال'),
-        ('sent', 'تم الإرسال'),
+        ('pending', 'Queued to send'),
+        ('sent', 'Notified'),
         ('failed', 'Failed permanently'),
     ], default='pending', required=True, index=True, string='Status')
     attempts = fields.Integer(string='Attempts', default=0)

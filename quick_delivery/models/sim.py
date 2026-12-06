@@ -34,11 +34,12 @@ class QuickDeliverySimOperator(models.Model):
 
     name = fields.Char(string='Operator', required=True)
     code = fields.Char(string='Code', required=True,
-                       help='يُرسله نظام العميل في الطلب - مثل STC.')
+                       help='Sent by the customer system in the order - such '
+                            'as STC.')
     active = fields.Boolean(string='Active', default=True)
 
     _code_uniq = models.Constraint(
-        'unique(code)', 'كود المشغّل مستخدم بالفعل.')
+        'unique(code)', 'This operator code is already in use.')
 
     @api.model
     def _qd_by_code(self, code):
@@ -64,7 +65,7 @@ class QuickDeliverySim(models.Model):
         ('in_stock', 'In stock'),
         ('with_driver', 'In driver custody'),
         ('delivered', 'Delivered'),
-        ('returned', 'أُرجعت'),
+        ('returned', 'Returned to stock'),
         ('lost', 'Lost'),
     ], string='Status', default='in_stock', required=True, index=True)
     driver_id = fields.Many2one('quick.delivery.driver', string='Driver',
@@ -82,7 +83,7 @@ class QuickDeliverySim(models.Model):
     # القيد في قاعدة البيانات لا في بايثون: استيرادان متزامنان لنفس
     # الملف يمرّان كلاهما من فحصٍ في الكود فتُسجَّل الشريحة مرتين.
     _serial_uniq = models.Constraint(
-        'unique(serial)', 'هذا الرقم التسلسلي مسجَّل بالفعل.')
+        'unique(serial)', 'This serial number is already registered.')
 
     @api.model_create_multi
     def create(self, vals_list):

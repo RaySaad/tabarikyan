@@ -106,8 +106,9 @@ class ResPartner(models.Model):
     api_key = fields.Char(
         string='API Key', compute='_compute_api_key',
         inverse='_inverse_api_key', groups='quick_delivery.group_qd_manager',
-        help='يُعرض فارغاً دائماً: المخزَّن بصمته لا نصّه. '
-             'اضغط "توليد مفتاح جديد" وانسخه حينها - لن يُعرض ثانيةً.')
+        help='Always shown empty: what we store is its hash, not its text. '
+             'Tap "Generate a new key" and copy it then - it will not be '
+             'shown again.')
     api_key_index = fields.Char(
         string='Key prefix', copy=False, index=True,
         groups='quick_delivery.group_qd_manager')
@@ -126,17 +127,19 @@ class ResPartner(models.Model):
         groups='quick_delivery.group_qd_manager')
     qd_sms_customer = fields.Boolean(
         string='Send the pickup code to the customer', default=True,
-        help='رسالة نصية تحمل الرمز ورابط التتبّع، تُرسل عند إسناد '
-             'المندوب. أطفئها لمن يُوصل الرمز بنفسه - لكل رسالة تكلفة.')
+        help='An SMS carrying the code and the tracking link, sent when a '
+             'driver is assigned. Turn it off for anyone who passes the code '
+             'on themselves - every message costs.')
 
     # بيئة تجريبية لشريك تكامل: مفتاحٌ بلا عزل يُسند أول شحنة تجريبية
     # إلى أقرب مندوب **حقيقي**، فيصله إشعار ويتحرّك إلى عنوان وهمي.
     # هذا العلَم يفصل العالمين في الإسناد والأرقام معاً.
     qd_is_sandbox = fields.Boolean(
         string='Sandbox client', index=True,
-        help='طلبات هذا العميل لا يراها مندوب حقيقي، ولا تدخل غرفة '
-             'العمليات ولا أرقام اليوم. تُسنَد إلى مندوب تجريبي ويسير '
-             'بها المحاكي عبر الحالات ليختبر الشريك ربطه.')
+        help='Orders from this customer are seen by no real driver, and enter '
+             'neither the ops room nor the figures of the day. They are '
+             'assigned to a sandbox driver and the simulator walks them '
+             'through the states so the partner can test their integration.')
 
     # أرقام الشهر لكل سوبرماركت: مع عميل واحد كانت القائمة تكفي، ومع
     # العثيم وبندة وغيرهما لا تكفي - تحتاج "كم طلباً وكم رسماً لكلٍّ".
@@ -146,14 +149,16 @@ class ResPartner(models.Model):
     qd_month_fees = fields.Float(
         string='Fees this month (SAR)', compute='_compute_qd_month_figures',
         compute_sudo=True,
-        help='مجموع الرسوم المثبَّتة على طلبات الشهر المسلَّمة - بالرسم '
-             'الذي كان ساريا وقت كل طلب، لا بالرسم الحالي.')
+        help='The total of the fees fixed on the delivered orders of the '
+             'month - at the fee in force at the time of each order, not the '
+             'current one.')
     # الأرقام الحيّة لكل سوبرماركت: الكروت تعرضها، فتُقرأ حالة كل
     # شركة من نظرة واحدة بدل فتح قائمة وفلترتها.
     qd_dedicated_driver_ids = fields.Many2many(
         'quick.delivery.driver', 'qd_driver_client_rel', 'client_id',
         'driver_id', string='Dedicated drivers',
-        help='من خُصّص لهذه الشركة وحدها. فارغ = كل المندوبين يخدمونها.')
+        help='Those dedicated to this company alone. Empty = every driver '
+             'serves it.')
     qd_active_orders = fields.Integer(
         string='Orders in progress', compute='_compute_qd_live_figures',
         compute_sudo=True)
@@ -166,8 +171,8 @@ class ResPartner(models.Model):
     qd_is_configured = fields.Boolean(
         string='Integration complete', compute='_compute_qd_is_configured',
         search='_search_qd_is_configured', compute_sudo=True,
-        help='له مفتاح API ورابط إبلاغ - أي يستطيع إرسال الطلبات '
-             'واستقبال تغيّر الحالة.')
+        help='Has an API key and a callback URL - that is, can send orders '
+             'and receive status changes.')
 
     def _compute_api_key(self):
         """لا يُقرأ أبداً: المخزَّن بصمةٌ لا نصّ."""
@@ -379,7 +384,7 @@ class QuickDeliveryOrder(models.Model):
     # ولخرجت أرقام أشهرٍ مضت من التقارير بأثر رجعي.
     is_sandbox = fields.Boolean(
         string='Sandbox order', readonly=True, copy=False, index=True,
-        help='أُنشئ من عميل بيئة تجريبية - لا يصل مندوباً حقيقياً.')
+        help='Created from a sandbox customer - it reaches no real driver.')
     sandbox_step_at = fields.Datetime(
         string='Last simulation step', readonly=True, copy=False)
 
@@ -402,11 +407,12 @@ class QuickDeliveryOrder(models.Model):
     # فرعٌ بإحداثيات ثابتة، يُرسَل كأي فرع آخر بلا سطر شيفرة واحد.
     # الذي يحتاج شيفرةً هو ما لا فرع له أصلاً - البضاعة مع المندوب.
     origin_type = fields.Selection([
-        ('merchant', 'من الفرع / المستودع'),
-        ('driver_stock', 'من عهدة المندوب'),
+        ('merchant', 'From the branch or warehouse'),
+        ('driver_stock', 'From driver custody'),
     ], string='Goods origin', default='merchant', required=True, index=True,
-        help='"من عهدة المندوب" للشرائح وما يحمله معه: لا استلام ولا '
-             'وصول إلى فرع، ويُقاس بُعده عن العميل وحده.')
+        help='"From driver custody" is for SIM cards and whatever they carry '
+             'with them: no pickup, no arrival at a branch, and only their '
+             'distance from the customer is measured.')
     store_city = fields.Char(string='Branch city')
     store_city_code = fields.Char(string='Branch city code', index=True)
 
@@ -424,8 +430,8 @@ class QuickDeliveryOrder(models.Model):
     # Financials & Bags
     bags_count = fields.Integer(string='Bags', default=1)
     payment_method = fields.Selection([
-        ('PREPAID', 'مدفوع مسبقاً'),
-        ('COD', 'دفع عند الاستلام')
+        ('PREPAID', 'Prepaid'),
+        ('COD', 'Cash on delivery')
     ], default='PREPAID', string='Payment method', required=True)
     cod_amount = fields.Float(string='Amount to collect (SAR)', default=0.0)
     # الرسم والعمولة يُثبَّتان على الطلب لا يُقرآن من الإعداد الحالي:
@@ -433,13 +439,14 @@ class QuickDeliveryOrder(models.Model):
     # بأثر رجعي، فيصير حساب الشهر الماضي رقماً لم يُتَّفق عليه.
     delivery_fee = fields.Float(
         string='Computed delivery fee (SAR)', readonly=True, copy=False,
-        help='رسم السوبرماركت كما كان وقت إنشاء الطلب.')
+        help='The store fee as it stood when the order was created.')
     driver_commission = fields.Float(
         string='Computed driver commission (SAR)', readonly=True, copy=False,
-        help='عمولة المندوب كما كانت وقت إسناد الطلب إليه.')
+        help='The driver commission as it stood when the order was assigned '
+             'to them.')
     net_revenue = fields.Float(
         string='Net (SAR)', compute='_compute_net_revenue', store=True,
-        help='رسم التوصيل ناقص عمولة المندوب.')
+        help='The delivery fee less the driver commission.')
     is_cod_settled = fields.Boolean(string='Custody settled', default=False)
     cod_settled_at = fields.Datetime(string='Custody settlement date')
 
@@ -454,7 +461,8 @@ class QuickDeliveryOrder(models.Model):
         string='Tracking link token', copy=False, index=True, readonly=True)
     tracking_url = fields.Char(
         string='Customer tracking link', compute='_compute_tracking_url',
-        help='يُعطى للعميل النهائي: يرى حالة طلبه ومندوبه ورمز التسليم.')
+        help='Given to the end customer: they see their order status, their '
+             'driver and the delivery code.')
     delivery_otp = fields.Char(string='Verification code (OTP)', copy=False,
                                groups='quick_delivery.group_qd_manager')
     # عدد محاولات الرمز: ستة أرقام تُخمَّن بالتكرار، ولم يكن ثمة حدٌّ
@@ -463,19 +471,20 @@ class QuickDeliveryOrder(models.Model):
                                   readonly=True, copy=False)
     pod_photo = fields.Binary(string='Proof of delivery photo', attachment=True)
     pod_method = fields.Selection([
-        ('otp', 'رمز تحقق من العميل'),
-        ('photo', 'صورة عند الباب'),
+        ('otp', 'Code from the customer'),
+        ('photo', 'Photo at the door'),
     ], string='Proof of delivery method', readonly=True, copy=False,
-        help='يُسجَّل تلقائياً عند الإغلاق - التسليم بصورة وحدها أضعف من '
-             'الرمز، فيجب أن يكون قابلاً للفرز والمراجعة.')
+        help='Recorded automatically on closing - a delivery with a photo '
+             'alone is weaker than one with the code, so it must be sortable '
+             'and reviewable.')
 
     # Failure / Cancellation Reason
     failure_reason = fields.Selection([
-        ('customer_no_answer', 'العميل لا يرد على الاتصال'),
-        ('wrong_address', 'العنوان أو الموقع غير صحيح'),
-        ('customer_refused', 'العميل رفض استلام الطلب'),
-        ('store_delayed', 'تأخر تجهيز الطلب في السوبرماركت'),
-        ('cancelled_by_merchant', 'ملغي من قبل التاجر')
+        ('customer_no_answer', 'Customer does not answer'),
+        ('wrong_address', 'Address or location is wrong'),
+        ('customer_refused', 'Customer refused the order'),
+        ('store_delayed', 'The store was late preparing the order'),
+        ('cancelled_by_merchant', 'Cancelled by the merchant')
     ], string='Reason for failure / cancellation')
     failure_notes = fields.Char(string='Failure notes')
 
@@ -519,15 +528,16 @@ class QuickDeliveryOrder(models.Model):
         string='Distance from the customer (m)', readonly=True, copy=False)
     location_trusted = fields.Boolean(
         string='Position trusted', default=True, readonly=True, copy=False,
-        help='يُطفأ إن أُغلقت خطوة بلا موقع صالح - فيظهر في غرفة '
-             'العمليات بدل أن يمرّ صامتاً.')
+        help='Turned off if a step was closed without a valid position - so '
+             'it shows up in the ops room instead of passing in silence.')
     accepted_at = fields.Datetime(string='Driver accepted at', readonly=True,
                                   copy=False)
     assign_attempts = fields.Integer(string='Times assigned', readonly=True,
                                      copy=False)
     needs_attention = fields.Boolean(
         string='Needs the dispatch room', readonly=True, copy=False, index=True,
-        help='دار الطلب على الحدّ الأقصى من المندوبين بلا قبول.')
+        help='The order went round the maximum number of drivers with no '
+             'acceptance.')
     decline_ids = fields.One2many('quick.delivery.decline', 'order_id',
                                   string='Declined by')
     decline_count = fields.Integer(string='Times declined',
@@ -535,15 +545,16 @@ class QuickDeliveryOrder(models.Model):
     notify_seconds = fields.Integer(
         string='Seconds until the driver saw it', compute='_compute_notify_seconds',
         store=True, readonly=True,
-        help='الفرق بين الإسناد وأول مرة ظهر فيها الطلب على جواله.')
+        help='The gap between the assignment and the first time the order '
+             'appeared on their phone.')
     state = fields.Selection([
-        ('searching_driver', 'جاري البحث عن مندوب'),
-        ('driver_assigned', 'تم تعيين مندوب'),
-        ('arrived_at_store', 'المندوب في الفرع'),
-        ('picked_up', 'تم الاستلام - في الطريق'),
-        ('delivered', 'تم التسليم'),
-        ('failed', 'تعذر التسليم'),
-        ('cancelled', 'ملغي')
+        ('searching_driver', 'Looking for a driver'),
+        ('driver_assigned', 'Driver assigned'),
+        ('arrived_at_store', 'Driver at the branch'),
+        ('picked_up', 'Picked up - on the way'),
+        ('delivered', 'Delivery completed'),
+        ('failed', 'Delivery failed'),
+        ('cancelled', 'Cancelled')
     ], default='searching_driver', string='Status', required=True, index=True)
 
     # قيد قاعدة بيانات، لا فحصٌ في الكود: فحص التكرار في الـAPI بحثٌ ثم
@@ -551,7 +562,7 @@ class QuickDeliveryOrder(models.Model):
     # فيُنشأ طلبان لنفس الطلب (ومندوبان، ورسمان).
     _merchant_order_uniq = models.Constraint(
         'unique(client_id, merchant_order_id)',
-        'رقم الطلب هذا مسجَّل لنفس السوبرماركت بالفعل.',
+        'This order number is already registered for the same store.',
     )
 
     # ------------------------------------------------------------------

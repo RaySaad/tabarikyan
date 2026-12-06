@@ -60,19 +60,21 @@ class QuickDeliveryStore(models.Model):
     # فرعٌ واحد، وقد يُرسله نظامه بحالةٍ غير التي سجّلناها بها.
     code = fields.Char(
         string='Branch code at the merchant', required=True, index=True,
-        help='ما يُرسله نظام التاجر في store_code. يُحفظ مُكبَّراً '
-             'ويُطابَق مُكبَّراً، فحالةُ الحرف لا تصنع فرعاً ثانياً.')
+        help='What the merchant system sends in store_code. Stored upper-case '
+             'and matched upper-case, so letter case does not make a second '
+             'branch.')
     client_id = fields.Many2one(
         'res.partner', string='Account / Merchant', required=True,
         index=True, ondelete='cascade',
         domain="[('is_qcommerce_client', '=', True)]")
 
     fulfilment = fields.Selection([
-        ('dispatch', 'إسناد فوري من الفرع'),
-        ('warehouse', 'من المستودع بحمولة'),
+        ('dispatch', 'Instant dispatch from the branch'),
+        ('warehouse', 'From the warehouse as a load'),
     ], string='Fulfilment method', default='dispatch', required=True, index=True,
-        help='صفةُ نقطة الاستلام لا صفةُ الحساب: حسابٌ واحد قد يجمع '
-             'فروعاً تُسنَد فوراً ومستودعاتٍ تنتظر حمولة.')
+        help='A property of the pickup point, not of the account: one account '
+             'may hold both branches dispatched at once and warehouses that '
+             'wait for a load.')
 
     # المحور الثالث: مَن يُحمِّل. وهو صفةُ المستودع لا صفةُ المندوب
     # ولا صفةُ التاجر - فمندوبٌ واحد قد يمرّ صباحاً على مستودعنا
@@ -90,19 +92,21 @@ class QuickDeliveryStore(models.Model):
     # وقد لا نحمله. ومستودعٌ لا نحمل بيانَ شحناته لا يُمكن أن
     # يُحمِّله أمينُنا - فلا تركيبَ مستحيلاً في حقلٍ واحد.
     load_mode = fields.Selection([
-        ('by_ops', 'المستودع يمسح على اسم المندوب'),
-        ('by_driver', 'المندوب يمسح ويأخذ بنفسه'),
-        ('by_driver_blind', 'المندوب يأخذ بالعدد - بلا معلومات شحنة'),
+        ('by_ops', 'The warehouse scans onto the driver'),
+        ('by_driver', 'The driver scans and claims'),
+        ('by_driver_blind', 'The driver claims by count - no parcel data'),
     ], string='Who loads', default='by_ops', required=True, index=True,
-        help='يخصّ مستودعاتِ الحمولة وحدها. "المندوب يمسح ويأخذ" '
-             'لمستودعٍ ليس لنا فيه أمين والشحنات مُسجَّلة عندنا. '
-             '"بالعدد" لمستودعٍ لا نحمل عن شحناته شيئاً: المندوب يمسح '
-             'الرموز، ولا نعرف إلا ما أخذ وما سلّم وما أرجع.')
+        help='This concerns load warehouses only. "The driver scans and '
+             'claims" is for a warehouse where we have no keeper of our own '
+             'and the parcels are registered with us. "By count" is for a '
+             'warehouse whose parcels we hold nothing about: the driver scans '
+             'the codes, and all we know is what they took, what they '
+             'delivered and what they returned.')
     max_claim = fields.Integer(
         string='Self-claim ceiling', default=0,
-        help='أقصى ما يمسحه مندوبٌ واحد في حمولةٍ من هذا المستودع. '
-             'صفرٌ = بلا حدّ. والحدُّ ليس تضييقاً: الخدمةُ الذاتية بلا '
-             'سقفٍ تجعل أوّلَ الواصلين يأخذ الرفَّ كلّه.')
+        help='The most one driver may scan in a load from this warehouse. '
+             'Zero = no limit. And the limit is not meanness: self-service '
+             'with no ceiling lets the first to arrive take the whole shelf.')
 
     lat = fields.Float(string='Lat', digits=(10, 7), required=True)
     lng = fields.Float(string='Lng', digits=(10, 7), required=True)
@@ -116,7 +120,8 @@ class QuickDeliveryStore(models.Model):
 
     _code_per_client = models.Constraint(
         'unique(client_id, code)',
-        'لكل حساب كودُ فرعٍ واحد: هذا الكود مُستعمل عند هذا التاجر.')
+        'One branch code per account: this code is already used by '
+        'this merchant.')
 
     @api.depends('client_id')
     def _compute_order_count(self):
@@ -226,8 +231,9 @@ class ResPartnerAccountKind(models.Model):
     # الوسيطُ بطاقةَ تاجرٍ ونُسبت إليه شحناتُ غيره.
     qd_is_broker = fields.Boolean(
         string='Broker', index=True,
-        help='يحمل مفتاحاً ويُرسل عن تجّارٍ غيره. ولا يُحاسَب ولا '
-             'تُنسب إليه شحنة - النسبةُ للتاجر صاحبها.')
+        help='Holds a key and sends on behalf of other merchants. It is '
+             'neither billed nor credited with a parcel - the parcel belongs '
+             'to its own merchant.')
 
     # القناةُ على بطاقة التاجر: فارغٌ = عقدٌ مباشر بلا وسيطٍ بيننا.
     # وتتغيّر مع الزمن - يُلغى التعاقد مع الوسيط ويُتعامل مباشرةً -
@@ -236,22 +242,24 @@ class ResPartnerAccountKind(models.Model):
     qd_broker_id = fields.Many2one(
         'res.partner', string='Sends via a broker', index=True,
         ondelete='restrict', domain="[('qd_is_broker', '=', True)]",
-        help='الوسيط المسموح له بإنشاء طلبات هذا التاجر. وفارغٌ = '
-             'التاجر يُرسل بمفتاحه مباشرةً.')
+        help='The broker allowed to create the orders of this merchant. Empty '
+             '= the merchant sends with their own key directly.')
     qd_broker_ref = fields.Char(
         string='Merchant ref at the broker', index=True,
-        help='ما يُرسله الوسيط في كل طلب ليُعرف صاحبُه. يُطابَق '
-             'تماماً - فلا يُخمَّن تاجرٌ ولا تُنسب شحنةٌ لغير أهلها.')
+        help='What the broker sends with every order so its owner is known. '
+             'It is matched exactly - no merchant is guessed and no parcel is '
+             'attributed to the wrong owner.')
 
     # بقي على الحساب بعد نزول العلَم إلى الفرع، لأنه لا يُستغنى عنه:
     # تاجرٌ لم يُملأ له جدولُ فروعٍ بعد يحتاج جواباً، وهذا هو. وحين
     # يُملأ جدولُه لا يُسأل عنه أحد - فيُخفى من بطاقته.
     qd_fulfilment = fields.Selection([
-        ('dispatch', 'إسناد فوري من الفرع'),
-        ('warehouse', 'من المستودع بحمولة'),
+        ('dispatch', 'Instant dispatch from the branch'),
+        ('warehouse', 'From the warehouse as a load'),
     ], string='Fulfilment method (no branches)', default='dispatch', required=True,
-        help='يُعمل به حين لا فرعَ مسجَّلاً لهذا الحساب. وما إن تُسجَّل '
-             'الفروع فطريقةُ كلِّ فرعٍ هي حكمُه، ويُهمَل هذا.')
+        help='Used while no branch is registered for this account. Once '
+             'branches are registered, the method of each branch rules, and '
+             'this is ignored.')
 
     # تجّارُ هذا الوسيط: الوجهُ المقابل لـqd_broker_id. وبه تُقرأ
     # بطاقةُ الوسيط جواباً عن السؤال الذي يُسأل عنه فعلاً - "عن مَن
@@ -308,8 +316,9 @@ class ResPartnerAccountKind(models.Model):
 
     _broker_ref_uniq = models.Constraint(
         'unique(qd_broker_id, qd_broker_ref)',
-        'هذا المعرّف مُستعمل لتاجرٍ آخر عند نفس الوسيط - ولو تكرّر '
-        'لنُسبت شحنةٌ لغير أهلها.')
+        'This reference belongs to another merchant under the same '
+        'broker - were it repeated, a parcel would be attributed to '
+        'the wrong owner.')
 
     @api.model
     def _qd_merchant_of_broker(self, broker, ref):
@@ -357,14 +366,16 @@ class QuickDeliveryOrderStore(models.Model):
     store_id = fields.Many2one(
         'quick.delivery.store', string='Registered branch', readonly=True,
         index=True, ondelete='restrict', copy=False,
-        help='الفرع الذي حُلَّ من store_code وقت الإنشاء. فارغٌ لحسابٍ '
-             'لا فروعَ له بعد، ولما كانت بضاعته مع المندوب.')
+        help='The branch resolved from store_code at creation time. Empty for '
+             'an account with no branches yet, and for goods that were '
+             'already with the driver.')
 
     is_warehouse = fields.Boolean(
         string='Warehouse shipment', readonly=True, copy=False, index=True,
-        help='تُقرأ من الفرع - أو من بطاقة الحساب حين لا فرع - عند '
-             'الإنشاء، ولا تتغيّر بعدها: لو كانت حيّةً لانقلب تصنيف '
-             'شحنات الأمس يوم يُغيَّر تعاقد التاجر.')
+        help='Read from the branch - or from the account card when there is '
+             'no branch - at creation, and does not change afterwards: were '
+             'it live, the parcels of yesterday would be reclassified the day '
+             'the merchant contract changes.')
 
     @api.model_create_multi
     def create(self, vals_list):

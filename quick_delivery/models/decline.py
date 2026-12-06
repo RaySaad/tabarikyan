@@ -31,7 +31,7 @@ class QuickDeliveryDecline(models.Model):
     kind = fields.Selection([
         ('declined', 'Explicitly declined'),
         ('timeout', 'No response'),
-        ('released', 'سُحب من غرفة العمليات'),
+        ('released', 'Withdrawn by the ops room'),
     ], string='Type', required=True, default='declined', index=True)
     reason = fields.Char(string='Reason')
     seconds_waited = fields.Integer(string='Seconds before reassignment')
@@ -40,7 +40,7 @@ class QuickDeliveryDecline(models.Model):
     # لسجلٍّ ثانٍ، ولو أعادته غرفة العمليات يدوياً.
     _one_per_driver = models.Constraint(
         'unique(order_id, driver_id)',
-        'سُجّل تخلّي هذا المندوب عن هذا الطلب بالفعل.')
+        'This driver is already recorded as having dropped this order.')
 
     @api.model
     def _record(self, order, driver, kind, reason='', seconds=0):

@@ -84,7 +84,7 @@
                 <field name="raw_body" string="Search in body"/>
                 <filter name="filter_pending" string="Awaiting mapping"
                         domain="[('state', '=', 'received')]"/>
-                <filter name="filter_failed" string="Mapping failed"
+                <filter name="filter_failed" string="Mapping failures"
                         domain="[('state', '=', 'failed')]"/>
                 <filter name="filter_not_mapped" string="Needs attention"
                         domain="[('state', 'not in', ['mapped', 'ignored'])]"/>

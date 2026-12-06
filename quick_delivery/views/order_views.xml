@@ -312,10 +312,10 @@
                 <separator/>
                 <filter name="filter_delivered" string="Delivered"
                         domain="[('state', '=', 'delivered')]"/>
-                <filter name="filter_failed" string="Delivery failed"
+                <filter name="filter_failed" string="Failed deliveries"
                         domain="[('state', 'in', ['failed', 'cancelled'])]"/>
                 <separator/>
-                <filter name="filter_cod" string="Cash on delivery"
+                <filter name="filter_cod" string="Cash collection"
                         domain="[('payment_method', '=', 'COD')]"/>
                 <filter name="filter_cod_unsettled" string="Unsettled custody"
                         domain="[('payment_method', '=', 'COD'),

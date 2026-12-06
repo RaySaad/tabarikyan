@@ -65,11 +65,12 @@ class QuickDeliveryDriverKind(models.Model):
     _inherit = 'quick.delivery.driver'
 
     driver_kind = fields.Selection([
-        ('instant', 'توصيل فوري'),
-        ('warehouse', 'مستودع - خط سير'),
+        ('instant', 'Instant delivery'),
+        ('warehouse', 'Warehouse - route'),
     ], string='Driver type', default='instant', required=True, index=True,
-        help='مندوب المستودع لا يدخل الإسناد التلقائي: يأخذ حمولته '
-             'صباحاً ولا تُقطع عليه بطلب سوبرماركت بين طرفين.')
+        help='A warehouse driver does not enter automatic dispatch: they take '
+             'their load in the morning and are not interrupted by a store '
+             'order between two points.')
 
     load_ids = fields.One2many('quick.delivery.load', 'driver_id',
                                string='Loads')
@@ -265,9 +266,9 @@ class QuickDeliveryLoad(models.Model):
     date = fields.Date(string='Date', required=True,
                        default=fields.Date.context_today, index=True)
     state = fields.Selection([
-        ('draft', 'تحميل'),
-        ('out', 'مع المندوب'),
-        ('done', 'مُقفَلة'),
+        ('draft', 'Loading'),
+        ('out', 'With the driver'),
+        ('done', 'Closed'),
     ], string='Status', default='draft', required=True, index=True)
     line_ids = fields.One2many('quick.delivery.load.line', 'load_id',
                                string='Parcels')
@@ -278,7 +279,8 @@ class QuickDeliveryLoad(models.Model):
     # في "تحميل" أبداً ولا تُقفَل ولا تُجرَد.
     self_claimed = fields.Boolean(
         string='Taken by the driver', readonly=True, copy=False, index=True,
-        help='فُتحت بمسحة المندوب في مستودعٍ ليس لنا فيه أمين.')
+        help='Opened by a driver scan at a warehouse where we have no keeper '
+             'of our own.')
     # حمولةٌ بالعدد: لا شحناتٍ مُسجَّلة عندنا، ورموزٌ لم نرَها قبل
     # أن يمسحها. فلا عميلَ ولا عنوانَ ولا تحصيلَ ولا إبلاغَ تاجر -
     # والسؤالُ الذي تُجيبه واحد: كم أخذ، وكم سلّم، وكم أرجع.
@@ -288,8 +290,8 @@ class QuickDeliveryLoad(models.Model):
     store_id = fields.Many2one(
         'quick.delivery.store', string='Warehouse', index=True,
         ondelete='restrict', readonly=True, copy=False,
-        help='من أين أخذ. وبه نعرف أيَّ تاجرٍ يُحاسَب، وبإحداثياته '
-             'يُمنع المسحُ من بعيد.')
+        help='Where they took it from. By it we know which merchant is '
+             'billed, and by its coordinates a scan from far away is refused.')
     client_id = fields.Many2one(
         related='store_id.client_id', string='Merchant', store=True,
         index=True)
@@ -298,18 +300,20 @@ class QuickDeliveryLoad(models.Model):
     # لا مضمون. فعددُ التاجر يُكتب كما قاله، ويُقارَن.
     merchant_declared_count = fields.Integer(
         string='The merchant says', copy=False,
-        help='ما يقوله مستودعُ التاجر أنه سلّمه للمندوب. صفرٌ = لم '
-             'يُسأل. والفرقُ عن "خرج معه" يظهر وحده.')
+        help='What the merchant warehouse says it handed to the driver. Zero '
+             '= it was not asked. And the difference from "went out with '
+             'them" shows up on its own.')
     declared_gap = fields.Integer(
         string='Gap from the merchant count', compute='_compute_declared_gap',
         store=True, index=True,
-        help='قولُ التاجر ناقصاً ما مسحه المندوب. موجبٌ = طرودٌ '
-             'سلّمها التاجر ولم تُمسح.')
+        help='What the merchant says, less what the driver scanned. Positive '
+             '= parcels the merchant handed over that were not scanned.')
     unverified_count = fields.Integer(
         string='Taken without a verified position', compute='_compute_counts', store=True,
-        help='طرودٌ مسحها المندوب ولم يُثبت جهازُه قربَه من المستودع '
-             '(جوفُ المستودع يقتل الـGPS). ليست تهمة - لكنها ما '
-             'يُراجَع إن اختلّ الجرد.')
+        help='Parcels the driver scanned while their device did not establish '
+             'that they were near the warehouse (the inside of a warehouse '
+             'kills GPS). It is not an accusation - but it is what gets '
+             'reviewed if the count does not add up.')
     note = fields.Text(string='Notes')
     closed_at = fields.Datetime(string='Closed at', readonly=True,
                                 copy=False)
@@ -754,8 +758,8 @@ class QuickDeliveryLoadLine(models.Model):
                                index=True, ondelete='restrict')
     parcel_code = fields.Char(
         string='Parcel code', readonly=True, index=True, copy=False,
-        help='ما قرأه الماسح في وضع العدّ. هو كلُّ ما نعرفه عن هذا '
-             'الطرف - لا عميلَ ولا عنوان.')
+        help='What the scanner read in count mode. It is all we know about '
+             'this parcel - no customer and no address.')
     blind = fields.Boolean(related='load_id.blind', store=True, index=True,
                            string='By count')
     client_id = fields.Many2one(related='load_id.client_id', store=True,
@@ -765,7 +769,7 @@ class QuickDeliveryLoadLine(models.Model):
     outcome = fields.Selection([
         ('open', 'Still with him'),
         ('delivered', 'Delivered'),
-        ('returned', 'رجع للمستودع'),
+        ('returned', 'Returned to the warehouse'),
     ], string='Driver declaration', default='open', required=True, index=True,
         copy=False)
     outcome_at = fields.Datetime(string='Declared at', readonly=True,
@@ -786,12 +790,12 @@ class QuickDeliveryLoadLine(models.Model):
         string='Taken by the driver', readonly=True, copy=False, index=True)
     claim_distance_m = fields.Integer(
         string='Distance from the warehouse (m)', readonly=True, copy=False,
-        help='مسافةُ المندوب عن المستودع لحظةَ المسح. صفرٌ حين لم '
-             'يُتحقَّق منها.')
+        help='The distance of the driver from the warehouse at the moment of '
+             'the scan. Zero when it was not verified.')
     claim_unverified = fields.Boolean(
         string='No position check', readonly=True, copy=False,
-        help='مُسح بلا قراءة موقعٍ يُحتجّ بها. مُتوقَّعٌ داخل '
-             'المستودعات المعدنية، ويُراجَع إن اختلّ الجرد.')
+        help='Scanned with no position reading to rely on. Expected inside '
+             'metal warehouses, and reviewed if the count does not add up.')
     scanned_at = fields.Datetime(string='Loaded at', readonly=True,
                                  default=fields.Datetime.now)
     returned_at = fields.Datetime(string='Return time', readonly=True,
@@ -810,7 +814,7 @@ class QuickDeliveryLoadLine(models.Model):
     # بالخطأ، ولولا القيد لانتفخ "خرج معه" وظهر فرقٌ ليس فرقاً.
     _order_once = models.Constraint(
         'unique(load_id, order_id)',
-        'الشحنة ممسوحة في هذه الحمولة بالفعل.')
+        'This parcel is already scanned in this load.')
 
     @api.depends('returned_at', 'order_id.state', 'outcome', 'blind')
     def _compute_result(self):
@@ -848,7 +852,7 @@ class QuickDeliveryLoadLine(models.Model):
 
     _code_once_per_load = models.Constraint(
         'unique(load_id, parcel_code)',
-        'هذا الرمز ممسوحٌ في هذه الحمولة بالفعل.')
+        'This code is already scanned in this load.')
 
     def action_qd_set_outcome(self, outcome, lat=None, lng=None):
         """إقرارُ المندوب عن طرفٍ بعينه: سُلّم أو رجع.

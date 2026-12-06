@@ -46,8 +46,8 @@ class QuickDeliveryOrderAddress(models.Model):
 
     customer_short_address = fields.Char(
         string='Short address', size=8, index=True,
-        help='العنوان الوطني: أربعة أحرف وأربعة أرقام (مثل RRRD2929). '
-             'يُلصق في أي تطبيق خرائط فيصل إلى المبنى بعينه.')
+        help='National address: four letters and four digits (like RRRD2929). '
+             'Paste it into any maps app and it lands on the building itself.')
     customer_district = fields.Char(string='District')
     customer_street = fields.Char(string='Street')
     customer_building_no = fields.Char(string='Building number')

@@ -46,7 +46,7 @@ class QuickDeliveryThrottle(models.Model):
 
     _scope_ident_uniq = models.Constraint(
         'unique(scope, ident)',
-        'عدّاد مكرّر لنفس المسار والمُعرّف.',
+        'A duplicate counter for the same scope and identifier.',
     )
 
     @api.model
