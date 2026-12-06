@@ -27,6 +27,22 @@ NAMED_RE = re.compile(r'%\([^)]*\)[-#0-9. +]*[a-zA-Z]')
 LOOSE_RE = re.compile(r'%[-#0-9. +]*[a-zA-Z]')
 ARABIC_RE = re.compile(r'[؀-ۿ]')
 
+_LIT = r"(?:'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")"
+_GROUP = r'(%s(?:\s*%s)*)' % (_LIT, _LIT)
+
+# تسمياتٌ يُصدّرها أودو من تعريف النموذج بلا `_()`.
+LABEL_RES = (
+    re.compile(r'string\s*=\s*' + _GROUP, re.S),
+    re.compile(r'help\s*=\s*' + _GROUP, re.S),
+    re.compile(r'_description\s*=\s*' + _GROUP, re.S),
+)
+# قيمُ التعداد **داخل `fields.Selection([...])` وحدها**: الزوجُ
+# `('state', '=', 'x')` ليس تعداداً، ومسحُه بلا هذا الحدّ يُخرج
+# عشراتِ المطابقات الكاذبة - أسماءَ حقولٍ ورموزَ حالاتٍ ومساراتِ روابط.
+SELECTION_BLOCK_RE = re.compile(r'fields\.Selection\(\s*\[(.*?)\]', re.S)
+SELECTION_PAIR_RE = re.compile(
+    r"\(\s*'[A-Za-z0-9_.-]+'\s*,\s*" + _GROUP + r'\s*\)', re.S)
+
 # نصُّ `_()` في المصدر: نصوصٌ متلاصقة تُجمع إلى msgid واحد.
 GETTEXT_RE = re.compile(
     r"(?<![A-Za-z0-9_])_\(\s*((?:'(?:[^'\\]|\\.)*'|\"(?:[^\"\\]|\\.)*\")"
@@ -195,6 +211,51 @@ class TestArabicCatalogue(TransactionCase):
         self.assertEqual(
             declared - 1, len(self._pairs()),
             'عددُ الكتل لا يطابق ما قُرئ منها - كتلةٌ بلا msgstr')
+
+    def _module_sources(self):
+        here = os.path.dirname(os.path.abspath(__file__))
+        root = os.path.dirname(here)
+        for folder in ('models', 'controllers', 'wizard'):
+            base = os.path.join(root, folder)
+            if not os.path.isdir(base):
+                continue
+            for name in sorted(os.listdir(base)):
+                if name.endswith('.py'):
+                    yield name, io.open(os.path.join(base, name),
+                                        encoding='utf-8').read()
+
+    def test_every_label_in_the_code_has_an_arabic_entry(self):
+        """الحارسُ يسأل عن **الغائب**، لا عن الحاضر وحده.
+
+        بقيةُ الفحوص تنظر في الكتالوج: كلُّ مدخلةٍ بمرجع، وكلُّ مدخلةٍ
+        لها ترجمة. ومصطلحٌ **لم يدخل الكتالوج أصلاً** لا مدخلةَ له،
+        فلا يسأل عنه فاحصٌ يفحص المدخلات - ويُعرض إنجليزياً للموظّف
+        العربيّ بلا أن يصرخ شيء.
+
+        وقع هذا في `Webhook URL` و`Webhook Secret` و`API Key` و`Lat`
+        و`Lng`: تسمياتٌ عُكست إلى الإنجليزية ونُسي زوجُها. ورآها صاحبُ
+        النظام على شاشته قبل أن تُكتشف هنا - **للمرة الثانية**، فالأولى
+        كانت القوائمَ حين كُتب `ar.po` بلا أسطر مرجع.
+        """
+        pairs = dict(self._pairs())
+        missing = []
+        for name, source in self._module_sources():
+            terms = []
+            for pattern in LABEL_RES:
+                terms += [_join_literals(found.group(1))
+                          for found in pattern.finditer(source)]
+            for block in SELECTION_BLOCK_RE.finditer(source):
+                terms += [_join_literals(found.group(1)) for found
+                          in SELECTION_PAIR_RE.finditer(block.group(1))]
+            for term in terms:
+                if not term or ARABIC_RE.search(term):
+                    continue
+                if not pairs.get(term, '').strip():
+                    missing.append('%s: %s' % (name, term[:60]))
+        self.assertFalse(
+            missing,
+            'تسمياتٌ في الكود بلا عربية في ar.po (%d): %s'
+            % (len(missing), ' | '.join(missing[:6])))
 
     def test_every_message_in_the_code_has_an_arabic_entry(self):
         """الحارسُ الذي كان غائباً، وهو خطرُ العكس بعينه.

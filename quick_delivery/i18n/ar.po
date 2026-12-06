@@ -420,6 +420,12 @@ msgid ""
 msgstr "مندوب المستودع لا يدخل الإسناد التلقائي: يأخذ حمولته صباحاً ولا تُقطع عليه بطلب سوبرماركت بين طرفين."
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__api_key
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__api_key
+msgid "API Key"
+msgstr "مفتاح API"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_res_partner__qd_api_url
 #: model:ir.model.fields,field_description:quick_delivery.field_res_users__qd_api_url
 msgid "API endpoint"
@@ -1758,6 +1764,11 @@ msgid "Endpoint code"
 msgstr "رمز المسار"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver__app_lang__en
+msgid "English"
+msgstr "الإنجليزية"
+
+#. module: quick_delivery
 #. odoo-python
 #: code:addons/quick_delivery/models/messaging.py:0
 msgid "Enter a number to test with first."
@@ -2304,6 +2315,11 @@ msgid "Last successful send"
 msgstr "آخر إرسال ناجح"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__lat
+msgid "Lat"
+msgstr "خط العرض"
+
+#. module: quick_delivery
 #. odoo-javascript
 #: code:addons/quick_delivery/static/src/xml/quick_delivery_home.xml:0
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_kanban
@@ -2346,6 +2362,11 @@ msgstr "اتركه فارغاً ليخدم الجميع"
 #: code:addons/quick_delivery/static/src/xml/sla_dashboard.xml:0
 msgid "Live operations map"
 msgstr "خريطة العمليات الحية"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__lng
+msgid "Lng"
+msgstr "خط الطول"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__load_id
@@ -5113,6 +5134,18 @@ msgstr "نُراسل عميله"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__active
 msgid "We serve"
 msgstr "نخدمه"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__webhook_secret
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__webhook_secret
+msgid "Webhook Secret"
+msgstr "سرّ الإبلاغ"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__webhook_url
+#: model:ir.model.fields,field_description:quick_delivery.field_res_users__webhook_url
+msgid "Webhook URL"
+msgstr "رابط الإبلاغ"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__target_id
