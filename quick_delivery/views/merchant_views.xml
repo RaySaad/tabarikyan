@@ -356,6 +356,14 @@
                             <field name="webhook_url"
                                    placeholder="https://oto.example/hooks/tabarikyan"
                                    widget="url"/>
+                            <!-- سرُّ الإبلاغ: يختاره الوسيط ويُعطيكه،
+                                 ونُعيده في ترويسة كل إبلاغ ليتأكّد
+                                 أنه منّا. وكان الحقل على بطاقة
+                                 التاجر وحدها، فلا موضعَ لإدخاله
+                                 لوسيط - وتخرج الترويسة فارغة، فيقبل
+                                 عنوانُه أيَّ إبلاغٍ من أيّ جهة. -->
+                            <field name="webhook_secret" password="True"
+                                   placeholder="يختاره الوسيط ويُعطيكه"/>
                             <field name="has_api_key"/>
                             <button name="action_qd_generate_api_key"
                                     type="object" string="Generate a key"
