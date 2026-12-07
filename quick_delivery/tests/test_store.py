@@ -452,6 +452,56 @@ class TestStoreHttp(HttpCase):
         self.assertEqual(rows[0].state, 'failed')
         self.assertIn('WHO-AM-I', rows[0].error)
 
+    def _captured_broker_row(self):
+        return self.env['quick.delivery.inbox'].sudo().search(
+            [('client_id', '=', self.broker.id)], order='id desc', limit=1)
+
+    def test_replaying_a_broker_call_credits_the_merchant_not_the_broker(self):
+        """ما وعد به البابُ نصّاً: "ثم تُعاد المحاولة وتمضي".
+
+        وكانت الإعادةُ تنسب الطردَ إلى **حامل المفتاح**: السطرُ
+        محفوظٌ باسم الوسيط لأن التاجرَ لم يكن معروفاً لحظتَها - وهو
+        سببُ حفظه - فيُنشأ الطردُ باسم الوسيط ويُحاسَب عليه وهو
+        وكيلٌ لا يملك، وتبقى خانةُ القناة فارغة فلا يصله إبلاغُ حالة.
+        """
+        response = self._post('ST-REPLAY', {'store_code': 'HTTP-B1'},
+                              key=self.BROKER_KEY, merchant_ref='LATE-REF')
+        self.assertEqual(response.status_code, 404, response.text)
+        row = self._captured_broker_row()
+        self.assertEqual(row.state, 'failed')
+
+        # يُقرأ المعرّفُ من الحمولة ويُسجَّل، ثم يُضغط الزر.
+        self.client.sudo().qd_broker_ref = 'LATE-REF'
+        row.action_replay()
+
+        self.assertEqual(row.state, 'mapped', row.error or '')
+        order = row.order_id
+        self.assertTrue(order, 'لم يُنشأ طلبٌ من الإعادة')
+        self.assertEqual(order.client_id, self.client,
+                         'الطردُ نُسب إلى غير مالكه')
+        self.assertEqual(order.broker_id, self.broker,
+                         'القناةُ لم تُختم، فلا يصل الوسيطَ إبلاغ')
+
+    def test_replaying_a_broker_call_of_an_unknown_merchant_creates_nothing(
+            self):
+        """والرفضُ أهونُ من طردٍ بلا مالك: بلا تسجيل المعرّف يبقى
+        السطرُ فاشلاً ولا يُنشأ شيء - لا باسم الوسيط ولا بغيره."""
+        response = self._post('ST-NOOWNER', {'store_code': 'HTTP-B1'},
+                              key=self.BROKER_KEY,
+                              merchant_ref='STILL-UNKNOWN')
+        self.assertEqual(response.status_code, 404, response.text)
+        row = self._captured_broker_row()
+
+        row.action_replay()
+
+        self.assertEqual(row.state, 'failed')
+        self.assertFalse(row.order_id)
+        self.assertIn('STILL-UNKNOWN', row.error or '')
+        self.assertFalse(
+            self.env['quick.delivery.order'].sudo().search(
+                [('merchant_order_id', '=', 'ST-NOOWNER')]),
+            'أُنشئ طردٌ لتاجرٍ لا نعرفه')
+
     def test_a_broker_may_be_linked_before_its_ref_is_known(self):
         """يُربط الوسيط اليوم، ويُسجَّل معرّفُه بعد أول طلبٍ يُقرأ
         منه - ولا يُخمَّن."""
@@ -585,6 +635,24 @@ class TestStoreIntake(QuickDeliveryCommon):
             'client_id': cls.client.id, 'code': 'IN-B1',
             'name': 'فرع الوارد', 'lat': 24.8000, 'lng': 46.7000})
         cls.Inbox = cls.env['quick.delivery.inbox']
+
+    def test_the_merchant_reference_is_read_the_three_ways_it_is_written(self):
+        """هجاءٌ واحدٌ في موضعٍ واحد.
+
+        الوسطاء يكتبونها camelCase في وثائقهم ويُعشّشونها تحت
+        `merchant`، فتُقبل الثلاثة. وكانت مقروءةً في الباب وحده: فلو
+        أُضيف هجاءٌ رابعٌ هناك لقُبل الطلبُ من الـAPI ورُفض من زرّ
+        الإعادة بالحمولة نفسها - ولا يُفهم لماذا.
+        """
+        read = self.env['res.partner']._qd_merchant_ref_in
+        self.assertEqual(read({'merchant_ref': ' M-1 '}), 'M-1')
+        self.assertEqual(read({'merchantRef': 'M-2'}), 'M-2')
+        self.assertEqual(read({'merchant': {'ref': 'M-3'}}), 'M-3')
+        self.assertEqual(read({}), '')
+        # حمولةٌ تُسمّي `merchant` نصّاً لا كائناً: تُقرأ فارغةً
+        # ويُردّ الطلبُ برمزه - لا أن يسقط الخادمُ بخطأ 500.
+        self.assertEqual(read({'merchant': 'OTO'}), '')
+        self.assertEqual(read('not a dict'), '')
 
     def test_the_native_mapper_accepts_a_code_without_a_name(self):
         vals = self.Inbox._qd_native_vals(self.client, {

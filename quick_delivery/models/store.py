@@ -321,6 +321,24 @@ class ResPartnerAccountKind(models.Model):
         'the wrong owner.')
 
     @api.model
+    def _qd_merchant_ref_in(self, data):
+        """المعرّفُ من حمولة الوسيط - بالهجاءات الثلاثة.
+
+        **وموضعٌ واحد لا موضعان**: الباب يقرؤه عند الإنشاء، والوارد
+        يقرؤه عند إعادة التحويل. ولو كُتب في كلٍّ منهما نسخةٌ لافترقا
+        يوم يُضاف هجاءٌ رابع - فيُقبل الطلبُ من الباب ويُرفض من
+        الشاشة بالحمولة نفسها، ولا يُفهم لماذا.
+        """
+        if not isinstance(data, dict):
+            return ''
+        merchant = data.get('merchant')
+        return str(data.get('merchant_ref')
+                   or data.get('merchantRef')
+                   or (merchant.get('ref') if isinstance(merchant, dict)
+                       else None)
+                   or '').strip()
+
+    @api.model
     def _qd_merchant_of_broker(self, broker, ref):
         """تاجرُ هذا الوسيط بهذا المعرّف، أو سجلٌّ فارغ.
 

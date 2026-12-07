@@ -404,7 +404,14 @@
                                  تماماً، وتكرارُه عند وسيطٍ واحد
                                  يُنسب شحنةً لغير أهلها - فقيدُ
                                  قاعدة البيانات يمنعه. -->
-                            <field name="qd_brokered_client_ids">
+                            <!-- العلَمُ في السياق لا في يد من يكتب:
+                                 نطاقُ الحقل يشترط "عميل توصيل"، فسطرٌ
+                                 يُنشأ هنا بلا العلَم يُحفظ ثم يختفي من
+                                 القائمة - ويُردّ كلُّ طلبٍ له
+                                 بـunknown_merchant والسطرُ ماثلٌ أمام
+                                 من أضافه. -->
+                            <field name="qd_brokered_client_ids"
+                                   context="{'default_is_qcommerce_client': True}">
                                 <list string="Its merchants" editable="bottom">
                                     <field name="name"/>
                                     <field name="qd_broker_ref"

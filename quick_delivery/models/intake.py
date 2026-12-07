@@ -211,6 +211,39 @@ class QuickDeliveryInbox(models.Model):
     # ------------------------------------------------------------------
     # التحويل
     # ------------------------------------------------------------------
+    def _qd_owner_of_capture(self, data):
+        """(التاجر، الوسيط) لهذا السطر - لا حاملُ المفتاح وحده.
+
+        السطرُ الملتقَط من وسيطٍ منسوبٌ إلى الوسيط نفسه، لأن التاجرَ
+        **لم يكن معروفاً لحظة الالتقاط** - وذلك سببُ حفظه أصلاً. فلو
+        أُعيد تحويلُه على `client_id` كما هو، أُنشئ الطردُ باسم
+        الوسيط ومحاسَباً عليه وبلا قناةٍ مختومة؛ والوسيطُ وكيلٌ لا
+        يُحاسَب. وقد وقع هذا فعلاً في طلبٍ نُسب إلى وسيطٍ لا يملكه.
+
+        ومحصورٌ بـ`endpoint_code == 'broker'`: هو وحدَه ما يكتبه
+        `_qd_capture_broker_call`. أما رابطُ الاستقبال الخاصّ بتاجرٍ
+        فصاحبُه معلومٌ من الرابط ولا يُعاد نسبُه - ولو كان ذلك
+        التاجرُ وسيطاً لغيره أيضاً.
+        """
+        self.ensure_one()
+        Partner = self.env['res.partner'].sudo()
+        holder = self.client_id.sudo()
+        if self.endpoint_code != 'broker' or not holder.qd_is_broker:
+            return holder, Partner.browse()
+        ref = Partner._qd_merchant_ref_in(data)
+        if not ref:
+            raise ValidationError(
+                _('Broker "%s" sent no merchant_ref: the owner of the parcel '
+                  'is unknown, and it is not created for the broker.')
+                % holder.name)
+        merchant = Partner._qd_merchant_of_broker(holder, ref)
+        if not merchant:
+            raise ValidationError(
+                _('No merchant of broker "%(broker)s" carries the reference '
+                  '"%(ref)s". Register it on the merchant card, then replay.')
+                % {'broker': holder.name, 'ref': ref})
+        return merchant, holder
+
     def _qd_try_map(self):
         """ينفّذ الوارد. يُرجع الطلب المتأثّر أو مجموعة فارغة."""
         self.ensure_one()
@@ -221,9 +254,13 @@ class QuickDeliveryInbox(models.Model):
             if not isinstance(data, dict):
                 raise ValidationError(_('The request body is not a JSON '
                                         'object.'))
-            instruction = self._qd_map_payload(self.client_id, data)
-            order, note, _created = self._qd_apply(
-                self.client_id, instruction)
+            client, broker = self._qd_owner_of_capture(data)
+            instruction = self._qd_map_payload(client, data)
+            if broker and instruction.get('action') == 'create':
+                # القناةُ تُختم كما تُختم من الباب: وبلا هذا لا يصل
+                # الوسيطَ إبلاغُ حالة - وهو من يتتبّع لعميله.
+                instruction['vals']['broker_id'] = broker.id
+            order, note, _created = self._qd_apply(client, instruction)
         except (UserError, ValidationError) as error:
             message = error.args[0] if error.args else _('Invalid data')
             self.sudo().write({'state': 'failed', 'error': message,

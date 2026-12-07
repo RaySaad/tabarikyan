@@ -67,6 +67,73 @@ class TestViewGroupConsistency(TransactionCase):
                          + '\n'.join(problems[:5]))
 
 
+@tagged('post_install', '-at_install')
+class TestEditableSublistDefaults(TransactionCase):
+    """قائمةٌ تُحرَّر في مكانها وحقلُها مشروط: الشرطُ يُملأ تلقائياً.
+
+    حقلُ One2many قد يحمل نطاقاً - `qd_brokered_client_ids` مثلاً
+    يشترط "عميل توصيل". والنطاقُ يُصفّي **العرض** ولا يملأ شيئاً، فسطرٌ
+    يُنشأ من القائمة بلا ذلك الحقل يُحفظ ثم **يختفي** من أمام من أضافه:
+    فيظنّ الحفظ لم ينجح فيُعيده، ثم يُردّ كلُّ طلبٍ لذلك التاجر
+    بـunknown_merchant - لأن البحثَ عنه يشترط العلَم نفسه.
+
+    ولا يُحذّر أودو من هذا بحرف. فالحارسُ يطلب `default_<الحقل>` في
+    سياق العقدة لكل ورقةٍ في النطاق تُساوي قيمةً ثابتة.
+    """
+
+    def test_an_editable_sublist_fills_what_its_domain_requires(self):
+        views = self.env['ir.ui.view'].search([
+            ('model', '!=', False),
+        ]).filtered(
+            lambda view: (view.get_external_id().get(view.id) or '')
+            .startswith('quick_delivery.'))
+        self.assertTrue(views, 'لم تُقرأ شاشاتُ الوحدة')
+
+        problems = []
+        for view in views:
+            model = self.env.get(view.model)
+            if model is None:
+                continue
+            try:
+                arch = etree.fromstring(view.arch_db or '<form/>')
+            except etree.XMLSyntaxError:
+                continue
+            for node in arch.iter('field'):
+                field = model._fields.get(node.get('name') or '')
+                if not field or field.type != 'one2many':
+                    continue
+                # النطاقُ نصّاً يُحسب لحظةَ العرض ولا يُقرأ هنا.
+                domain = getattr(field, 'domain', None)
+                if not isinstance(domain, (list, tuple)):
+                    continue
+                sub = node.find('list')
+                if sub is None or not sub.get('editable'):
+                    continue
+                context = node.get('context') or ''
+                for leaf in domain:
+                    if (not isinstance(leaf, (list, tuple))
+                            or len(leaf) != 3 or leaf[1] != '='):
+                        continue
+                    if not _defaults(context, leaf[0]):
+                        problems.append(
+                            '%s: %s يُحرَّر في مكانه ونطاقُه يشترط '
+                            '%s = %r - ولا default_%s في سياقه'
+                            % (view.name, node.get('name'), leaf[0],
+                               leaf[2], leaf[0]))
+        self.assertFalse(
+            problems,
+            'قوائمُ تُنشئ سطراً يسقط من نطاقها:\n' + '\n'.join(problems))
+
+
+def _defaults(context, name):
+    """هل يُملأ هذا الحقل تلقائياً في سياق العقدة؟
+
+    السياقُ قد يحمل تعبيراً لا يُقرأ حرفياً، فيُكتفى حينها بوجود
+    الاسم: الغرضُ أن يُنبَّه من نسي، لا أن يُحاكَم من كتب تعبيراً.
+    """
+    return _mentions(context, 'default_%s' % name)
+
+
 def _mentions(condition, name):
     """اسمُ الحقل كلمةً قائمة، لا جزءاً من اسمٍ أطول."""
     import re

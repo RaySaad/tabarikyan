@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 11:22+0000\n"
-"PO-Revision-Date: 2026-12-06 11:22+0000\n"
+"POT-Creation-Date: 2026-12-07 20:54+0000\n"
+"PO-Revision-Date: 2026-12-07 20:54+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -867,6 +867,14 @@ msgstr "فروع هذا الحساب"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_form
 msgid "Broker"
 msgstr "وسيط"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid ""
+"Broker \"%s\" sent no merchant_ref: the owner of the parcel is unknown, and "
+"it is not created for the broker."
+msgstr "وسيط \"%s\" لم يُرسل معرّف التاجر: مالكُ الطرد مجهول، ولا يُنشأ الطردُ باسم الوسيط."
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_form
@@ -2784,6 +2792,14 @@ msgstr "بلا موقع"
 #: code:addons/quick_delivery/models/intake.py:0
 msgid "No mapper for format \"%(format)s\" - add a _qd_map_%(format)s method."
 msgstr "لا مُحوّل لصيغة \"%(format)s\" - أضف دالة _qd_map_%(format)s."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/intake.py:0
+msgid ""
+"No merchant of broker \"%(broker)s\" carries the reference \"%(ref)s\". "
+"Register it on the merchant card, then replay."
+msgstr "لا تاجرَ للوسيط \"%(broker)s\" بالمعرّف \"%(ref)s\". سجّله في بطاقة التاجر ثم أعِد المعالجة."
 
 #. module: quick_delivery
 #: model_terms:ir.actions.act_window,help:quick_delivery.action_qd_custody

@@ -480,14 +480,9 @@ class QuickCommerceController(http.Controller):
         if not sender.qd_is_broker:
             # تاجرٌ يُرسل بمفتاحه: المُرسِلُ هو المالك كما كان.
             return sender, sender.browse()
-        ref = ''
-        if isinstance(data, dict):
-            ref = str(data.get('merchant_ref')
-                      or data.get('merchantRef')
-                      or (data.get('merchant') or {}).get('ref')
-                      or '').strip()
-        merchant = request.env['res.partner'].sudo(
-        )._qd_merchant_of_broker(sender, ref) if ref else None
+        Partner = request.env['res.partner'].sudo()
+        ref = Partner._qd_merchant_ref_in(data)
+        merchant = Partner._qd_merchant_of_broker(sender, ref) if ref else None
         if merchant:
             return merchant, sender
 
