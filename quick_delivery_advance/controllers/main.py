@@ -26,16 +26,19 @@ class QuickDeliveryAccount(http.Controller):
                 readonly=False)
     @api_endpoint
     def driver_account(self, **kwargs):
-        """كشف حساب المندوب - قراءة فقط.
+        """ما تحتاجه شاشة السلفة: حدودُ الطلب وسجلُّ طلباته.
 
         readonly=False رغم أنه لا يكتب: عدّاد حدّ المعدّل يكتب، ومؤشّر
         القراءة فقط يُسقطه.
+
+        **ولا رصيدَ محاسبياً في الجواب:** كشفُ الحساب أُزيل من
+        التطبيق، ومسارُه بقي باسمه لأن التطبيقات المثبَّتة تناديه -
+        وتغييرُ العنوان يُعطّل نسخةَ من لم يُحدِّث.
         """
         driver = _session_driver()
         _throttle('driver', 'account-%s' % driver.id)
         return _json_response({
             'status': 'success',
-            'account': driver._qd_account_summary(),
             'advance': driver._qd_advance_options(),
             'requests': driver._qd_advance_history(),
         })

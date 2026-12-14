@@ -1,4 +1,9 @@
-/* شاشة "حسابي" في تطبيق المندوب: كشف الحساب وطلب السلفة.
+/* شاشة "السلف" في تطبيق المندوب: طلب السلفة وسجلُّ طلباته.
+ *
+ * ولا كشفَ حساب فيها: كان يُعرض فأُزيل عمداً. الرصيد المحاسبي
+ * موضعُه كشفُ الموظف المطبوع في السداد البنكي وحده - رقمان
+ * مختلفان لرصيدٍ واحد أسوأ من رقمٍ واحد يُطلب من المحاسبة.
+ * وعهدةُ التحصيل وأرباحُ اليوم باقيتان في محفظة التطبيق الأساسي.
  *
  * ملف مستقل يُضاف بوراثة القالب: لا يُعدّل جافاسكربت التطبيق الأساسي
  * ولا يعتمد على دواله. إزالة الموديول تُعيد التطبيق كما كان.
@@ -19,13 +24,7 @@
      * ولم تتعطّل.
      */
     var T = {
-        'حسابي': 'My account',
-        'عليك للشركة': 'You owe the company',
-        'لك على الشركة': 'The company owes you',
-        'حسابك صفر': 'Your balance is zero',
-        'لا حساب مرتبط': 'No account linked',
-        'آخر الحركات': 'Recent entries',
-        'لا حركات بعد.': 'No entries yet.',
+        'السلف': 'Advances',
         'طلبات السلف': 'Advance requests',
         'لم ترفع طلباً بعد.': 'You have not filed a request yet.',
         'طلب سلفة': 'Request an advance',
@@ -42,7 +41,7 @@
         'ملاحظة (اختياري)': 'Note (optional)',
         'رفع الطلب': 'File the request',
         'جارٍ الرفع...': 'Filing...',
-        'جارٍ تحميل حسابك...': 'Loading your account...',
+        'جارٍ تحميل طلباتك...': 'Loading your requests...',
         'رُفع طلبك وهو الآن بانتظار الموافقة.':
             'Your request has been filed and is awaiting approval.',
         'تعذّر تنفيذ الطلب': 'The request could not be completed'
@@ -123,7 +122,7 @@
         var back = el('button', 'qa-back', '✕');
         back.type = 'button';
         back.addEventListener('click', close);
-        head.appendChild(el('span', 'qa-title', t('حسابي')));
+        head.appendChild(el('span', 'qa-title', t('السلف')));
         head.appendChild(back);
         panel.appendChild(head);
 
@@ -131,60 +130,6 @@
         body.id = 'qaBody';
         panel.appendChild(body);
         document.body.appendChild(panel);
-    }
-
-    function renderBalance(account) {
-        var box = el('div', 'qa-balance');
-        if (!account.has_account) {
-            box.classList.add('qa-balance--none');
-            box.appendChild(el('div', 'qa-balance__label',
-                               account.reason || t('لا حساب مرتبط')));
-            return box;
-        }
-        var net = Number(account.net_total) || 0;
-        // الإشارة كما في الكشف المطبوع: موجب = عليه للشركة.
-        box.classList.add(net > 0 ? 'qa-balance--due' : 'qa-balance--credit');
-        box.appendChild(el('div', 'qa-balance__label',
-                           net > 0 ? t('عليك للشركة')
-                               : (net < 0 ? t('لك على الشركة')
-                                          : t('حسابك صفر'))));
-        box.appendChild(el('div', 'qa-balance__value', money(Math.abs(net))));
-
-        var strip = el('div', 'qa-strip');
-        [[t('عهدة التحصيل'), money(account.cod_custody)],
-         [t('أرباح اليوم'), money(account.today_earnings)]].forEach(
-            function (pair) {
-            var cell = el('div', 'qa-strip__cell');
-            cell.appendChild(el('span', 'qa-strip__label', pair[0]));
-            cell.appendChild(el('strong', '', pair[1]));
-            strip.appendChild(cell);
-        });
-        box.appendChild(strip);
-        return box;
-    }
-
-    function renderLines(account) {
-        var card = el('div', 'qa-card');
-        card.appendChild(el('h3', 'qa-card__title', t('آخر الحركات')));
-        if (!account.has_account || !account.lines.length) {
-            card.appendChild(el('p', 'qa-empty', t('لا حركات بعد.')));
-            return card;
-        }
-        account.lines.forEach(function (line) {
-            var row = el('div', 'qa-line');
-            var left = el('div', 'qa-line__main');
-            left.appendChild(el('div', 'qa-line__desc', line.description));
-            left.appendChild(el('div', 'qa-line__date', line.date));
-            row.appendChild(left);
-            var amount = line.debit ? line.debit : -line.credit;
-            var value = el('div',
-                           'qa-line__amount ' + (amount > 0 ? 'is-debit'
-                                                            : 'is-credit'),
-                           money(Math.abs(amount)));
-            row.appendChild(value);
-            card.appendChild(row);
-        });
-        return card;
     }
 
     function renderRequests(requests) {
@@ -311,10 +256,8 @@
         if (data.notice) {
             body.appendChild(el('p', 'qa-notice', data.notice));
         }
-        body.appendChild(renderBalance(data.account));
         body.appendChild(renderForm(data.advance));
         body.appendChild(renderRequests(data.requests || []));
-        body.appendChild(renderLines(data.account));
     }
 
     // ==================================================================
@@ -325,7 +268,7 @@
         panel.classList.remove('hidden');
         var body = document.getElementById('qaBody');
         body.textContent = '';
-        body.appendChild(el('p', 'qa-empty', t('جارٍ تحميل حسابك...')));
+        body.appendChild(el('p', 'qa-empty', t('جارٍ تحميل طلباتك...')));
         call(API_ACCOUNT, {}).then(function (payload) {
             data = payload;
             render();
@@ -343,7 +286,7 @@
         var button = el('button', 'qd-icon-btn', '﷼');
         button.id = 'qaOpen';
         button.type = 'button';
-        button.title = t('حسابي');
+        button.title = t('السلف');
         button.addEventListener('click', open);
         bar.insertBefore(button, bar.firstChild);
     }
@@ -357,9 +300,9 @@
         if (window.qdI18n && window.qdI18n.onChange) {
             window.qdI18n.onChange(function () {
                 var title = panel && panel.querySelector('.qa-title');
-                if (title) { title.textContent = t('حسابي'); }
+                if (title) { title.textContent = t('السلف'); }
                 var opener = document.getElementById('qaOpen');
-                if (opener) { opener.title = t('حسابي'); }
+                if (opener) { opener.title = t('السلف'); }
                 render();
             });
         }

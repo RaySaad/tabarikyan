@@ -1,8 +1,13 @@
 # -*- coding: utf-8 -*-
-"""كشف حساب المندوب وطلب السلفة من تطبيقه.
+"""طلب السلفة من تطبيق المندوب.
 
-المندوب يسأل سؤالين كل شهر: «كم عليّ؟» و«أريد سلفة». وكلاهما يمرّ
-اليوم بمكالمة أو زيارة للمحاسبة. هنا يراهما في تطبيقه.
+«أريد سلفة» كانت تمرّ بمكالمة أو زيارة للمحاسبة. هنا يرفعها من
+تطبيقه.
+
+**ولا كشفَ حساب هنا:** كان يُعرض فأُزيل عمداً. الرصيد المحاسبي
+يُقرأ من كشف الموظف المطبوع في السداد البنكي وحده - موضعٌ واحد
+للرقم. وعهدةُ التحصيل وأرباحُ اليوم باقيتان في محفظة التطبيق
+الأساسي كما كانتا.
 
 **ولا نتجاوز سير العمل:** الطلب يُنشأ مسودةً ثم يُستدعى
 `action_submit_review()` من السداد البنكي نفسه - فيمرّ على فحوصه
@@ -94,46 +99,8 @@ class QuickDeliveryDriver(models.Model):
                 .strip().lower() not in ('0', 'false', 'no'))
 
     # ------------------------------------------------------------------
-    # كشف الحساب
+    # طلب السلفة
     # ------------------------------------------------------------------
-    def _qd_account_summary(self, limit=40):
-        """كشف حساب المندوب - من دالة السداد البنكي نفسها لا من حساب
-        موازٍ: رقمان مختلفان لنفس الرصيد أسوأ من لا رقم.
-
-        إشارة الصافي كما في الكشف المطبوع: موجب = عليه للشركة،
-        سالب = له على الشركة.
-        """
-        self.ensure_one()
-        if not self.employee_id:
-            return {
-                'has_account': False,
-                'reason': _('لا ملف موظف مرتبط بك - راجع الموارد البشرية.'),
-            }
-        scoped = self._qd_accounting_env()
-        data = scoped.employee_id.sudo()._get_employee_statement_data()
-        lines = data.get('lines') or []
-        # الأحدث أولاً: المندوب يقرأ على شاشة جوال، وآخر حركة أهمّ من
-        # أولها.
-        recent = sorted(
-            lines, key=lambda line: line.get('date') or fields.Date.today(),
-            reverse=True)[:limit]
-        return {
-            'has_account': True,
-            'net_total': data.get('net_total', 0.0),
-            'total_debit': data.get('total_debit', 0.0),
-            'total_credit': data.get('total_credit', 0.0),
-            'line_count': len(lines),
-            'lines': [{
-                'date': fields.Date.to_string(line['date'])
-                        if line.get('date') else '',
-                'description': line.get('description') or '',
-                'debit': line.get('debit') or 0.0,
-                'credit': line.get('credit') or 0.0,
-            } for line in recent],
-            'cod_custody': self.cod_custody_balance,
-            'today_earnings': self.today_earnings,
-        }
-
     def _qd_advance_options(self):
         """ما يحتاجه التطبيق لبناء نموذج الطلب."""
         self.ensure_one()

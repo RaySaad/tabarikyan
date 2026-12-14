@@ -34,11 +34,11 @@
               name="Driver App - Account Tab">
         <xpath expr="//body/script" position="before">
             <link rel="stylesheet"
-                  href="/quick_delivery_advance/static/src/account.css?v=1.0.0"/>
+                  href="/quick_delivery_advance/static/src/account.css?v=1.2.0"/>
         </xpath>
         <xpath expr="//body/script" position="after">
             <script type="text/javascript"
-                    src="/quick_delivery_advance/static/src/account.js?v=1.0.0"></script>
+                    src="/quick_delivery_advance/static/src/account.js?v=1.2.0"></script>
         </xpath>
     </template>
 </odoo>

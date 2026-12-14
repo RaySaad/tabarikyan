@@ -36,57 +36,6 @@
     margin: 0 auto;
 }
 
-/* ===================== الرصيد ===================== */
-.qa-balance {
-    border-radius: 16px;
-    padding: 20px 16px 14px;
-    text-align: center;
-    margin-bottom: 14px;
-    background: var(--card, #fff);
-    border: 1px solid var(--line, #e2e8f0);
-}
-.qa-balance--due { background: #fee2e2; border-color: #fecaca; color: #b91c1c; }
-.qa-balance--credit { background: #dcfce7; border-color: #bbf7d0; color: #15803d; }
-.qa-balance--none { color: #64748b; }
-.qa-balance__label { font-size: .85rem; font-weight: 600; }
-.qa-balance__value {
-    font-size: 2.2rem; font-weight: 800; line-height: 1.2;
-    font-variant-numeric: tabular-nums;
-}
-
-.qa-strip {
-    display: flex;
-    margin-top: 14px;
-    border-top: 1px solid rgba(15, 23, 42, .12);
-    padding-top: 10px;
-}
-.qa-strip__cell { flex: 1; text-align: center; font-size: .9rem; }
-.qa-strip__cell + .qa-strip__cell {
-    border-inline-start: 1px solid rgba(15, 23, 42, .12);
-}
-.qa-strip__label {
-    display: block; font-size: .7rem; opacity: .75; margin-bottom: 2px;
-}
-
-/* ===================== البطاقات ===================== */
-.qa-card {
-    background: var(--card, #fff);
-    border: 1px solid var(--line, #e2e8f0);
-    border-radius: 14px;
-    padding: 14px 16px;
-    margin-bottom: 14px;
-}
-.qa-card__title {
-    font-size: .95rem; font-weight: 700; margin: 0 0 10px;
-    color: var(--ink, #0f172a);
-}
-.qa-empty, .qa-note {
-    color: #64748b; font-size: .88rem; margin: 0; line-height: 1.7;
-}
-.qa-note {
-    background: #fef3c7; color: #b45309; border-radius: 10px; padding: 10px 12px;
-}
-
 /* ===================== السطور ===================== */
 .qa-line {
     display: flex; align-items: center; gap: 12px; padding: 10px 0;
@@ -102,9 +51,6 @@
 .qa-line__amount {
     font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-.qa-line__amount.is-debit { color: #b91c1c; }
-.qa-line__amount.is-credit { color: #15803d; }
-
 .qa-badge {
     display: inline-block; margin-top: 3px;
     font-size: .7rem; font-weight: 700;

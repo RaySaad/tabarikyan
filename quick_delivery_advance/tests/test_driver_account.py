@@ -113,19 +113,20 @@ class TestAdvanceRequest(DriverAccountCommon):
 
 
 @tagged('post_install', '-at_install')
-class TestAccountStatement(DriverAccountCommon):
+class TestAdvanceHistory(DriverAccountCommon):
 
-    def test_the_statement_comes_from_the_shared_function(self):
-        """رقمان مختلفان لنفس الرصيد أسوأ من لا رقم."""
-        summary = self.driver._qd_account_summary()
-        official = self.employee.sudo()._get_employee_statement_data()
-        self.assertTrue(summary['has_account'])
-        self.assertEqual(summary['net_total'], official['net_total'])
+    def test_no_accounting_balance_is_exposed_to_the_driver(self):
+        """كشفُ الحساب أُزيل عمداً: الرصيد المحاسبي موضعُه كشفُ
+        الموظف المطبوع وحده. وعودتُه من غير قصد - بإضافة حقلٍ إلى
+        جوابٍ موجود - لا يُرى بالعين، فيُحرسُ هنا."""
+        self.assertFalse(
+            hasattr(self.driver, '_qd_account_summary'),
+            'عاد كشفُ الحساب إلى تطبيق المندوب')
 
-    def test_a_driver_without_an_employee_gets_a_clear_reason(self):
-        summary = self.loose._qd_account_summary()
-        self.assertFalse(summary['has_account'])
-        self.assertIn('الموارد البشرية', summary['reason'])
+    def test_a_driver_without_an_employee_cannot_even_open_the_form(self):
+        """ولا رسالةَ خطأٍ بعد ملء النموذج: الباب يُغلق قبله."""
+        options = self.loose._qd_advance_options()
+        self.assertFalse(options['can_request'])
 
     def test_the_history_shows_his_own_requests(self):
         self.driver._qd_request_advance(
@@ -182,11 +183,15 @@ class TestAccountApi(HttpCase):
         response = self._post('/api/v1/driver/account')
         self.assertEqual(response.status_code, 401)
 
-    def test_a_driver_sees_his_own_account(self):
+    def test_a_driver_sees_what_the_advance_form_needs(self):
         token = self._login('0552220011')
         payload = self._post('/api/v1/driver/account', token=token).json()
         self.assertEqual(payload['status'], 'success')
-        self.assertTrue(payload['account']['has_account'])
+        self.assertTrue(payload['advance']['can_request'])
+        # والمسارُ لا يحمل رصيداً: بقي باسمه لأن التطبيقات المثبَّتة
+        # تناديه، لا لأنه ما زال كشفاً.
+        self.assertNotIn('account', payload,
+                         'عاد كشفُ الحساب في جواب المسار')
 
     def test_a_driver_never_sees_another_drivers_requests(self):
         """لا يقبل المسار مُعرّف موظف في جسمه - ولو أُرسل يُهمَل."""
