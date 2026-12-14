@@ -13,3 +13,12 @@ class AccountMove(models.Model):
         readonly=True, copy=False, index='btree_not_null',
         ondelete='restrict',
     )
+    # المدةُ على الفاتورة نفسها، لا على العقد وحده. ومنها يُحسب
+    # "مفوتَرٌ حتى" - فإن حُذفت الفاتورة أو أُلغيت رجعت المدةُ قابلةً
+    # للفوترة من تلقائها. وكانت المدةُ مكتوبةً على العقد كتابةً
+    # مستقلّة، فحذفُ مسودّةٍ يختم شهراً "مفوتَراً" ويُسقط إيرادَه صامتاً.
+    fleet_rental_date_from = fields.Date(
+        string='أجرةٌ من', readonly=True, copy=False)
+    fleet_rental_date_to = fields.Date(
+        string='أجرةٌ إلى', readonly=True, copy=False,
+        help='آخرُ يومٍ تغطّيه هذه الفاتورة، شاملاً.')

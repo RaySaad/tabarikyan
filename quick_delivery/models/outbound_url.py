@@ -23,7 +23,17 @@ ALLOW_PRIVATE_PARAM = 'quick_delivery.allow_private_urls'
 
 
 class OutboundUrlError(Exception):
-    """رابط صادر مرفوض."""
+    """رابط صادر مرفوض - رفضٌ نهائيّ، لا تُعاد المحاولة."""
+
+
+class OutboundUrlUnresolved(OutboundUrlError):
+    """تعذّر حلُّ اسم المضيف - **عارضٌ تُعاد المحاولة بعده**.
+
+    التفريقُ ضروريّ: "رابطُك يشير إلى الشبكة الداخلية" حكمٌ نهائيّ لا
+    يُصلحه الانتظار، و"لم أستطع حلَّ اسمك الآن" قد يكون انقطاعَ DNS
+    لدقيقة. ولو عُوملا سواءً لضاع إبلاغُ كل تاجرٍ في تلك الدقيقة
+    ضياعاً نهائياً.
+    """
 
 
 def check_outbound_url(env, url, label='الرابط'):
@@ -43,10 +53,14 @@ def check_outbound_url(env, url, label='الرابط'):
     try:
         # كل العناوين لا الأول فقط: اسمٌ قد يُحلّ إلى عام وخاص معاً.
         infos = socket.getaddrinfo(host, None)
-    except Exception:
-        # تعذّر الحلّ: نتركه للطلب نفسه ليفشل برسالة الشبكة المعتادة،
-        # ولا نمنع رابطاً قد يعمل لاحقاً.
-        return
+    except Exception as error:
+        # **رفضٌ لا تمرير.** كانت تمرّ هنا بحجة "لعله يعمل لاحقاً" -
+        # وهي في الحقيقة بابٌ: من يملك خادمَ الأسماء يُفشل استعلامَنا
+        # ثم يُنجح استعلامَ `requests` بعده، فيعبر الحارسَ كلَّه.
+        # والرابطُ الذي لا يُحلّ لا يعمل على كل حال، فالرفضُ لا يمنع
+        # عملاً صحيحاً - ويقول للمشغّل ما يُصلحه بدل فشلٍ غامض.
+        raise OutboundUrlUnresolved(
+            '%s: تعذّر حلُّ اسم المضيف %r (%s).' % (label, host, error))
     for info in infos:
         address = ipaddress.ip_address(info[4][0])
         if address.is_loopback or address.is_link_local \

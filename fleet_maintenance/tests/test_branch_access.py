@@ -20,7 +20,14 @@ class TestBranchFleetAccess(TransactionCase):
         cls.branch_b = Company.create({'name': 'فرع ب (اختبار)'})
 
         Vehicle = cls.env['fleet.vehicle']
-        model = cls.env['fleet.vehicle.model'].search([], limit=1)
+        # موديلٌ يُنشأ لا يُبحث عنه: `search([], limit=1)` تُرجع فارغاً
+        # في قاعدةٍ بلا بيانات تجريبية، فيصير `model_id` فارغاً ويسقط
+        # `setUpClass` كلُّه بـnot-null - فتسقط الأصنافُ الأربعةُ معه
+        # وتبدو السببَ لا الضحية.
+        brand = cls.env['fleet.vehicle.model.brand'].create(
+            {'name': 'ماركة (اختبار)'})
+        model = cls.env['fleet.vehicle.model'].create(
+            {'name': 'موديل (اختبار)', 'brand_id': brand.id})
         cls.vehicle_a = Vehicle.create({
             'model_id': model.id, 'license_plate': 'TST-A-1',
             'company_id': cls.fleet_company.id, 'rental_monthly_rate': 1500.0,

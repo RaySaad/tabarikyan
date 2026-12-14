@@ -11,7 +11,7 @@ from datetime import date
 
 from psycopg2 import IntegrityError
 
-from odoo.exceptions import UserError, ValidationError
+from odoo.exceptions import AccessError, UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 from odoo.tools import mute_logger
 
@@ -277,15 +277,22 @@ class TestCustomerRental(TransactionCase):
         self.assertEqual(len(contract.move_ids), 1)
 
     def test_the_next_invoice_starts_where_the_last_one_stopped(self):
+        """بفاتورةٍ أولى حقيقية لا بضبط الحقل باليد: صار "مفوتَرٌ حتى"
+        محسوباً من الفواتير، فضبطُه مباشرةً يختبر ما لم يعد موجوداً."""
         self._configure_product()
         contract = self._rent(date_start=date(2026, 3, 1))
-        contract.sudo().invoiced_until = date(2026, 3, 31)
-        contract.action_end(date_end=date(2026, 5, 1))
+        contract.action_end(date_end=date(2026, 4, 1))
+        contract.action_create_invoice()
+        self.assertEqual(contract.invoiced_until, date(2026, 3, 31))
 
+        # العقدُ امتدّ: أُعيد فتحُه إلى أول مايو.
+        contract.write({'state': 'active', 'date_end': date(2026, 5, 1)})
         contract.action_create_invoice()
 
-        self.assertAlmostEqual(contract.move_ids.invoice_line_ids.price_unit,
+        second = contract.move_ids.sorted('id')[-1]
+        self.assertAlmostEqual(second.invoice_line_ids.price_unit,
                                3000.0, places=2)
+        self.assertEqual(second.fleet_rental_date_from, date(2026, 4, 1))
         self.assertEqual(contract.invoiced_until, date(2026, 4, 30))
 
     def test_the_invoice_is_linked_back_to_its_contract(self):
@@ -294,3 +301,106 @@ class TestCustomerRental(TransactionCase):
         contract.action_end(date_end=date(2026, 4, 1))
         contract.action_create_invoice()
         self.assertEqual(contract.move_ids.fleet_rental_contract_id, contract)
+
+    # ==================================================================
+    # ما كُشف في المراجعة الشاملة - كلُّ اختبارٍ هنا كان يمرّ قبلها
+    # ==================================================================
+    def test_two_open_ended_contracts_on_one_car_are_refused(self):
+        """العيبُ: النهايةُ الفارغة كانت تُقرأ "ينتهي يوم بدئه".
+
+        فالنطاقُ يصير `date_start <= date_start` فلا يرى إلا ما بدأ
+        قبل العقد الجديد. وعقدان مفتوحان - وهو حالُ معظم عقودنا - يمرّان
+        إن أُنشئ المتأخّرُ بدايةً أولاً: مركبةٌ واحدةٌ عند مستأجرَين.
+        """
+        self._rent(date_start=date(2026, 6, 1))
+        with self.assertRaises(ValidationError):
+            self._rent(date_start=date(2026, 1, 1))
+
+    def test_an_open_ended_contract_blocks_a_later_dated_one(self):
+        """والاتجاهُ الآخر كان يعمل أصلاً - نُثبّته لئلا ينكسر."""
+        self._rent(date_start=date(2026, 1, 1))
+        with self.assertRaises(ValidationError):
+            self._rent(date_start=date(2026, 6, 1))
+
+    def test_a_finished_contract_does_not_block_a_later_one(self):
+        """ولا يُبالَغ في الحَجْر: مركبةٌ رجعت تُؤجَّر من جديد."""
+        first = self._rent(date_start=date(2026, 1, 1))
+        first.action_end(date_end=date(2026, 3, 1))
+        second = self._rent(date_start=date(2026, 3, 1))
+        self.assertEqual(second.state, 'active')
+
+    def test_a_read_only_user_cannot_issue_a_tax_invoice(self):
+        """العيبُ: الدالةُ تُنشئ بـsudo، ونداءُ الزرّ يمرّ بـcall_kw
+        بلا فحصِ صلاحية. فموظفُ أسطولٍ قارئٌ كان يُصدر فاتورةً ضريبيةً
+        باسم الشركة بضغطةٍ واحدة."""
+        self._configure_product()
+        contract = self._rent(date_start=date(2026, 3, 1))
+        contract.action_end(date_end=date(2026, 4, 1))
+
+        reader = self.env['res.users'].create({
+            'name': 'موظف أسطول قارئ', 'login': 'fleet_reader_test',
+            'company_id': self.fleet_company.id,
+            'company_ids': [(6, 0, self.fleet_company.ids)],
+            'group_ids': [(6, 0, [
+                self.env.ref('base.group_user').id,
+                self.env.ref(
+                    'recruitment_workflow.group_recruitment_workflow_fleet'
+                ).id,
+            ])],
+        })
+        with self.assertRaises(AccessError):
+            contract.with_user(reader).action_create_invoice()
+        self.assertFalse(contract.move_ids)
+
+    def test_a_contract_with_a_posted_invoice_cannot_be_cancelled(self):
+        """كان الحارسُ على تحميل الفروع وحدَه. فعقدٌ صدرت فاتورتُه
+        ورُحِّلت كان يُلغى - فتبقى فاتورةٌ مفسوحةٌ من زاتكا تشير إلى
+        عقدٍ ملغى، وتُحرَّر المركبةُ وهي عند مستأجرٍ دفع."""
+        self._configure_product()
+        contract = self._rent(date_start=date(2026, 3, 1))
+        contract.action_end(date_end=date(2026, 4, 1))
+        contract.action_create_invoice()
+        contract.move_ids.action_post()
+
+        with self.assertRaises(UserError):
+            contract.action_cancel()
+        self.assertEqual(contract.state, 'ended')
+
+    def test_deleting_the_draft_invoice_reopens_the_period(self):
+        """العيبُ الصامت: كان "مفوتَرٌ حتى" يُكتب كتابةً مستقلّة. فمن
+        حذف المسودّةَ بقي الشهرُ مختوماً مفوتَراً ورُفض إصدارُه ثانية -
+        إيرادُ شهرٍ يختفي بلا خطأٍ ولا أثر."""
+        self._configure_product()
+        contract = self._rent(date_start=date(2026, 3, 1))
+        contract.action_end(date_end=date(2026, 4, 1))
+        contract.action_create_invoice()
+        self.assertEqual(contract.invoiced_until, date(2026, 3, 31))
+
+        contract.move_ids.unlink()
+
+        self.assertFalse(contract.invoiced_until)
+        contract.action_create_invoice()
+        self.assertAlmostEqual(contract.move_ids.invoice_line_ids.price_unit,
+                               3000.0, places=2)
+
+    def test_cancelling_the_invoice_reopens_the_period_too(self):
+        self._configure_product()
+        contract = self._rent(date_start=date(2026, 3, 1))
+        contract.action_end(date_end=date(2026, 4, 1))
+        contract.action_create_invoice()
+        contract.move_ids.action_post()
+        contract.move_ids.button_cancel()
+
+        self.assertFalse(contract.invoiced_until)
+
+    def test_the_invoice_carries_the_period_it_covers(self):
+        """المدةُ على الفاتورة نفسها: منها يُحسب "مفوتَرٌ حتى"، وبها
+        يعرف المحاسبُ ما يُغطّيه السطر بلا فتحِ العقد."""
+        self._configure_product()
+        contract = self._rent(date_start=date(2026, 3, 1))
+        contract.action_end(date_end=date(2026, 4, 1))
+        contract.action_create_invoice()
+
+        move = contract.move_ids
+        self.assertEqual(move.fleet_rental_date_from, date(2026, 3, 1))
+        self.assertEqual(move.fleet_rental_date_to, date(2026, 3, 31))

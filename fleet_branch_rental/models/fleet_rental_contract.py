@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 import logging
-from datetime import timedelta
+from datetime import date, timedelta
 
 from dateutil.relativedelta import relativedelta
 
@@ -128,7 +128,8 @@ class FleetRentalContract(models.Model):
     move_count = fields.Integer(string='عدد الفواتير',
                                 compute='_compute_move_count')
     invoiced_until = fields.Date(
-        string='مفوتَرٌ حتى', readonly=True, copy=False, tracking=True,
+        string='مفوتَرٌ حتى', compute='_compute_invoiced_until', store=True,
+        copy=False,
         help='آخرُ يومٍ صدرت عنه فاتورة. الفاتورةُ التالية تبدأ من '
              'اليوم الذي يليه - فلا تُفوتَر مدةٌ مرتين.',
     )
@@ -136,6 +137,22 @@ class FleetRentalContract(models.Model):
     # ------------------------------------------------------------------
     # المحسوبات
     # ------------------------------------------------------------------
+    @api.depends('move_ids.state', 'move_ids.fleet_rental_date_to')
+    def _compute_invoiced_until(self):
+        """آخرُ يومٍ غطّته فاتورةٌ قائمة - **محسوبٌ لا مكتوب**.
+
+        كان يُكتب كتابةً مستقلّة عند إصدار الفاتورة. والفاتورةُ تُنشأ
+        مسودّةً، ولا مانعَ من حذفها - فمن حذفها بقي الشهرُ مختوماً
+        "مفوتَراً" ورفضت الدالةُ إصدارَه ثانية: إيرادُ شهرٍ يختفي بلا
+        خطأٍ ولا أثر. وحساباً من الفواتير نفسها لا يمكن أن يكذب: حُذفت
+        الفاتورةُ أو أُلغيت، رجعت المدةُ قابلةً للفوترة من تلقائها.
+        """
+        for rec in self:
+            dates = rec.move_ids.filtered(
+                lambda m: m.state != 'cancel' and m.fleet_rental_date_to
+            ).mapped('fleet_rental_date_to')
+            rec.invoiced_until = max(dates) if dates else False
+
     @api.depends('partner_id')
     def _compute_is_customer_rental(self):
         for rec in self:
@@ -228,13 +245,20 @@ class FleetRentalContract(models.Model):
     @api.constrains('vehicle_id', 'date_start', 'date_end', 'state')
     def _check_no_overlap(self):
         """مركبة واحدة لا تكون لدى فرعين في اليوم نفسه - وإلا حُمِّلت
-        أجرتها مرتين."""
+        أجرتها مرتين.
+
+        والعقدُ بلا تاريخِ إرجاع **مفتوحٌ إلى الأبد**، لا منتهٍ يومَ
+        بدئه: معظمُ عقودنا كذلك، فالمندوبُ يبقى بالسيارة بلا موعدِ
+        إرجاعٍ معلوم. وكانت النهايةُ الفارغة تُقرأ `date_start`، فلا
+        يرى الفحصُ إلا ما بدأ قبل العقد الجديد - ويمرّ عقدان مفتوحان
+        على مركبةٍ واحدة إن أُنشئ المتأخّرُ بدايةً أولاً.
+        """
         for rec in self.filtered(lambda c: c.state == 'active'):
             domain = [
                 ('id', '!=', rec.id),
                 ('vehicle_id', '=', rec.vehicle_id.id),
                 ('state', '=', 'active'),
-                ('date_start', '<=', rec.date_end or rec.date_start),
+                ('date_start', '<=', rec.date_end or date.max),
             ]
             for other in self.sudo().search(domain):
                 if not other.date_end or other.date_end > rec.date_start:
@@ -332,6 +356,15 @@ class FleetRentalContract(models.Model):
                     'العقد %(name)s حُمِّلت أجرته في %(charge)s - أنهِه بدل '
                     'إلغائه، أو ألغِ التحميل أولاً.'
                 ) % {'name': rec.name, 'charge': charged.charge_id.name})
+            # ونظيرُه في جانب العميل: كان غائباً. فاتورةٌ ضريبيةٌ
+            # مُرحَّلةٌ ومفسوحةٌ من زاتكا تشير إلى عقدٍ "ملغى" تناقضٌ
+            # لا يُشرح لمراجع، والمركبةُ تُحرَّر وهي عند مستأجرٍ دفع.
+            invoiced = rec.move_ids.filtered(lambda m: m.state == 'posted')
+            if invoiced:
+                raise UserError(_(
+                    'العقد %(name)s صدرت فاتورتُه %(move)s ورُحِّلت - '
+                    'أنهِه بدل إلغائه، أو اعكس الفاتورة أولاً.'
+                ) % {'name': rec.name, 'move': invoiced[0].name})
         self.write({'state': 'cancel'})
         self._release_vehicles()
 
@@ -392,6 +425,12 @@ class FleetRentalContract(models.Model):
         عروضٍ لا حاجة إليها، ويضع التأجيرَ في موضعين.
         """
         self.ensure_one()
+        # **أولُ سطر.** الدالةُ تُنشئ وتكتب بـsudo، وزرُّ النموذج
+        # يُنادى عبر call_kw الذي لا يفحص شيئاً (web/controllers/
+        # dataset.py). فبلا هذا السطر يفتح موظفُ أسطولٍ لا يملك إلا
+        # القراءةَ عقداً، يضغط الزرّ، فتصدر فاتورةٌ ضريبيةٌ باسم
+        # الشركة - و`groups` على الزرّ تُخفيه عن عينه لا عن نداء RPC.
+        self.check_access('write')
         if not self.partner_id:
             raise UserError(_(
                 'العقد %s لفرعٍ لا لعميل: أجرةُ الفروع قيدٌ داخليٌّ لا '
@@ -439,6 +478,8 @@ class FleetRentalContract(models.Model):
             'partner_id': self.partner_id.id,
             'invoice_date': fields.Date.context_today(self),
             'fleet_rental_contract_id': self.id,
+            'fleet_rental_date_from': start,
+            'fleet_rental_date_to': last,
             'invoice_line_ids': [(0, 0, {
                 'product_id': product.id,
                 'name': label,
@@ -448,7 +489,8 @@ class FleetRentalContract(models.Model):
                 'price_unit': amount,
             })],
         })
-        self.sudo().write({'invoiced_until': last})
+        # ولا كتابةَ لـinvoiced_until: يُعاد حسابُه من الفاتورة التي
+        # أُنشئت للتوّ.
         self.message_post(body=_(
             'صدرت الفاتورة %(move)s عن المدة من %(start)s إلى %(end)s.'
         ) % {'move': move.name or _('مسودة'), 'start': start, 'end': last})

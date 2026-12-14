@@ -6,10 +6,12 @@
 """
 import base64
 import json
+import socket
 import struct
 import zlib
 
 from datetime import timedelta
+from unittest.mock import patch
 
 from odoo import fields
 from odoo.exceptions import AccessError, UserError, ValidationError
@@ -37,6 +39,33 @@ def _png_bytes(size_hint=5000):
 
 
 class QuickDeliveryCommon(TransactionCase):
+
+    def setUp(self):
+        super().setUp()
+        # أسماءُ الاختبار كلُّها من نطاق `.invalid` (RFC 2606) - مضمونٌ
+        # ألّا تُحلّ أبداً، وهذا سببُ اختيارها. وصار حارسُ الروابط
+        # الصادرة يرفض ما لا يُحلّ بدل أن يُمرّره (كان تمريرُه باباً:
+        # من يملك خادمَ أسماءٍ يُفشل استعلامَنا ثم يُنجح استعلامَ
+        # `requests` بعده). فنُحاكي **الحلَّ وحدَه** هنا ونترك بقيّةَ
+        # الحارس تعمل: العنوانُ الصريحُ في الرابط يُحلُّ إلى نفسه، فيبقى
+        # رفضُ 169.254.169.254 وما شابهه مُختبَراً على حقيقته.
+        real = socket.getaddrinfo
+
+        def _resolve(host, *args, **kwargs):
+            # المحاوَلةُ الحقيقيةُ أولاً: `localhost` و127.0.0.1 و
+            # 169.254.169.254 تُحلّ كلُّها فعلاً، فتبقى اختباراتُ رفضِ
+            # الداخليّ صادقةً على حقيقتها. ولا يُحاكى إلا ما يفشل
+            # بالفعل - أي أسماءُ `.invalid` وحدَها.
+            try:
+                return real(host, *args, **kwargs)
+            except Exception:
+                return [(socket.AF_INET, socket.SOCK_STREAM, 6, '',
+                         ('93.184.216.34', 0))]
+
+        patcher = patch('odoo.addons.quick_delivery.models.outbound_url'
+                        '.socket.getaddrinfo', side_effect=_resolve)
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     @classmethod
     def setUpClass(cls):

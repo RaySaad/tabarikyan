@@ -40,8 +40,12 @@
                                 string="إنهاء العقد"
                                 invisible="state != 'active'"
                                 confirm="سيتوقف احتساب الأجرة من اليوم. متابعة؟"/>
+                        <!-- `groups` إخفاءٌ في الواجهة لا حارس: نداءُ
+                             الزرّ يمرّ بـcall_kw بلا فحصِ صلاحية. الحارسُ
+                             الحقيقيُّ check_access('write') داخل الدالة. -->
                         <button name="action_create_invoice" type="object"
                                 string="إصدار فاتورة" class="btn-primary"
+                                groups="recruitment_workflow.group_recruitment_workflow_fleet_manager,account.group_account_manager"
                                 invisible="not is_customer_rental or state == 'cancel'"/>
                         <button name="action_cancel" type="object"
                                 string="إلغاء"

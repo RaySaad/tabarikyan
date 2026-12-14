@@ -15,6 +15,7 @@
 """
 from unittest.mock import patch
 
+from odoo import fields
 from odoo.tests import tagged
 
 from .test_quick_delivery import QuickDeliveryCommon
@@ -87,3 +88,70 @@ class TestWebhookDelivery(QuickDeliveryCommon):
         rows._deliver()
         self.assertEqual(rows[0].state, 'failed')
         self.assertIn(self.client.name, rows[0].last_error)
+
+
+class _Redirect:
+    """خادمُ تاجرٍ يردّ بإعادة توجيه - بابُ SSRF الذي كان مفتوحاً."""
+    status_code = 302
+    headers = {'Location': 'http://169.254.169.254/latest/meta-data/'}
+
+    def raise_for_status(self):
+        # هذا بعينه موضعُ الخطر: `raise_for_status` لا ترى في 3xx خطأً،
+        # فبلا حارسٍ صريح يُختم الإبلاغُ "أُرسل" وهو لم يصل أحداً.
+        return None
+
+
+@tagged('post_install', '-at_install')
+class TestOutboundRedirects(QuickDeliveryCommon):
+    """`requests` تتبع إعادةَ التوجيه افتراضياً.
+
+    والحارسُ يفحص الرابطَ الأول وحدَه، فخادمُ التاجر يردّ 302 إلى
+    169.254.169.254 - عنوانِ بيانات المثيل السحابي - ويقرأه خادمُنا
+    نيابةً عنه. وأوسعُ أبوابِ هذا الصنف نقطةُ الدفع، إذ يكتبها
+    **المندوب** من متصفحه لا مديرٌ موثوق.
+    """
+
+    def _queued(self, order):
+        return self.env['quick.delivery.webhook'].sudo().search(
+            [('order_id', '=', order.id)], order='id desc')
+
+    def test_the_webhook_does_not_follow_a_redirect(self):
+        self.client.write({'webhook_url': 'http://merchant.invalid/hook'})
+        order = self._order(merchant_order_id='REDIR-1')
+        rows = self._queued(order)
+        rows.write({'state': 'pending', 'attempts': 0})
+
+        with patch('odoo.addons.quick_delivery.models.webhook_outbox'
+                   '.requests.post', return_value=_Redirect()) as sent:
+            rows._deliver()
+
+        self.assertFalse(sent.call_args.kwargs.get('allow_redirects', True),
+                         'التوجيهُ ما زال مُتَّبعاً')
+        self.assertNotEqual(rows[0].state, 'sent',
+                            'التوجيهُ حُسب نجاحاً - وهو فشلٌ صامت')
+        self.assertIn('التوجيه', rows[0].last_error or '')
+
+    def test_an_unresolvable_host_is_retried_not_abandoned(self):
+        """الرفضُ النهائيُّ لما لا يُحلّ كان سيُضيّع إبلاغَ كلِّ تاجرٍ
+        في دقيقةِ انقطاعِ DNS واحدة. "ممنوع" حكمٌ نهائيّ، و"لم أستطع
+        الفحصَ الآن" عارضٌ تُعاد المحاولة بعده."""
+        self.client.write({'webhook_url': 'http://merchant.invalid/hook'})
+        order = self._order(merchant_order_id='DNS-1')
+        rows = self._queued(order)
+        rows.write({'state': 'pending', 'attempts': 0})
+
+        with patch('odoo.addons.quick_delivery.models.outbound_url'
+                   '.socket.getaddrinfo', side_effect=OSError('no DNS')):
+            rows._deliver()
+
+        self.assertEqual(rows[0].state, 'pending', 'لم تُعد المحاولة')
+        self.assertTrue(rows[0].next_attempt_at > fields.Datetime.now())
+
+    def test_a_private_target_is_refused_for_good(self):
+        """وهذا بخلافه: حكمٌ نهائيّ لا تُعاد المحاولة بعده."""
+        self.client.write({'webhook_url': 'http://10.0.0.5/hook'})
+        order = self._order(merchant_order_id='PRIV-1')
+        rows = self._queued(order)
+        rows.write({'state': 'pending', 'attempts': 0})
+        rows._deliver()
+        self.assertEqual(rows[0].state, 'failed')

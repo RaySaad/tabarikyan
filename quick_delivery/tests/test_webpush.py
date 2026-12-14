@@ -286,6 +286,28 @@ class TestPushOutbox(QuickDeliveryCommon):
         self.assertEqual(record.state, 'pending',
                          'أول إخفاق لا يُنهي الرسالة - المجدول يعيد')
 
+
+    def test_a_redirect_is_a_failure_not_a_success(self):
+        """بابُ SSRF الأوسع عندنا: نقطةُ الدفع يكتبها **المندوب** من
+        متصفحه، وتُفحص عند التسجيل لا عند الإرسال. فلو تُبعت إعادةُ
+        التوجيه لعبر الفحصَ كلَّه: 302 إلى 169.254.169.254 فيقرأ خادمُنا
+        بيانات اعتماد المثيل السحابي.
+
+        وكان الفحصُ `status_code >= 400` فيسقط 3xx في فرع النجاح -
+        فتُختم رسالةٌ لم تصل خدمةَ الدفع "أُرسلت".
+        """
+        record = self._message()
+        with patch.object(webpush.requests, 'post',
+                          return_value=_Response(302)) as sent:
+            record._deliver()
+
+        self.assertFalse(sent.call_args.kwargs.get('allow_redirects', True),
+                         'التوجيهُ ما زال مُتَّبعاً')
+        self.assertNotEqual(record.state, 'sent',
+                            'التوجيهُ حُسب نجاحاً')
+        self.assertTrue(self.device.active,
+                        '302 ليس 410: الجهازُ لم يُلغِ اشتراكه')
+
     def test_failures_back_off_and_eventually_stop(self):
         record = self._message()
         with patch.object(webpush.requests, 'post',

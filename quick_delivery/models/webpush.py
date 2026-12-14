@@ -440,7 +440,14 @@ class QuickDeliveryPush(models.Model):
         })
         try:
             response = requests.post(device.endpoint, data=body,
-                                     headers=headers, timeout=10)
+                                     headers=headers, timeout=10,
+                                     # نقطةُ الدفع يكتبها **المندوب**
+                                     # من متصفحه، لا مديرٌ موثوق - فهذا
+                                     # أوسعُ أبواب الطلبِ الصادر عندنا.
+                                     # فُحصت عند التسجيل، وإعادةُ
+                                     # التوجيه تُبطل ذلك الفحص.
+                                     # ومواصفةُ Web Push تُنادى مباشرة.
+                                     allow_redirects=False)
         except requests.RequestException as error:
             device.sudo().write({
                 'fail_count': device.fail_count + 1,
@@ -451,7 +458,9 @@ class QuickDeliveryPush(models.Model):
         if response.status_code in (404, 410):
             device._disable('ألغى الجهاز اشتراكه (%d)' % response.status_code)
             return False, 'اشتراك منتهٍ (%d)' % response.status_code
-        if response.status_code >= 400:
+        # 3xx فشلٌ أيضاً: لا نتبع التوجيه، فالدفعةُ لم تصل خدمةَ
+        # الدفع. ولولا هذا السطر لسقط التوجيهُ في فرع النجاح أدناه.
+        if 300 <= response.status_code < 400 or response.status_code >= 400:
             device.sudo().write({
                 'fail_count': device.fail_count + 1,
                 'last_error': 'HTTP %d' % response.status_code,

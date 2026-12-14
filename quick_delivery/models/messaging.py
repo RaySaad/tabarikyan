@@ -267,7 +267,10 @@ class QuickDeliveryChannel(models.Model):
                 url, json=payload,
                 headers={'Authorization': 'Bearer %s' % token,
                          'Content-Type': 'application/json'},
-                timeout=REQUEST_TIMEOUT)
+                timeout=REQUEST_TIMEOUT,
+                # لا نتبع إعادةَ التوجيه: الحارسُ يفحص الرابط الأول
+                # وحدَه، فوجهةُ 302 تصل الشبكةَ الداخلية بلا فحص.
+                allow_redirects=False)
         except Exception as error:
             return False, 0, str(error)[:250]
         ok = 200 <= response.status_code < 300
@@ -300,7 +303,11 @@ class QuickDeliveryChannel(models.Model):
         try:
             response = requests.post(self.endpoint_url,
                                      data=body.encode('utf-8'),
-                                     headers=headers, timeout=REQUEST_TIMEOUT)
+                                     headers=headers,
+                                     timeout=REQUEST_TIMEOUT,
+                                     # كسابقتها: الوجهةُ المفحوصة هي
+                                     # الأولى لا التي يُحوَّل إليها.
+                                     allow_redirects=False)
         except Exception as error:
             return False, 0, str(error)[:250]
         # رمز 2xx لا يعني دائماً أن الرسالة أُرسلت: بعض المزوّدين يردّ

@@ -35,8 +35,9 @@ class TestCarRequestQueue(TransactionCase):
         # على model_id - وهو عطل بيئة لا عطل ميزة.
         cls.model = cls.env['fleet.vehicle.model'].search([], limit=1)
         if not cls.model:
-            brand = cls.env['fleet.vehicle.model.brand'].search([], limit=1)                 or cls.env['fleet.vehicle.model.brand'].create(
-                    {'name': 'ماركة الاختبار'})
+            Brand = cls.env['fleet.vehicle.model.brand']
+            brand = (Brand.search([], limit=1)
+                     or Brand.create({'name': 'ماركة الاختبار'}))
             cls.model = cls.env['fleet.vehicle.model'].create(
                 {'name': 'طراز الاختبار', 'brand_id': brand.id})
 

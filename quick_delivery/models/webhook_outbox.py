@@ -6,7 +6,8 @@ import requests
 
 from odoo import models, fields, api, _
 
-from .outbound_url import OutboundUrlError, check_outbound_url
+from .outbound_url import (OutboundUrlError, OutboundUrlUnresolved,
+                           check_outbound_url)
 
 _logger = logging.getLogger(__name__)
 
@@ -105,6 +106,12 @@ class QuickDeliveryWebhook(models.Model):
                 # رابطٌ يشير إلى داخل الشبكة يجعل الخادم أداةً للوصول
                 # إلى ما لا يصله التاجر - وأخطره عنوان بيانات السحابة.
                 check_outbound_url(self.env, url, 'رابط إبلاغ التاجر')
+            except OutboundUrlUnresolved as error:
+                # تعذّر الحلُّ عارض: تُعاد المحاولة بالتراجع الأُسّي
+                # كأي عطلِ شبكة. وختمُه "فاشلاً نهائياً" كان يُضيّع
+                # إبلاغَ كل تاجرٍ في دقيقة انقطاعِ DNS واحدة.
+                record._qd_retry_later(attempts, str(error)[:250])
+                continue
             except OutboundUrlError as error:
                 record.write({'state': 'failed', 'attempts': attempts,
                               'last_error': str(error)[:250]})
@@ -118,25 +125,45 @@ class QuickDeliveryWebhook(models.Model):
                     headers={'X-Webhook-Secret': target.webhook_secret or '',
                              'X-Delivery-Id': str(record.id)},
                     timeout=REQUEST_TIMEOUT,
+                    # الحارسُ فحص هذا الرابط وحدَه. و`requests` تتبع
+                    # إعادةَ التوجيه افتراضياً، فخادمُ التاجر يردّ 302
+                    # إلى 169.254.169.254 ويقرأ خادمُنا بيانات اعتماد
+                    # المثيل السحابي نيابةً عنه - والحارسُ لا يُستدعى
+                    # ثانية. ولا مواصفةَ Webhook تُعيد التوجيه أصلاً.
+                    allow_redirects=False,
                 )
                 record.response_code = response.status_code
+                # 3xx صار فشلاً صريحاً. `raise_for_status` لا ترى في
+                # التوجيه خطأً، فبلا هذا السطر يُختم الإبلاغُ "أُرسل"
+                # وهو لم يصل أحداً - وهذا أسوأ من الفشل، لأنه فشلٌ
+                # صامت. والرسالةُ تقول للتاجر ما يُصلحه.
+                if 300 <= response.status_code < 400:
+                    raise RuntimeError(
+                        'رابطُ الإبلاغ يُعيد التوجيه (HTTP %d إلى %s) - '
+                        'لا نتبع التوجيه. ضع الرابطَ النهائيّ مباشرة.'
+                        % (response.status_code,
+                           response.headers.get('Location', '؟')))
                 response.raise_for_status()
             except Exception as error:
-                message = str(error)[:250]
-                exhausted = attempts >= MAX_ATTEMPTS
-                record.write({
-                    'attempts': attempts,
-                    'last_error': message,
-                    'state': 'failed' if exhausted else 'pending',
-                    'next_attempt_at': fields.Datetime.now() + timedelta(
-                        minutes=2 ** min(attempts, 6)),
-                })
-                log = _logger.error if exhausted else _logger.warning
-                log('إبلاغ التاجر %s للطلب %s: المحاولة %d فشلت (%s)',
-                    record.id, record.order_id.name, attempts, message)
+                record._qd_retry_later(attempts, str(error)[:250])
                 continue
             record.write({'state': 'sent', 'attempts': attempts,
                           'sent_at': fields.Datetime.now(), 'last_error': False})
+
+    def _qd_retry_later(self, attempts, message):
+        """فشلٌ عارض: تراجعٌ أُسّي، ونهائيٌّ بعد استنفاد المحاولات."""
+        self.ensure_one()
+        exhausted = attempts >= MAX_ATTEMPTS
+        self.write({
+            'attempts': attempts,
+            'last_error': message,
+            'state': 'failed' if exhausted else 'pending',
+            'next_attempt_at': fields.Datetime.now() + timedelta(
+                minutes=2 ** min(attempts, 6)),
+        })
+        log = _logger.error if exhausted else _logger.warning
+        log('إبلاغ التاجر %s للطلب %s: المحاولة %d فشلت (%s)',
+            self.id, self.order_id.name, attempts, message)
 
     def action_retry(self):
         """إعادة محاولة يدوية من غرفة العمليات لما فشل نهائياً."""
