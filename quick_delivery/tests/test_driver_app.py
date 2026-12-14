@@ -209,6 +209,28 @@ class TestDriverAppShell(HttpCase):
         self.assertIn('function placeScan', script)
         self.assertIn("$('scanSlot')", script)
 
+    def test_the_camera_sits_above_the_field_and_above_the_load_lists(self):
+        """العدسةُ في وسط الشاشة لا في أسفلها.
+
+        والعيبُ الذي كان: الكاميرا آخرُ ما في آخر صندوقٍ في الصفحة -
+        تحت الحقل، والصندوقُ تحت قائمتَي الحمولة. فالمندوبُ الواقفُ
+        في المستودع يُمرّر قائمةَ ما معه كلَّها ثم يصوّب الجوال على
+        ملصقٍ وهو لا يرى ما تراه العدسة.
+
+        والترتيبُ ليس تجميلاً: المسحُ عملُه هناك، والقوائمُ خبرٌ عمّا
+        مضى - وترتيبُ الصفحة يقول أيُّهما المقصود. وحارسٌ نصّيٌّ هنا
+        لأن ترتيب العناصر لا يُرى في اختبار بايثون، ويعود بسطرٍ
+        يُنقل سهواً.
+        """
+        page = self._page()
+        video = page.index('id="scanVideo"')
+        field = page.index('class="qd-scan__row"')
+        self.assertLess(video, field, 'الكاميرا عادت تحت حقل الكتابة')
+        for later, why in (('parcelBox', 'قائمة حمولة مندوب المستودع'),
+                           ('blindBox', 'ما بقي في يده من حمولة العدّ')):
+            self.assertLess(video, page.index('id="%s"' % later),
+                            'الكاميرا نزلت تحت %s' % why)
+
     def test_scanning_does_not_require_an_open_order(self):
         """الشرط كان يُسكت الزرَّ بلا رسالة، فيحسب المندوب الماسحَ
         معطَّلاً.
