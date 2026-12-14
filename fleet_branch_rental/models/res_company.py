@@ -30,6 +30,17 @@ class ResCompany(models.Model):
         help='يُستخدَم في قيد شركة الأسطول (دائن).',
     )
 
+    # صنفُ خدمةٍ لا حسابٌ مباشر: منه يأتي حسابُ الإيراد ونسبةُ
+    # الضريبة بآلية أودو نفسها - فلا نُخمّن حساباً ولا نَنسى ضريبةً
+    # في فاتورةٍ ضريبيةٍ تذهب إلى زاتكا.
+    fleet_rental_product_id = fields.Many2one(
+        'product.product', string='صنف فاتورة تأجير العملاء',
+        domain="[('type', '=', 'service')]",
+        help='الصنف الذي تُحرَّر به فاتورة تأجير المركبة لعميل من خارج '
+             'المجموعة. تأجيرُ الفروع لا يستعمله - فهو قيدٌ داخليٌّ لا '
+             'فاتورة.',
+    )
+
     fleet_accident_claim_type_id = fields.Many2one(
         'bank.settlement.vehicle.transfer.type',
         string='نوع تحويل مطالبات الحوادث',

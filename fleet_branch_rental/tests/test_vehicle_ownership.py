@@ -19,7 +19,14 @@ class TestVehicleOwnershipGuards(TransactionCase):
             'name': 'أسطول الملكية (اختبار)', 'is_fleet_owner': True})
         cls.branch = Company.create({'name': 'فرع الملكية (اختبار)'})
 
-        model = cls.env['fleet.vehicle.model'].search([], limit=1)
+        # موديلٌ يُنشأ لا يُبحَث عنه: البحثُ يُرجع سجلاً فارغاً في
+        # قاعدةٍ بلا بيانات أودو التجريبية، فيُكتب model_id فارغاً
+        # فتسقط setUpClass كلُّها بخطأ قاعدةِ بياناتٍ لا علاقة له
+        # بما يُختبَر.
+        brand = cls.env['fleet.vehicle.model.brand'].create(
+            {'name': 'ماركة OWN'})
+        model = cls.env['fleet.vehicle.model'].create(
+            {'name': 'موديل OWN', 'brand_id': brand.id})
         cls.vehicle = cls.env['fleet.vehicle'].create({
             'model_id': model.id, 'license_plate': 'OWN-1',
             'company_id': cls.fleet_company.id, 'rental_monthly_rate': 2000.0,

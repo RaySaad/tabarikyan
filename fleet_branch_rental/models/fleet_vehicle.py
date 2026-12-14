@@ -33,6 +33,12 @@ class FleetVehicle(models.Model):
         'res.company', string='الفرع المستأجر',
         compute='_compute_rental_status', store=True,
     )
+    # وبلا هذا كانت بطاقةُ سيارةٍ مؤجَّرةٍ لعميلٍ تقول "الفرع المستأجر:
+    # (فارغ)" - فيظنُّها مديرُ الأسطول حرّة.
+    rental_partner_id = fields.Many2one(
+        'res.partner', string='العميل المستأجر',
+        compute='_compute_rental_status', store=True,
+    )
     # كل يوم ركود تكلفة صافية على الأسطول بلا مقابل - ولم يكن هناك ما
     # يُظهرها. مخزَّنة ليمكن الفرز والتصفية عليها.
     is_rental_idle = fields.Boolean(
@@ -46,13 +52,15 @@ class FleetVehicle(models.Model):
     )
 
     @api.depends('rental_contract_ids.state', 'rental_contract_ids.date_end',
-                 'rental_contract_ids.company_id')
+                 'rental_contract_ids.company_id',
+                 'rental_contract_ids.partner_id')
     def _compute_rental_status(self):
         for vehicle in self:
             active = vehicle.rental_contract_ids.filtered(
                 lambda c: c.state == 'active')[:1]
             vehicle.rental_contract_id = active
             vehicle.rental_branch_id = active.company_id
+            vehicle.rental_partner_id = active.partner_id
             vehicle.is_rental_idle = not active and vehicle.rental_chargeable
             if active:
                 vehicle.rental_idle_since = False
@@ -72,6 +80,10 @@ class FleetVehicle(models.Model):
     def write(self, vals):
         """مركبة مؤجَّرة لا تُنقل ملكيتها ولا تُؤرشَف.
 
+        ويستوي الفرعُ والعميل: الحارسُ يقرأ rental_contract_id المحسوبَ
+        من العقود السارية، وعقدُ العميلِ منها - فلا تُؤرشَف سيارةٌ عند
+        مستأجرٍ في مدينةٍ أخرى.
+
         القاعدة الأمنية تمنع الفرع، وهذا الحارس يمنع الجميع - ومنهم
         الأسطول نفسه: نقل شركة مركبة لها عقد سارٍ يقطع سلسلة الأجرة
         (التحميل الشهري يقرأ شركة العقد وحسابات الشركتين)، والأرشفة
@@ -86,11 +98,14 @@ class FleetVehicle(models.Model):
                 if 'company_id' in vals and vals['company_id'] == vehicle.company_id.id:
                     continue
                 raise UserError(_(
-                    'المركبة %(vehicle)s مؤجَّرة للفرع %(branch)s بالعقد '
+                    'المركبة %(vehicle)s مؤجَّرة لـ%(tenant)s بالعقد '
                     '%(contract)s. أنهِ العقد أولاً ثم انقل ملكيتها أو '
                     'أرشفها.'
                 ) % {'vehicle': vehicle.display_name,
-                     'branch': contract.company_id.display_name,
+                     # المستأجرُ أيُّهما كان - والرسالةُ كانت تقول
+                     # "مؤجَّرة للفرع (فارغ)" في عقود العملاء.
+                     'tenant': (contract.company_id
+                                or contract.partner_id).display_name,
                      'contract': contract.name})
         return super().write(vals)
 

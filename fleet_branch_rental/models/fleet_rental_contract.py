@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
 import logging
+from datetime import timedelta
+
+from dateutil.relativedelta import relativedelta
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
@@ -17,6 +20,16 @@ class FleetRentalContract(models.Model):
     وهو سجل **الاستخدام** لا الملكية: المركبة تبقى في دفاتر شركة
     الأسطول، والعقد يقول أي فرع يستعملها ومن متى إلى متى وبأي أجرة -
     وعليه يُحتسب التحميل الشهري.
+
+    **ويؤجَّر لعميلٍ بالعقد نفسه لا بنموذجٍ ثانٍ.** والمستأجر حقلان
+    لا حقلٌ متقلّب: `company_id` للفرع و`partner_id` للعميل، واحدٌ
+    منهما لا غير. وبهذا تسري عليه الحُرّاسُ القائمةُ بلا سطرٍ جديد -
+    منعُ التقاطع، ومنعُ الأرشفة، وحسابُ "راكدة" - لأنها تقرأ الجدول
+    لا نوعَ المستأجر. وتحميلُ الفروع لا يراه: `_generate_rent_lines`
+    يبحث بـcompany_id، وعقدُ العميل بلا شركة.
+
+    والفرقُ الوحيد في مآل المال: الفرعُ قيدٌ داخلي (رقمٌ ضريبيٌّ
+    واحدٌ للمجموعة)، والعميلُ فاتورةٌ ضريبيةٌ كاملة.
     """
     _name = 'fleet.rental.contract'
     _description = 'عقد تأجير مركبة لفرع'
@@ -31,8 +44,20 @@ class FleetRentalContract(models.Model):
         'res.company', string='المؤجِّر (الأسطول)', required=True, readonly=True,
         default=lambda self: self.env['res.company']._get_fleet_owner_company(),
     )
+    # لم يعد إلزامياً: عقدُ العميل بلا شركة - والقيدُ أدناه يُلزم
+    # بأحد المستأجرَين لا بالاثنين ولا بلا واحد.
     company_id = fields.Many2one(
-        'res.company', string='المستأجر (الفرع)', required=True, tracking=True,
+        'res.company', string='المستأجر (الفرع)', tracking=True,
+    )
+    partner_id = fields.Many2one(
+        'res.partner', string='المستأجر (عميل)', tracking=True,
+        ondelete='restrict', index=True,
+        help='عميلٌ من خارج المجموعة. يُفوتَر فاتورةً ضريبيةً كاملة، '
+             'ولا يدخل تحميل أجرة الفروع.',
+    )
+    is_customer_rental = fields.Boolean(
+        string='تأجير لعميل', compute='_compute_is_customer_rental',
+        store=True, help='للفرز والتصفية - يُشتقّ من وجود المستأجر العميل.',
     )
     vehicle_id = fields.Many2one(
         'fleet.vehicle', string='المركبة', required=True, tracking=True,
@@ -58,8 +83,11 @@ class FleetRentalContract(models.Model):
         string='الأجرة الشهرية', required=True, tracking=True,
         help='تُقترح من بطاقة المركبة وتبقى قابلة للتعديل قبل الإصدار.',
     )
+    # كانت related='company_id.currency_id'، وعقدُ العميل بلا شركة -
+    # فكانت تبقى فارغةً فيُعرض المبلغُ بلا عملة. والمؤجِّر هو البديل
+    # الصحيح: هو من يقبض.
     currency_id = fields.Many2one(
-        'res.currency', related='company_id.currency_id', readonly=True)
+        'res.currency', string='العملة', compute='_compute_currency_id')
     state = fields.Selection(
         selection=[
             ('active', 'ساري'),
@@ -70,6 +98,95 @@ class FleetRentalContract(models.Model):
     )
     end_reason = fields.Char(string='سبب الإنهاء', readonly=True, copy=False)
     note = fields.Text(string='ملاحظات')
+
+    # ------------------------------------------------------------------
+    # العدّاد: ما يُحسم به النزاعُ عند الإرجاع
+    # ------------------------------------------------------------------
+    # حقلان على العقد لا نموذجٌ مستقل: القراءةُ مرتبطةٌ بهذا العقد
+    # بعينه، ولا معنى لها خارجه. وأودو تملك fleet.vehicle.odometer
+    # لتاريخ المركبة كلِّه - وهذان طرفا هذه المدة وحدها.
+    odometer_out = fields.Float(
+        string='عدّاد التسليم (كم)', tracking=True, digits=(12, 0),
+        help='قراءةُ العدّاد ساعةَ خروج المركبة. تُكتب في العقد المطبوع '
+             'ويوقّع عليها المستأجر.',
+    )
+    odometer_in = fields.Float(
+        string='عدّاد الإرجاع (كم)', tracking=True, digits=(12, 0),
+        help='قراءةُ العدّاد ساعةَ عودة المركبة.',
+    )
+    distance_km = fields.Float(
+        string='المسافة المقطوعة (كم)', compute='_compute_distance_km',
+        store=True, digits=(12, 0),
+    )
+
+    # ------------------------------------------------------------------
+    # الفاتورة - للعميل وحده
+    # ------------------------------------------------------------------
+    move_ids = fields.One2many(
+        'account.move', 'fleet_rental_contract_id', string='الفواتير',
+        readonly=True)
+    move_count = fields.Integer(string='عدد الفواتير',
+                                compute='_compute_move_count')
+    invoiced_until = fields.Date(
+        string='مفوتَرٌ حتى', readonly=True, copy=False, tracking=True,
+        help='آخرُ يومٍ صدرت عنه فاتورة. الفاتورةُ التالية تبدأ من '
+             'اليوم الذي يليه - فلا تُفوتَر مدةٌ مرتين.',
+    )
+
+    # ------------------------------------------------------------------
+    # المحسوبات
+    # ------------------------------------------------------------------
+    @api.depends('partner_id')
+    def _compute_is_customer_rental(self):
+        for rec in self:
+            rec.is_customer_rental = bool(rec.partner_id)
+
+    @api.depends('company_id', 'fleet_company_id')
+    def _compute_currency_id(self):
+        for rec in self:
+            rec.currency_id = (rec.company_id or rec.fleet_company_id
+                               or self.env.company).currency_id
+
+    @api.depends('odometer_out', 'odometer_in')
+    def _compute_distance_km(self):
+        for rec in self:
+            both = rec.odometer_in and rec.odometer_out
+            rec.distance_km = (max(0.0, rec.odometer_in - rec.odometer_out)
+                               if both else 0.0)
+
+    def _compute_move_count(self):
+        for rec in self:
+            rec.move_count = len(rec.move_ids)
+
+    # ------------------------------------------------------------------
+    # القيود
+    # ------------------------------------------------------------------
+    # **قيدُ قاعدةِ بياناتٍ لا فحصُ بايثون وحده**: @api.constrains لا
+    # يُطلق إلا على الحقول الواردة في vals - وعقدٌ يُنشأ بلا ذكرٍ
+    # للمستأجرَين أصلاً كان يمرّ من الفحص صامتاً، وهو أخطرُ الحالات:
+    # مركبةٌ تخرج من الأسطول ولا يُحمَّل أحدٌ أجرتها، لا فرعٌ بقيدٍ ولا
+    # عميلٌ بفاتورة. والقيدُ هنا لا يُفلت منه إنشاءٌ ولا sudo ولا استيراد.
+    _one_tenant = models.Constraint(
+        'CHECK ((company_id IS NULL) <> (partner_id IS NULL))',
+        'عقد التأجير له مستأجر واحد لا غير: فرعٌ أو عميل - لا الاثنان، '
+        'ولا بلا مستأجر.',
+    )
+
+    @api.constrains('odometer_out', 'odometer_in')
+    def _check_odometer(self):
+        """عدّادُ الإرجاع لا يقلّ عن عدّاد التسليم: العدّاد لا يرجع
+        إلى الوراء، ورقمٌ أصغرُ خطأُ إدخالٍ يُحتسب عليه نزاعٌ."""
+        for rec in self:
+            if rec.odometer_out < 0 or rec.odometer_in < 0:
+                raise ValidationError(_(
+                    'قراءةُ العدّاد في العقد %s سالبة.') % rec.name)
+            if (rec.odometer_in and rec.odometer_out
+                    and rec.odometer_in < rec.odometer_out):
+                raise ValidationError(_(
+                    'عدّادُ الإرجاع (%(in)s) أقلُّ من عدّاد التسليم '
+                    '(%(out)s) في العقد %(name)s - العدّاد لا يرجع.'
+                ) % {'in': rec.odometer_in, 'out': rec.odometer_out,
+                     'name': rec.name})
 
     @api.constrains('vehicle_id', 'company_id', 'fleet_company_id')
     def _check_parties(self):
@@ -92,6 +209,14 @@ class FleetRentalContract(models.Model):
                     'المستأجر هو المؤجِّر نفسه (%s) - العقد بلا معنى '
                     'ويولّد قيداً من الشركة إلى نفسها.'
                 ) % rec.company_id.display_name)
+            # وشريكُ شركةٍ في المجموعة ليس "عميلاً من الخارج": فاتورةٌ
+            # ضريبيةٌ إلى شركةٍ تحمل الرقمَ الضريبيَّ نفسه مخالفة،
+            # وهذا كلُّ سببِ كون تحميل الفروع قيداً داخلياً.
+            if (rec.partner_id
+                    and rec.partner_id == rec.fleet_company_id.partner_id):
+                raise ValidationError(_(
+                    'المستأجر "%s" هو شركة الأسطول نفسها - لا تُفوتَر '
+                    'الشركة لنفسها.') % rec.partner_id.display_name)
 
     @api.constrains('date_start', 'date_end')
     def _check_dates(self):
@@ -133,7 +258,41 @@ class FleetRentalContract(models.Model):
             if not vals.get('fleet_company_id'):
                 vals['fleet_company_id'] = self.env['res.company'] \
                     ._get_fleet_owner_company().id
-        return super().create(vals_list)
+        records = super().create(vals_list)
+        records._mark_vehicles_rented_out()
+        return records
+
+    # ------------------------------------------------------------------
+    # بوّابةُ الإتاحة
+    # ------------------------------------------------------------------
+    def _mark_vehicles_rented_out(self):
+        """المركبةُ المؤجَّرةُ لعميلٍ تخرج من المتاح للتوظيف.
+
+        **وهذه هي الفجوةُ الوحيدةُ التي احتاجت كوداً**: عقدُ الفرع
+        تُدير حالتَه طلباتُ التوظيف نفسها ('assigned')، وعقدُ العميل
+        لا يمرّ بها - فكانت السيارةُ تبقى 'available' وهي عند مستأجرٍ
+        في مدينةٍ أخرى، فتُسنَد لمندوبٍ يذهب ليستلمها فلا يجدها.
+        """
+        for rec in self.filtered(
+                lambda c: c.state == 'active' and c.partner_id
+                and c.vehicle_id):
+            vehicle = rec.vehicle_id.sudo()
+            if vehicle.recruitment_state == 'available':
+                vehicle.write({'recruitment_state': 'rented_out'})
+
+    def _release_vehicles(self):
+        """وتعود متاحةً عند الإرجاع - إن لم تكن صارت شيئاً آخر.
+
+        والشرطُ مقصود: سيارةٌ رجعت بحادثٍ فضُبطت "تحت الإصلاح" ثم
+        أُنهي عقدُها لا تُعاد "متاحة" فتُسنَد لمندوبٍ وهي في الورشة.
+        ولا نُعيد إلا ما ختمناه نحن.
+        """
+        for rec in self.filtered(lambda c: c.partner_id and c.vehicle_id):
+            vehicle = rec.vehicle_id.sudo()
+            if vehicle.recruitment_state == 'rented_out':
+                # والكتابةُ نفسها تُنبّه أقدمَ طلبٍ ينتظر مركبة -
+                # محمولةٌ في fleet.vehicle.write، فلا تُستدعى هنا.
+                vehicle.write({'recruitment_state': 'available'})
 
     def unlink(self):
         charged = self.env['fleet.branch.rental.charge.line'].sudo().search([
@@ -159,6 +318,7 @@ class FleetRentalContract(models.Model):
             })
             rec.message_post(body=_('انتهى العقد في %(date)s - %(reason)s')
                              % {'date': date_end, 'reason': rec.end_reason})
+            rec._release_vehicles()
         return True
 
     def action_cancel(self):
@@ -173,12 +333,142 @@ class FleetRentalContract(models.Model):
                     'إلغائه، أو ألغِ التحميل أولاً.'
                 ) % {'name': rec.name, 'charge': charged.charge_id.name})
         self.write({'state': 'cancel'})
+        self._release_vehicles()
 
     def action_print(self):
         self.ensure_one()
         return self.env.ref(
             'fleet_branch_rental.action_report_fleet_rental_contract'
         ).report_action(self)
+
+    # ------------------------------------------------------------------
+    # الفوترة - للعميل وحده
+    # ------------------------------------------------------------------
+    @api.model
+    def _rental_amount(self, monthly_rate, date_from, date_to_exclusive):
+        """(المبلغ، أشهرٌ كاملة، أيامٌ باقية) للمدة [من، إلى).
+
+        **أشهرٌ كاملةٌ بأجرتها، وما بقي بالأيام على ثلاثين.** والقسمةُ
+        على ثلاثين للكسر وحده مقصودة: من استأجر شهراً يدفع الأجرة
+        الشهرية كما وقّع - لا 31/30 منها في مارس و28/30 في فبراير.
+        وتحميلُ الفروع يقسم على أيام الشهر لأنه تحميلٌ شهريٌّ لفترةٍ
+        محاسبيةٍ بعينها، وهذا عقدٌ يمتدّ عبر الأشهر - فاختلف الحساب
+        لاختلاف السؤال، لا سهواً.
+
+        دالةٌ نقيّة: تُحسب وتُختبر بلا قاعدة بيانات.
+        """
+        if date_to_exclusive <= date_from:
+            return 0.0, 0, 0
+        months, cursor = 0, date_from
+        while cursor + relativedelta(months=1) <= date_to_exclusive:
+            cursor += relativedelta(months=1)
+            months += 1
+        days = (date_to_exclusive - cursor).days
+        amount = monthly_rate * months + (monthly_rate / 30.0) * days
+        return amount, months, days
+
+    def _invoice_period(self):
+        """(من، إلى شاملاً) المدةُ التي لم تُفوتَر بعد، أو (False, False).
+
+        ويومُ الإرجاع لا يُحتسب - كما في تحميل الفروع تماماً: هو أولُ
+        يومٍ عادت فيه المركبة إلى المؤجِّر. ولولا ذلك لتضاعف يومٌ في
+        كل عقدٍ يليه.
+        """
+        self.ensure_one()
+        start = (self.invoiced_until + timedelta(days=1)
+                 if self.invoiced_until else self.date_start)
+        last = (self.date_end - timedelta(days=1) if self.date_end
+                else fields.Date.context_today(self))
+        if not start or last < start:
+            return False, False
+        return start, last
+
+    def action_create_invoice(self):
+        """فاتورةٌ ضريبيةٌ للمدة التي لم تُفوتَر.
+
+        ولا تمرّ بأمر بيع: زاتكا تتعلّق بـaccount.move لا بأمر البيع،
+        فالفسحُ ورمزُ الاستجابة والتسلسل تأتي كما تأتي لأي فاتورة -
+        وأمرُ البيع كان سيجلب كتالوجَ منتجاتٍ وقوائمَ أسعارٍ ومسارَ
+        عروضٍ لا حاجة إليها، ويضع التأجيرَ في موضعين.
+        """
+        self.ensure_one()
+        if not self.partner_id:
+            raise UserError(_(
+                'العقد %s لفرعٍ لا لعميل: أجرةُ الفروع قيدٌ داخليٌّ لا '
+                'فاتورة - رقمُنا الضريبيُّ واحد. انظر "تحميل أجرة '
+                'الفروع".') % self.name)
+        if self.state == 'cancel':
+            raise UserError(_('العقد %s ملغى.') % self.name)
+
+        product = self.fleet_company_id.sudo()._get_fleet_rental_config(
+            'fleet_rental_product_id')
+        if not product:
+            raise UserError(_(
+                'لم يُحدَّد صنفُ خدمةِ التأجير. اضبطه في الإعدادات ← '
+                'الإعدادات العامة ← «أجرة الأسطول للفروع» ← «صنف فاتورة '
+                'تأجير العملاء». ومنه يُؤخذ حسابُ الإيراد ونسبةُ '
+                'الضريبة - فلا نُخمّنهما.'))
+
+        start, last = self._invoice_period()
+        if not start:
+            raise UserError(_(
+                'لا مدةَ غيرَ مفوترة في العقد %s - آخرُ ما فُوتر حتى '
+                '%s.') % (self.name, self.invoiced_until or '-'))
+
+        amount, months, days = self._rental_amount(
+            self.monthly_rate, start, last + timedelta(days=1))
+        if amount <= 0:
+            raise UserError(_('أجرةُ العقد %s صفر.') % self.name)
+
+        parts = []
+        if months:
+            parts.append(_('%s شهراً') % months)
+        if days:
+            parts.append(_('%s يوماً') % days)
+        label = _(
+            'أجرة تأجير المركبة %(vehicle)s - %(period)s (من %(start)s '
+            'إلى %(end)s)'
+        ) % {'vehicle': self.vehicle_id.display_name,
+             'period': ' و'.join(parts) or '-',
+             'start': start, 'end': last}
+
+        move = self.env['account.move'].sudo().with_company(
+            self.fleet_company_id
+        ).create({
+            'move_type': 'out_invoice',
+            'partner_id': self.partner_id.id,
+            'invoice_date': fields.Date.context_today(self),
+            'fleet_rental_contract_id': self.id,
+            'invoice_line_ids': [(0, 0, {
+                'product_id': product.id,
+                'name': label,
+                'quantity': 1.0,
+                # السعرُ محسوبٌ لا كميةٌ في سعرٍ: سطرٌ واحدٌ بمبلغٍ
+                # واحدٍ أوضحُ على المستأجر من "30.4 × يوم".
+                'price_unit': amount,
+            })],
+        })
+        self.sudo().write({'invoiced_until': last})
+        self.message_post(body=_(
+            'صدرت الفاتورة %(move)s عن المدة من %(start)s إلى %(end)s.'
+        ) % {'move': move.name or _('مسودة'), 'start': start, 'end': last})
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'account.move',
+            'res_id': move.id,
+            'view_mode': 'form',
+        }
+
+    def action_view_moves(self):
+        self.ensure_one()
+        return {
+            'type': 'ir.actions.act_window',
+            'name': _('فواتير العقد %s') % self.name,
+            'res_model': 'account.move',
+            'view_mode': 'list,form',
+            'domain': [('fleet_rental_contract_id', '=', self.id)],
+            'context': {'create': False},
+        }
 
     # ------------------------------------------------------------------
     @api.model
@@ -205,6 +495,24 @@ class FleetRentalContract(models.Model):
         ], limit=1)
         if existing:
             return existing
+        # **ولا يُنهى عقدُ عميلٍ صامتاً**: "السيارة انتقلت فعلاً"
+        # صحيحةٌ بين فرعين - كلاهما داخل المجموعة والسيارةُ انتقلت
+        # حقاً. وهي باطلةٌ مع مستأجرٍ دفع شهراً مقدَّماً: السيارةُ في
+        # يده، وإنهاءُ عقده هنا يقطع فاتورتَه ويُسلّم مركبتَه لمندوب.
+        # والبوّابةُ تمنع هذا أصلاً (rented_out ليست available)، وهذا
+        # حارسٌ ثانٍ لمن يستدعي الدالة مباشرةً بـsudo.
+        out = self.sudo().search([
+            ('vehicle_id', '=', vehicle.id), ('state', '=', 'active'),
+            ('partner_id', '!=', False),
+        ], limit=1)
+        if out:
+            raise UserError(_(
+                'المركبة %(vehicle)s مؤجَّرةٌ للعميل %(partner)s بالعقد '
+                '%(contract)s. أنهِ عقده أولاً - ولا تُسحب منه مركبةٌ '
+                'دفع أجرتها.'
+            ) % {'vehicle': vehicle.display_name,
+                 'partner': out.partner_id.display_name,
+                 'contract': out.name})
         # عقد سارٍ لمركبة عند فرع آخر يُنهى أولاً: السيارة انتقلت فعلاً.
         self.sudo().search([
             ('vehicle_id', '=', vehicle.id), ('state', '=', 'active'),

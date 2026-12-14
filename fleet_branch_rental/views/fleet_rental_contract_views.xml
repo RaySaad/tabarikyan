@@ -11,11 +11,15 @@
                     <field name="name"/>
                     <field name="vehicle_id" options="{'no_create': True, 'no_open': True}"/>
                     <field name="company_id" options="{'no_create': True, 'no_open': True}"/>
+                    <field name="partner_id" options="{'no_create': True, 'no_open': True}"/>
                     <field name="employee_id" optional="show"
                            options="{'no_create': True, 'no_open': True}"/>
                     <field name="date_start"/>
                     <field name="date_end"/>
                     <field name="monthly_rate" sum="إجمالي الأجرة الشهرية"/>
+                    <field name="distance_km" optional="hide"/>
+                    <field name="invoiced_until" optional="hide"/>
+                    <field name="is_customer_rental" column_invisible="True"/>
                     <field name="currency_id" column_invisible="True"/>
                     <field name="state" widget="badge"
                            decoration-success="state == 'active'"
@@ -36,6 +40,9 @@
                                 string="إنهاء العقد"
                                 invisible="state != 'active'"
                                 confirm="سيتوقف احتساب الأجرة من اليوم. متابعة؟"/>
+                        <button name="action_create_invoice" type="object"
+                                string="إصدار فاتورة" class="btn-primary"
+                                invisible="not is_customer_rental or state == 'cancel'"/>
                         <button name="action_cancel" type="object"
                                 string="إلغاء"
                                 invisible="state == 'cancel'"/>
@@ -54,6 +61,14 @@
                             للفروع» ← فعّل «شركة الأسطول». بدونها لا
                             يُصدَر أي عقد تأجير ولا يُحمَّل أي فرع.
                         </div>
+                        <div class="oe_button_box" name="button_box">
+                            <button name="action_view_moves" type="object"
+                                    class="oe_stat_button" icon="fa-file-text-o"
+                                    invisible="move_count == 0">
+                                <field name="move_count" widget="statinfo"
+                                       string="الفواتير"/>
+                            </button>
+                        </div>
                         <div class="oe_title">
                             <h1><field name="name" readonly="1"/></h1>
                         </div>
@@ -61,9 +76,18 @@
                             <group string="طرفا العقد">
                                 <field name="fleet_company_id" readonly="1"
                                        options="{'no_create': True, 'no_open': True}"/>
+                                <field name="is_customer_rental" invisible="1"/>
+                                <!-- مستأجرٌ واحدٌ لا اثنان: اختيارُ أحدهما
+                                     يُخفي الآخر، فلا يظهر للمستخدم حقلان
+                                     اسمُهما "المستأجر". -->
                                 <field name="company_id" readonly="state != 'active'"
+                                       invisible="partner_id"
                                        options="{'no_create': True, 'no_open': True}"/>
+                                <field name="partner_id" readonly="state != 'active'"
+                                       invisible="company_id"
+                                       options="{'no_open': True}"/>
                                 <field name="employee_id" readonly="state != 'active'"
+                                       invisible="is_customer_rental"
                                        options="{'no_create': True, 'no_open': True}"/>
                                 <field name="recruitment_request_id" readonly="1"
                                        invisible="not recruitment_request_id"
@@ -79,6 +103,19 @@
                                        invisible="not date_end"/>
                                 <field name="end_reason" readonly="1"
                                        invisible="not end_reason"/>
+                            </group>
+                        </group>
+                        <group string="العدّاد"
+                               invisible="not is_customer_rental">
+                            <group>
+                                <field name="odometer_out"
+                                       readonly="state != 'active'"/>
+                                <field name="odometer_in"
+                                       readonly="state == 'cancel'"/>
+                            </group>
+                            <group>
+                                <field name="distance_km"/>
+                                <field name="invoiced_until"/>
                             </group>
                         </group>
                         <group string="ملاحظات">
@@ -103,12 +140,20 @@
                     <field name="name"/>
                     <field name="vehicle_id"/>
                     <field name="company_id"/>
+                    <field name="partner_id"/>
                     <field name="employee_id"/>
                     <filter name="active" string="سارية" domain="[('state', '=', 'active')]"/>
                     <filter name="ended" string="منتهية" domain="[('state', '=', 'ended')]"/>
+                    <separator/>
+                    <filter name="branch_rental" string="تأجير للفروع"
+                            domain="[('company_id', '!=', False)]"/>
+                    <filter name="customer_rental" string="تأجير للعملاء"
+                            domain="[('partner_id', '!=', False)]"/>
                     <group>
                         <filter name="group_company" string="الفرع"
                                 context="{'group_by': 'company_id'}"/>
+                        <filter name="group_partner" string="العميل"
+                                context="{'group_by': 'partner_id'}"/>
                         <filter name="group_vehicle" string="المركبة"
                                 context="{'group_by': 'vehicle_id'}"/>
                     </group>
@@ -149,7 +194,20 @@
                         </tr>
                         <tr>
                             <td><strong>المستأجر</strong></td>
-                            <td><span t-field="o.company_id"/></td>
+                            <td>
+                                <span t-if="o.company_id" t-field="o.company_id"/>
+                                <t t-if="o.partner_id">
+                                    <span t-field="o.partner_id"/>
+                                    <t t-if="o.partner_id.vat">
+                                        <span> — الهوية/الرقم الضريبي: </span>
+                                        <span t-field="o.partner_id.vat"/>
+                                    </t>
+                                    <t t-if="o.partner_id.phone">
+                                        <span> — جوال: </span>
+                                        <span t-field="o.partner_id.phone"/>
+                                    </t>
+                                </t>
+                            </td>
                         </tr>
                         <tr t-if="o.employee_id">
                             <td><strong>المندوب المستلِم</strong></td>
@@ -176,6 +234,24 @@
                         <tr>
                             <td><strong>الأجرة الشهرية</strong></td>
                             <td><span t-field="o.monthly_rate"/></td>
+                        </tr>
+                        <!-- العدّادُ في العقد المطبوع لا في الشاشة وحدها:
+                             قراءةٌ لا يوقّع عليها المستأجر لا تُحسم بها
+                             مسافةٌ ولا ضرر. -->
+                        <tr t-if="o.odometer_out">
+                            <td><strong>عدّاد التسليم</strong></td>
+                            <td><span t-field="o.odometer_out"/> كم</td>
+                        </tr>
+                        <tr t-if="o.odometer_in">
+                            <td><strong>عدّاد الإرجاع</strong></td>
+                            <td>
+                                <span t-field="o.odometer_in"/> كم
+                                <t t-if="o.distance_km">
+                                    <span> — المقطوع: </span>
+                                    <span t-field="o.distance_km"/>
+                                    <span> كم</span>
+                                </t>
+                            </td>
                         </tr>
                     </table>
 
