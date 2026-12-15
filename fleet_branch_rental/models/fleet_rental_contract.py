@@ -431,6 +431,27 @@ class FleetRentalContract(models.Model):
         # القراءةَ عقداً، يضغط الزرّ، فتصدر فاتورةٌ ضريبيةٌ باسم
         # الشركة - و`groups` على الزرّ تُخفيه عن عينه لا عن نداء RPC.
         self.check_access('write')
+        start, last = self._invoice_period()
+        if not start:
+            raise UserError(_(
+                'لا مدةَ غيرَ مفوترة في العقد %s - آخرُ ما فُوتر حتى '
+                '%s.') % (self.name, self.invoiced_until or '-'))
+        move = self._create_rental_invoice(start, last)
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': 'account.move',
+            'res_id': move.id,
+            'view_mode': 'form',
+        }
+
+    def _create_rental_invoice(self, start, last):
+        """جسدُ الفوترة - يُنادى من الزرّ ومن المجدول معاً.
+
+        والحارسُ ليس هنا بل في الزرّ: المجدولُ يعمل باسم النظام ولا
+        معنى لأن يفحص صلاحيةَ نفسه. ووضعُه هنا كان سيُسقط كلَّ فوترةٍ
+        تلقائية.
+        """
+        self.ensure_one()
         if not self.partner_id:
             raise UserError(_(
                 'العقد %s لفرعٍ لا لعميل: أجرةُ الفروع قيدٌ داخليٌّ لا '
@@ -447,12 +468,6 @@ class FleetRentalContract(models.Model):
                 'الإعدادات العامة ← «أجرة الأسطول للفروع» ← «صنف فاتورة '
                 'تأجير العملاء». ومنه يُؤخذ حسابُ الإيراد ونسبةُ '
                 'الضريبة - فلا نُخمّنهما.'))
-
-        start, last = self._invoice_period()
-        if not start:
-            raise UserError(_(
-                'لا مدةَ غيرَ مفوترة في العقد %s - آخرُ ما فُوتر حتى '
-                '%s.') % (self.name, self.invoiced_until or '-'))
 
         amount, months, days = self._rental_amount(
             self.monthly_rate, start, last + timedelta(days=1))
@@ -494,12 +509,90 @@ class FleetRentalContract(models.Model):
         self.message_post(body=_(
             'صدرت الفاتورة %(move)s عن المدة من %(start)s إلى %(end)s.'
         ) % {'move': move.name or _('مسودة'), 'start': start, 'end': last})
-        return {
-            'type': 'ir.actions.act_window',
-            'res_model': 'account.move',
-            'res_id': move.id,
-            'view_mode': 'form',
-        }
+        return move
+
+    def _whole_months_due(self, today=None):
+        """(من، إلى) آخرِ شهرٍ **كاملٍ** انقضى ولم يُفوتَر، أو (False, False).
+
+        ولماذا لا نستعمل `_invoice_period` في المجدول: تلك تُفوتر حتى
+        اليوم، وهو ما يريده من يضغط الزرّ بيده. أما التلقائيُّ فيجب أن
+        يُفوتر **أشهراً كاملةً** وحدَها:
+
+        - عقدٌ بدأ في ١٥ مارس شهرُه من ١٥ إلى ١٥. فلو فُوتر في الأول
+          من أبريل لجاءت فاتورتُه الأولى سبعةَ عشرَ يوماً بسعر اليوم،
+          ثم شهراً كاملاً - وهو خلافُ ما وقّع عليه.
+        - ولو تعطّل الخادمُ ثلاثةَ أيام ثم فُوتر "حتى اليوم" لانزاح
+          يومُ الشهر ثلاثةً، ثم ثلاثةً أخرى - فيُفقد التاريخُ بعد سنة.
+
+        فالحدُّ يُحسب من يوم العقد لا من يوم التشغيل: المجدولُ يوميّ،
+        والفوترةُ شهريةٌ لكلِّ عقدٍ بتاريخه هو. وتأخُّرُه لا يُزيحه،
+        ويُدرك ما فات إن غاب أشهراً.
+        """
+        self.ensure_one()
+        today = today or fields.Date.context_today(self)
+        start = (self.invoiced_until + timedelta(days=1)
+                 if self.invoiced_until else self.date_start)
+        if not start:
+            return False, False
+        # آخرُ حدٍّ شهريٍّ انقضى تماماً. و`<=` على اليومِ التالي: شهرُ
+        # [١٥ مارس، ١٥ أبريل) يغطّي أيامَ ١٥ مارس حتى ١٤ أبريل، فيتمّ
+        # يومَ الرابعَ عشرَ لا الخامسَ عشر.
+        months = 0
+        while start + relativedelta(months=months + 1) <= today + timedelta(days=1):
+            months += 1
+        if not months:
+            return False, False
+        last = start + relativedelta(months=months) - timedelta(days=1)
+        # ولا نتجاوز يومَ الإرجاع في عقدٍ حُدّد له تاريخ.
+        if self.date_end and last >= self.date_end:
+            last = self.date_end - timedelta(days=1)
+        if last < start:
+            return False, False
+        return start, last
+
+    @api.model
+    def _cron_invoice_customer_rentals(self, today=None):
+        """فوترةُ عقود العملاء تلقائياً - مسودّاتٍ لا مُرحَّلة.
+
+        **ولا تُرحَّل:** الترحيلُ يُرسلها إلى زاتكا للفسح، ورقمٌ خاطئٌ
+        بعده لا يُحذف بل يُعكَس بإشعارٍ دائن. فتُنشأ مسودّةً تظهر في
+        قائمة "فواتير العملاء ← مسودة" حيث ينظر المحاسبُ أصلاً.
+
+        وعقودُ الفروع لا تُمسّ: أجرتُها قيدٌ داخليٌّ له مستندُه.
+        """
+        # و`today` معاملٌ لا ثابت: يُشغَّل يدوياً للّحاق بما فات،
+        # ويُختبَر بلا ترقيعِ ساعةِ النظام.
+        today = today or fields.Date.context_today(self)
+        contracts = self.sudo().search([
+            ('partner_id', '!=', False),
+            ('state', 'in', ('active', 'ended')),
+        ])
+        created = 0
+        for contract in contracts:
+            if contract.state == 'ended':
+                # العقدُ المنتهي يُفوتر ذيلَه كلَّه ولو كان أياماً:
+                # الشهرُ الكاملُ لن يأتي، وانتظارُه يعني أجرةً لا
+                # تُطالَب بها أبداً.
+                start, last = contract._invoice_period()
+            else:
+                start, last = contract._whole_months_due(today)
+            if not start:
+                continue
+            # حاجزٌ لكلِّ عقد: عقدٌ بلا صنفِ خدمةٍ مضبوطٍ يرفع UserError،
+            # وبلا الحاجز يُرجِع الاستثناءُ فواتيرَ العقود السليمة معه -
+            # فيُفقد شهرُ أسطولٍ كاملٍ بسبب عقدٍ واحدٍ ناقصِ الإعداد.
+            try:
+                with self.env.cr.savepoint():
+                    contract._create_rental_invoice(start, last)
+                created += 1
+            except (UserError, ValidationError) as error:
+                _logger.warning(
+                    'تعذّرت فوترةُ العقد %s تلقائياً (%s إلى %s): %s',
+                    contract.name, start, last, error)
+        if created:
+            _logger.info('الفوترةُ التلقائية: صدرت %d فاتورةَ تأجير.',
+                         created)
+        return created
 
     def action_view_moves(self):
         self.ensure_one()

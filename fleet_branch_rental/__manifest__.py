@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'أجرة الأسطول للفروع - Fleet Branch Rental',
-    'version': '19.0.1.7.0',
+    'version': '19.0.1.8.0',
     'category': 'Human Resources/Fleet',
     'summary': 'تحميل الفروع أجرة السيارات شهرياً، وتأجيرها للعملاء بفاتورة',
     'description': """
@@ -54,6 +54,7 @@
         'security/fleet_branch_rental_security.xml',
         'security/ir.model.access.csv',
         'data/sequence_data.xml',
+        'data/rental_invoice_cron.xml',
         'views/fleet_vehicle_views.xml',
         'views/fleet_vehicle_idle_views.xml',
         'views/fleet_rental_contract_views.xml',

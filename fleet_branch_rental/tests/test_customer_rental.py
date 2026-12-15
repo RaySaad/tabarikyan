@@ -404,3 +404,116 @@ class TestCustomerRental(TransactionCase):
         move = contract.move_ids
         self.assertEqual(move.fleet_rental_date_from, date(2026, 3, 1))
         self.assertEqual(move.fleet_rental_date_to, date(2026, 3, 31))
+
+    # ==================================================================
+    # الفوترة التلقائية
+    # ==================================================================
+    def _cron(self, today):
+        """المجدولُ بتاريخٍ مُعطى - بمعامله هو لا بترقيع ساعة النظام."""
+        return self.env['fleet.rental.contract']             ._cron_invoice_customer_rentals(today=today)
+
+    def test_the_cron_waits_for_a_whole_month(self):
+        """لا يُفوتَر شيءٌ قبل تمام الشهر: فاتورةٌ جزئيةٌ في أول شهرٍ
+        تُخالف ما وقّع عليه المستأجر."""
+        self._configure_product()
+        contract = self._rent(date_start=date(2026, 3, 15))
+
+        self.assertEqual(self._cron(date(2026, 4, 13)), 0)
+        self.assertFalse(contract.move_ids)
+
+    def test_the_cron_invoices_on_the_contracts_own_day(self):
+        """شهرُ [١٥ مارس، ١٥ أبريل) يغطّي حتى الرابعَ عشرَ من أبريل -
+        فيتمّ يومَه لا يومَ الخامسَ عشر."""
+        self._configure_product()
+        contract = self._rent(date_start=date(2026, 3, 15))
+
+        self.assertEqual(self._cron(date(2026, 4, 14)), 1)
+        move = contract.move_ids
+        self.assertEqual(move.fleet_rental_date_from, date(2026, 3, 15))
+        self.assertEqual(move.fleet_rental_date_to, date(2026, 4, 14))
+        self.assertAlmostEqual(move.invoice_line_ids.price_unit, 3000.0,
+                               places=2)
+
+    def test_a_late_cron_does_not_shift_the_billing_day(self):
+        """تعطّلَ الخادمُ أربعةَ أيام: الفاتورةُ تبقى شهراً كاملاً
+        بالضبط، ولا تبتلع الأيامَ الزائدة فيزيح يومُ الشهر إلى الأبد."""
+        self._configure_product()
+        contract = self._rent(date_start=date(2026, 3, 15))
+
+        self._cron(date(2026, 4, 18))
+
+        move = contract.move_ids
+        self.assertEqual(move.fleet_rental_date_to, date(2026, 4, 14))
+        self.assertAlmostEqual(move.invoice_line_ids.price_unit, 3000.0,
+                               places=2)
+
+    def test_the_cron_catches_up_several_missed_months(self):
+        """غاب المجدولُ ثلاثةَ أشهر: تصدر فاتورةٌ واحدةٌ بثلاثةِ أشهر -
+        لا ثلاثُ فواتير ولا شهرٌ واحدٌ ونسيانُ الباقي."""
+        self._configure_product()
+        contract = self._rent(date_start=date(2026, 3, 15))
+
+        self.assertEqual(self._cron(date(2026, 6, 20)), 1)
+
+        move = contract.move_ids
+        self.assertEqual(move.fleet_rental_date_to, date(2026, 6, 14))
+        self.assertAlmostEqual(move.invoice_line_ids.price_unit, 9000.0,
+                               places=2)
+
+    def test_the_cron_never_invoices_the_same_month_twice(self):
+        self._configure_product()
+        self._rent(date_start=date(2026, 3, 15))
+
+        self.assertEqual(self._cron(date(2026, 4, 14)), 1)
+        self.assertEqual(self._cron(date(2026, 4, 20)), 0)
+        self.assertEqual(self._cron(date(2026, 5, 14)), 1)
+
+    def test_the_cron_invoices_the_tail_of_an_ended_contract(self):
+        """الذيلُ أياماً: الشهرُ الكاملُ لن يأتي، وانتظارُه يعني أجرةً
+        لا تُطالَب بها أبداً."""
+        self._configure_product()
+        contract = self._rent(date_start=date(2026, 3, 1))
+        contract.action_end(date_end=date(2026, 3, 11))
+
+        self.assertEqual(self._cron(date(2026, 3, 12)), 1)
+        self.assertAlmostEqual(contract.move_ids.invoice_line_ids.price_unit,
+                               3000.0 / 30.0 * 10, places=2)
+
+    def test_the_cron_leaves_branch_contracts_alone(self):
+        """أجرةُ الفرع قيدٌ داخليٌّ له مستندُه - لا فاتورةَ ضريبية."""
+        self._configure_product()
+        branch_contract = self.env['fleet.rental.contract'].create({
+            'vehicle_id': self.vehicle.id, 'company_id': self.branch.id,
+            'date_start': date(2026, 3, 1), 'monthly_rate': 3000.0})
+
+        self.assertEqual(self._cron(date(2026, 6, 1)), 0)
+        self.assertFalse(branch_contract.move_ids)
+
+    def test_one_broken_contract_does_not_sink_the_others(self):
+        """عقدٌ نُسي سعرُه يرفع UserError. وبلا حاجزٍ لكلِّ عقدٍ يُرجِع
+        الاستثناءُ فواتيرَ العقود السليمة معه - فيُفقد شهرُ أسطولٍ
+        كاملٍ بسبب عقدٍ واحدٍ ناقص."""
+        self._configure_product()
+        good = self._rent(date_start=date(2026, 3, 1))
+
+        brand = self.env['fleet.vehicle.model.brand'].create({'name': 'ب٢'})
+        model = self.env['fleet.vehicle.model'].create(
+            {'name': 'م٢', 'brand_id': brand.id})
+        second_car = self.env['fleet.vehicle'].create({
+            'model_id': model.id, 'company_id': self.fleet_company.id,
+            'rental_monthly_rate': 3000.0, 'license_plate': 'ZERO-1'})
+        broken = self.env['fleet.rental.contract'].create({
+            'vehicle_id': second_car.id, 'partner_id': self.customer.id,
+            'date_start': date(2026, 3, 1), 'monthly_rate': 0.0})
+
+        self.assertEqual(self._cron(date(2026, 4, 1)), 1)
+        self.assertTrue(good.move_ids, 'العقدُ السليم لم يُفوتَر')
+        self.assertFalse(broken.move_ids)
+
+    def test_the_cron_creates_drafts_not_posted_invoices(self):
+        """الترحيلُ يُرسلها إلى زاتكا للفسح، ورقمٌ خاطئٌ بعده لا يُحذف
+        بل يُعكَس بإشعارٍ دائن."""
+        self._configure_product()
+        contract = self._rent(date_start=date(2026, 3, 1))
+        self._cron(date(2026, 4, 1))
+        self.assertEqual(contract.move_ids.state, 'draft')
