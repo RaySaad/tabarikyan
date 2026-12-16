@@ -49,6 +49,27 @@ class TestIngest(HttpCase):
         self.assertNotIn(self.token, self.keeta.sudo().token_digest)
         self.assertTrue(self.keeta.token_hint.endswith(self.token[-4:]))
 
+    def test_the_agent_reports_its_state_and_the_dashboard_warns(self):
+        """جلسة بوابةٍ منتهية تظهر في اللوحة، لا في سجلٍّ لا يقرؤه أحد."""
+        reply = self._post({'kind': 'status', 'state': 'login',
+                            'message': 'portal session expired'})
+        self.assertEqual(reply.status_code, 200, reply.text)
+        self.assertEqual(self.keeta.agent_state, 'login')
+        today = '2026-12-16'
+        alerts = self.env['courier.kpi.dashboard'].get_data(
+            today, today)['agent_alerts']
+        self.assertEqual([a['kind'] for a in alerts
+                          if a['platform'] == self.keeta.name], ['login'])
+        # بيانات تصل بعدها = الوكيل عاد يعمل، والتنبيه يزول.
+        self._post({'kind': 'staff', 'rows': [KEETA_STAFF]})
+        self.assertEqual(self.keeta.agent_state, 'ok')
+        alerts = self.env['courier.kpi.dashboard'].get_data(
+            today, today)['agent_alerts']
+        self.assertFalse([a for a in alerts
+                          if a['platform'] == self.keeta.name])
+        self.assertEqual(self._post({'kind': 'status', 'state': 'odd'})
+                         .status_code, 400)
+
     def test_a_malformed_body_is_refused(self):
         self.assertEqual(self._post({'kind': 'orders', 'rows': []})
                          .status_code, 400)

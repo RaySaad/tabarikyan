@@ -134,6 +134,28 @@ export class CourierKpiDashboard extends Component {
         return _t("%(count)s courier accounts are not linked to an employee.", { count });
     }
 
+    /** الوكيل المتوقف أهمُّ من أي رقم: أرقامٌ لا تتحدّث تبدو صحيحةً وهي قديمة. */
+    agentAlertText(alert) {
+        if (alert.kind === "login") {
+            return _t("The %(platform)s agent needs you to sign in to the portal again.", {
+                platform: alert.platform,
+            });
+        }
+        if (alert.kind === "error") {
+            return _t("The %(platform)s agent reported an error: %(message)s", {
+                platform: alert.platform,
+                message: alert.message,
+            });
+        }
+        if (alert.seen_at) {
+            return _t("No news from the %(platform)s agent since %(since)s (UTC). The numbers may be out of date.", {
+                platform: alert.platform,
+                since: alert.seen_at.slice(0, 16),
+            });
+        }
+        return _t("The %(platform)s agent has not reported yet.", { platform: alert.platform });
+    }
+
     get bandTotal() {
         const bands = this.state.data ? this.state.data.bands : [];
         return bands.reduce((sum, b) => sum + b.count, 0);

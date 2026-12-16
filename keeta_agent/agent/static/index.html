@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>وكيل Keeta</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<!-- الدخول: كلمة المرور الأولى أو الدخول -->
+<div id="gate" class="gate" hidden>
+  <form id="gate-form" class="gate-card">
+    <h1>وكيل Keeta</h1>
+    <p id="gate-hint" class="muted"></p>
+    <label for="gate-password">كلمة مرور الواجهة</label>
+    <input id="gate-password" type="password" autocomplete="current-password" required minlength="8">
+    <label id="gate-confirm-label" for="gate-confirm" hidden>تأكيد كلمة المرور</label>
+    <input id="gate-confirm" type="password" autocomplete="new-password" minlength="8" hidden>
+    <p id="gate-error" class="error" role="alert"></p>
+    <button id="gate-submit" type="submit" class="btn primary">دخول</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand">وكيل Keeta <span class="muted small">← أودو</span></div>
+    <div class="chips">
+      <span id="chip-portal" class="chip"></span>
+      <span id="chip-odoo" class="chip"></span>
+      <span id="chip-run" class="chip"></span>
+    </div>
+    <button id="logout" class="btn ghost small" type="button">خروج</button>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab active" data-tab="status" role="tab">الحالة</button>
+    <button class="tab" data-tab="browser" role="tab">متصفح Keeta</button>
+    <button class="tab" data-tab="settings" role="tab">الإعدادات</button>
+    <button class="tab" data-tab="log" role="tab">السجل</button>
+  </nav>
+
+  <main>
+    <!-- ============================== الحالة ============================== -->
+    <section id="tab-status" class="panel">
+      <div id="alert" class="alert" hidden></div>
+      <div class="grid">
+        <div class="tile"><div class="tile-label">آخر مزامنة ناجحة</div><div id="t-success" class="tile-value">—</div></div>
+        <div class="tile"><div class="tile-label">المناديب في آخر مزامنة</div><div id="t-staff" class="tile-value">—</div></div>
+        <div class="tile"><div class="tile-label">أيام الحضور المرسلة</div><div id="t-days" class="tile-value">—</div></div>
+        <div class="tile"><div class="tile-label">المزامنة القادمة</div><div id="t-next" class="tile-value">—</div></div>
+      </div>
+      <div class="card">
+        <h2>مزامنة</h2>
+        <p class="muted">يسحب الوكيل المناديب وحضور اليوم وأمس كل فترة تلقائياً. اضغط هنا إن أردتها الآن.</p>
+        <button id="sync-now" class="btn primary" type="button">مزامنة الآن</button>
+      </div>
+      <div class="card">
+        <h2>سحب أيام سابقة</h2>
+        <p class="muted">لإدخال حضور أيامٍ مضت (حتى 62 يوماً في المرة).</p>
+        <div class="row">
+          <label>من <input id="bf-from" type="date"></label>
+          <label>إلى <input id="bf-to" type="date"></label>
+          <button id="bf-run" class="btn" type="button">سحب</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== المتصفح ============================== -->
+    <section id="tab-browser" class="panel" hidden>
+      <div class="card">
+        <div class="row">
+          <input id="addr" class="grow ltr" type="url" placeholder="https://courier-keemart.mykeeta.com/...">
+          <button id="addr-go" class="btn" type="button">فتح</button>
+          <button id="addr-portal" class="btn primary" type="button">فتح البوابة</button>
+        </div>
+        <p class="muted small">هذا متصفح الوكيل نفسه. اضغط داخل الصورة ثم اكتب بلوحة المفاتيح كأنك أمامه - سجّل الدخول في Keeta مرةً وتبقى الجلسة محفوظة.</p>
+      </div>
+      <div id="screen-wrap" class="screen-wrap" tabindex="0" aria-label="متصفح الوكيل">
+        <img id="screen" alt="شاشة متصفح الوكيل" draggable="false">
+        <div id="screen-msg" class="screen-msg" hidden></div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <input id="paste" class="grow ltr" type="text" placeholder="نص يُكتب في الحقل المحدد (لصق رمز تحقق مثلاً)">
+          <button id="paste-send" class="btn" type="button">اكتب</button>
+          <button class="btn key" data-key="Enter" type="button">Enter</button>
+          <button class="btn key" data-key="Tab" type="button">Tab</button>
+          <button class="btn key" data-key="Backspace" type="button">⌫</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================== الإعدادات ============================== -->
+    <section id="tab-settings" class="panel" hidden>
+      <form id="settings" class="card form">
+        <label for="s-odoo">رابط أودو</label>
+        <input id="s-odoo" class="ltr" type="url" placeholder="https://yourcompany.odoo.com">
+        <label for="s-token">رمز الوكيل</label>
+        <input id="s-token" class="ltr" type="password" autocomplete="off">
+        <p class="muted small">من أودو: مؤشرات المناديب ← الإعدادات ← المنصات ← Keeta ← «توليد رمز الوكيل». يُحفظ على هذا الجهاز ولا يُعرض كاملاً بعدها.</p>
+        <label for="s-interval">المزامنة كل (دقيقة)</label>
+        <input id="s-interval" type="number" min="5" max="1440">
+        <label for="s-days">أيامٌ سابقة تُعاد في كل مزامنة</label>
+        <input id="s-days" type="number" min="0" max="7">
+        <label class="check"><input id="s-paused" type="checkbox"> إيقاف المزامنة التلقائية مؤقتاً</label>
+        <p id="s-msg" class="small" role="status"></p>
+        <div class="row">
+          <button class="btn primary" type="submit">حفظ</button>
+          <button id="s-test" class="btn" type="button">اختبار الاتصال بأودو</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ============================== السجل ============================== -->
+    <section id="tab-log" class="panel" hidden>
+      <div class="card">
+        <table class="log">
+          <thead><tr><th>الوقت</th><th>الحدث</th></tr></thead>
+          <tbody id="log-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

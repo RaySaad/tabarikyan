@@ -142,6 +142,7 @@ class CourierKpiDashboard(models.AbstractModel):
             'bottom': list(reversed(scored[-TOP:])) if len(scored) > TOP
             else [],
             'bands': band_counts,
+            'agent_alerts': self.env['courier.kpi.platform']._agent_alerts(),
             'platform_options': [
                 {'id': p.id, 'name': p.name}
                 for p in self.env['courier.kpi.platform'].search([])],

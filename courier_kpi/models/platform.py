@@ -10,6 +10,9 @@ import secrets
 
 from odoo import api, fields, models, _
 
+# الوكيل يسحب كل نصف ساعة افتراضاً: ثلاث ساعاتٍ بلا خبرٍ منه انقطاعٌ لا تأخير.
+AGENT_SILENCE_HOURS = 3
+
 
 def token_digest(token):
     """الرمز لا يُخزَّن: بصمته وحدها. من يقرأ قاعدة البيانات لا يرسل باسم
@@ -47,6 +50,16 @@ class CourierKpiPlatform(models.Model):
         help='The company whose couriers work on this platform. Data the '
              'agent sends is filed under it.')
     last_sync_at = fields.Datetime(string='Last Data Received', readonly=True)
+    # الوكيل يبلغ حاله في كل دورة: أهمُّ ما يُعرف عنه أنه توقّف - جلسة
+    # البوابة انتهت مثلاً - وصمتُه وحده لا يقول ذلك لأحد.
+    agent_state = fields.Selection(
+        [('ok', 'Running'), ('login', 'Needs Portal Login'),
+         ('error', 'Error')],
+        string='Agent Status', readonly=True, copy=False)
+    agent_message = fields.Char(string='Agent Message', readonly=True,
+                                copy=False)
+    agent_seen_at = fields.Datetime(string='Agent Last Seen', readonly=True,
+                                    copy=False)
     account_ids = fields.One2many(
         'courier.kpi.account', 'platform_id', string='Courier Accounts')
     account_count = fields.Integer(compute='_compute_counts')
@@ -97,6 +110,40 @@ class CourierKpiPlatform(models.Model):
         action['domain'] = [('platform_id', '=', self.id)]
         action['context'] = {'default_platform_id': self.id}
         return action
+
+    def _agent_report(self, state, message=False):
+        self.sudo().write({
+            'agent_state': state,
+            'agent_message': (message or '')[:250] or False,
+            'agent_seen_at': fields.Datetime.now(),
+        })
+
+    @api.model
+    def _agent_alerts(self, platforms=None):
+        """منصاتٌ لها وكيل ويحتاج انتباهاً: أبلغ عن مشكلة، أو صمت طويلاً.
+
+        ما لا رمز له لا وكيل له، فلا يُنبَّه عن صمته.
+        """
+        platforms = platforms if platforms is not None else self.search([])
+        silent_since = fields.Datetime.subtract(fields.Datetime.now(),
+                                                hours=AGENT_SILENCE_HOURS)
+        alerts = []
+        for platform in platforms.filtered('token_hint'):
+            if platform.agent_state in ('login', 'error'):
+                kind = platform.agent_state
+            elif not platform.agent_seen_at \
+                    or platform.agent_seen_at < silent_since:
+                kind = 'silent'
+            else:
+                continue
+            alerts.append({
+                'platform': platform.name,
+                'kind': kind,
+                'message': platform.agent_message or '',
+                'seen_at': fields.Datetime.to_string(platform.agent_seen_at)
+                if platform.agent_seen_at else False,
+            })
+        return alerts
 
     @api.model
     def _from_token(self, token):

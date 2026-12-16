@@ -49,6 +49,11 @@
 
             <t t-if="state.data">
                 <t t-set="d" t-value="state.data"/>
+                <div t-foreach="d.agent_alerts" t-as="alert" t-key="alert.platform"
+                     class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+                    <i class="fa fa-plug" aria-hidden="true"/>
+                    <span t-esc="agentAlertText(alert)"/>
+                </div>
                 <!-- الحسابات غير المربوطة: أداؤها لا يُنسب لأحد حتى تُربط -->
                 <div t-if="d.totals.review_count or d.totals.unlinked_count"
                      class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="alert">

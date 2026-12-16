@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 21:13+0000\n"
-"PO-Revision-Date: 2026-12-16 21:13+0000\n"
+"POT-Creation-Date: 2026-12-16 23:05+0000\n"
+"PO-Revision-Date: 2026-12-16 23:05+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -111,8 +111,24 @@ msgstr "مسؤول"
 
 #. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__source__agent
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
 msgid "Agent"
 msgstr "الوكيل"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__agent_seen_at
+msgid "Agent Last Seen"
+msgstr "آخر ظهور للوكيل"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__agent_message
+msgid "Agent Message"
+msgstr "رسالة الوكيل"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__agent_state
+msgid "Agent Status"
+msgstr "حالة الوكيل"
 
 #. module: courier_kpi
 #. odoo-python
@@ -579,6 +595,11 @@ msgid "Employees whose iqama fits the masked number. Pick the right one."
 msgstr "موظفون تطابق إقامتهم الرقم المخفي. اختر الصحيح منهم."
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__agent_state__error
+msgid "Error"
+msgstr "خطأ"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__error_count
 msgid "Errors"
 msgstr "الأخطاء"
@@ -959,6 +980,11 @@ msgid "Needs Improvement"
 msgstr "يحتاج تحسيناً"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__agent_state__login
+msgid "Needs Portal Login"
+msgstr "يحتاج تسجيل الدخول في البوابة"
+
+#. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_account__link_state__review
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_search
 msgid "Needs Review"
@@ -986,6 +1012,14 @@ msgstr "لا بيانات في هذه الفترة."
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "No linked couriers with data in this period."
 msgstr "لا مناديب مربوطون لهم بيانات في هذه الفترة."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid ""
+"No news from the %(platform)s agent since %(since)s (UTC). The numbers may "
+"be out of date."
+msgstr "لا أخبار من وكيل %(platform)s منذ %(since)s (بتوقيت UTC). قد تكون الأرقام قديمة."
 
 #. module: courier_kpi
 #. odoo-python
@@ -1175,6 +1209,11 @@ msgid "Rows"
 msgstr "الصفوف"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__agent_state__ok
+msgid "Running"
+msgstr "يعمل"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__required_days
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__required_days
 msgid "Scheduled Days"
@@ -1262,6 +1301,24 @@ msgstr "المتجر"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__target
 msgid "Target"
 msgstr "الهدف"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "The %(platform)s agent has not reported yet."
+msgstr "وكيل %(platform)s لم يُبلغ عن حاله بعد."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "The %(platform)s agent needs you to sign in to the portal again."
+msgstr "وكيل %(platform)s يحتاج أن تسجّل الدخول في البوابة من جديد."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "The %(platform)s agent reported an error: %(message)s"
+msgstr "أبلغ وكيل %(platform)s عن خطأ: %(message)s"
 
 #. module: courier_kpi
 #. odoo-python

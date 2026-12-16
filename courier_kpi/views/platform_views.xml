@@ -13,6 +13,10 @@
                 <field name="review_count" string="To Link"
                        decoration-warning="review_count &gt; 0"/>
                 <field name="last_sync_at"/>
+                <field name="agent_state" widget="badge" optional="show"
+                       decoration-success="agent_state == 'ok'"
+                       decoration-warning="agent_state == 'login'"
+                       decoration-danger="agent_state == 'error'"/>
                 <field name="company_id" groups="base.group_multi_company"/>
             </list>
         </field>
@@ -53,6 +57,14 @@
                             <field name="token_hint"/>
                             <field name="last_sync_at"/>
                             <field name="review_count" string="Accounts to Link"/>
+                        </group>
+                        <group string="Agent" invisible="not token_hint">
+                            <field name="agent_state" widget="badge"
+                                   decoration-success="agent_state == 'ok'"
+                                   decoration-warning="agent_state == 'login'"
+                                   decoration-danger="agent_state == 'error'"/>
+                            <field name="agent_message" invisible="not agent_message"/>
+                            <field name="agent_seen_at"/>
                         </group>
                     </group>
                 </sheet>

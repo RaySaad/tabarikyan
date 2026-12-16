@@ -8,6 +8,7 @@
     POST /courier_kpi/ingest
     Authorization: Bearer <رمز المنصة>
     {"kind": "staff" | "daily", "date": "2026-12-16", "rows": [...]}
+    {"kind": "status", "state": "ok" | "login" | "error", "message": "..."}
 
 الرمز يحدد المنصة: لا يُرسَل اسمها في الحمولة فيُزوَّر.
 """
@@ -55,9 +56,17 @@ class CourierKpiIngest(http.Controller):
                           400)
         kind = data.get('kind')
         rows = data.get('rows')
+        if kind == 'status':
+            # الوكيل يبلغ حاله: انتهت جلسة البوابة، أو خطأ، أو يعمل.
+            state = data.get('state')
+            if state not in ('ok', 'login', 'error'):
+                return _reply({'ok': False, 'error': 'state must be "ok", '
+                               '"login" or "error"'}, 400)
+            platform._agent_report(state, str(data.get('message') or ''))
+            return _reply({'ok': True})
         if kind not in ('staff', 'daily'):
-            return _reply({'ok': False,
-                           'error': 'kind must be "staff" or "daily"'}, 400)
+            return _reply({'ok': False, 'error': 'kind must be "staff", '
+                           '"daily" or "status"'}, 400)
         if not isinstance(rows, list) or len(rows) > MAX_ROWS:
             return _reply({'ok': False, 'error': 'rows must be a list of at '
                            'most %d items' % MAX_ROWS}, 400)
@@ -75,6 +84,7 @@ class CourierKpiIngest(http.Controller):
         batch = env['courier.kpi.batch']._receive(
             platform, kind, rows, 'agent', day=day,
             company=platform.company_id)
+        platform._agent_report('ok')
         _logger.info('courier_kpi: %s batch %s from %s - %d rows, '
                      '%d errors', kind, batch.name, platform.code,
                      batch.row_count, batch.error_count)
