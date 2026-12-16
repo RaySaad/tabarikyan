@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- صفحةٌ في الدفتر لا xpath على زرٍّ يضيفه موديولٌ آخر: الدفتر من
+         نواة hr نفسها، فلا ترتيب أولويات يُسقط الإلحاق. -->
+    <record id="view_hr_employee_form_courier_kpi" model="ir.ui.view">
+        <field name="name">hr.employee.form.courier_kpi</field>
+        <field name="model">hr.employee</field>
+        <field name="inherit_id" ref="hr.view_employee_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="Delivery Platforms" name="courier_kpi"
+                      groups="courier_kpi.group_kpi_user">
+                    <field name="courier_kpi_account_ids" readonly="1">
+                        <list>
+                            <field name="platform_id"/>
+                            <field name="external_ref"/>
+                            <field name="name"/>
+                            <field name="link_state" widget="badge"/>
+                            <field name="platform_state"/>
+                        </list>
+                    </field>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

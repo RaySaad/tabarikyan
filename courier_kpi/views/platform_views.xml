@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_courier_kpi_platform_list" model="ir.ui.view">
+        <field name="name">courier.kpi.platform.list</field>
+        <field name="model">courier.kpi.platform</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="sequence" widget="handle"/>
+                <field name="name"/>
+                <field name="code"/>
+                <field name="adapter"/>
+                <field name="account_count" string="Accounts"/>
+                <field name="review_count" string="To Link"
+                       decoration-warning="review_count &gt; 0"/>
+                <field name="last_sync_at"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_courier_kpi_platform_form" model="ir.ui.view">
+        <field name="name">courier.kpi.platform.form</field>
+        <field name="model">courier.kpi.platform</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_generate_token" type="object"
+                            string="Generate Agent Token" class="btn-primary"
+                            groups="courier_kpi.group_kpi_manager"
+                            confirm="A new token stops the agent that uses the current one until it receives the new token. Continue?"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_accounts" type="object"
+                                class="oe_stat_button" icon="fa-id-card-o">
+                            <field name="account_count" widget="statinfo"
+                                   string="Accounts"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Keeta"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="code"/>
+                            <field name="adapter"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="active" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="token_hint"/>
+                            <field name="last_sync_at"/>
+                            <field name="review_count" string="Accounts to Link"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_courier_kpi_platform" model="ir.actions.act_window">
+        <field name="name">Platforms</field>
+        <field name="res_model">courier.kpi.platform</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'active_test': False}</field>
+    </record>
+</odoo>

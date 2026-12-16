@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_courier_kpi_token_wizard_form" model="ir.ui.view">
+        <field name="name">courier.kpi.token.wizard.form</field>
+        <field name="model">courier.kpi.token.wizard</field>
+        <field name="arch" type="xml">
+            <form>
+                <div class="alert alert-warning" role="alert">
+                    Copy this token into the agent now. It is shown only once:
+                    Odoo keeps only its fingerprint.
+                </div>
+                <group>
+                    <field name="platform_id"/>
+                    <field name="token" widget="CopyClipboardChar"/>
+                </group>
+                <footer>
+                    <button string="Done" special="cancel" class="btn-primary"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

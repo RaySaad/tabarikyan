@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- كل القوائم هنا، ويُحمَّل الملف آخراً فتكون الإجراءات موجودةً قبله. -->
+<odoo>
+    <menuitem id="menu_courier_kpi_root" name="Courier KPI"
+              sequence="12" action="action_courier_kpi_dashboard"
+              web_icon="courier_kpi,static/description/icon.png"
+              groups="courier_kpi.group_kpi_user"/>
+
+    <menuitem id="menu_courier_kpi_dashboard" name="Dashboard"
+              parent="menu_courier_kpi_root"
+              action="action_courier_kpi_dashboard" sequence="1"/>
+
+    <menuitem id="menu_courier_kpi_performance" name="Performance"
+              parent="menu_courier_kpi_root" sequence="2"/>
+    <menuitem id="menu_courier_kpi_scorecards" name="Scorecards"
+              parent="menu_courier_kpi_performance"
+              action="action_courier_kpi_scorecard" sequence="1"/>
+    <menuitem id="menu_courier_kpi_daily" name="Daily Performance"
+              parent="menu_courier_kpi_performance"
+              action="action_courier_kpi_daily" sequence="2"/>
+    <menuitem id="menu_courier_kpi_periods" name="KPI Periods"
+              parent="menu_courier_kpi_performance"
+              action="action_courier_kpi_period" sequence="3"/>
+
+    <menuitem id="menu_courier_kpi_couriers" name="Couriers"
+              parent="menu_courier_kpi_root" sequence="3"/>
+    <menuitem id="menu_courier_kpi_accounts" name="Courier Accounts"
+              parent="menu_courier_kpi_couriers"
+              action="action_courier_kpi_account" sequence="1"/>
+    <menuitem id="menu_courier_kpi_to_link" name="Accounts to Link"
+              parent="menu_courier_kpi_couriers"
+              action="action_courier_kpi_account_to_link" sequence="2"
+              groups="courier_kpi.group_kpi_manager"/>
+
+    <menuitem id="menu_courier_kpi_data" name="Data"
+              parent="menu_courier_kpi_root" sequence="4"
+              groups="courier_kpi.group_kpi_manager"/>
+    <menuitem id="menu_courier_kpi_import" name="Import Platform File"
+              parent="menu_courier_kpi_data"
+              action="action_courier_kpi_import_wizard" sequence="1"/>
+    <menuitem id="menu_courier_kpi_batches" name="Import Batches"
+              parent="menu_courier_kpi_data"
+              action="action_courier_kpi_batch" sequence="2"/>
+
+    <menuitem id="menu_courier_kpi_config" name="Configuration"
+              parent="menu_courier_kpi_root" sequence="9"
+              groups="courier_kpi.group_kpi_manager"/>
+    <menuitem id="menu_courier_kpi_platforms" name="Platforms"
+              parent="menu_courier_kpi_config"
+              action="action_courier_kpi_platform" sequence="1"/>
+    <menuitem id="menu_courier_kpi_indicators" name="KPIs"
+              parent="menu_courier_kpi_config"
+              action="action_courier_kpi_indicator" sequence="2"/>
+    <menuitem id="menu_courier_kpi_bands" name="Performance Bands"
+              parent="menu_courier_kpi_config"
+              action="action_courier_kpi_band" sequence="3"/>
+</odoo>

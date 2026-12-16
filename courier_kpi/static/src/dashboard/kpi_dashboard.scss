@@ -1,0 +1,167 @@
+// لونٌ واحد للسلسلة، والباقي من ألوان النص والحدود في الواجهة نفسها:
+// فيتبع الوضع الداكن بلا قلبٍ آلي، ولا يُلبس النصُّ لونَ السلسلة.
+$o-kpi-series: #3b7dd8;
+
+.o_courier_kpi_dashboard {
+    background-color: var(--bs-tertiary-bg, #f5f6f8);
+
+    .o_kpi_tile,
+    .o_kpi_card {
+        background-color: var(--bs-body-bg, #fff);
+        border: 1px solid var(--bs-border-color, #e5e7eb);
+        border-radius: 8px;
+        padding: 12px 16px;
+    }
+
+    .o_kpi_tile {
+        height: 100%;
+
+        &.o_kpi_tile_link {
+            cursor: pointer;
+
+            &:hover {
+                border-color: $o-kpi-series;
+            }
+        }
+    }
+
+    .o_kpi_tile_label {
+        color: var(--bs-secondary-color, #6b7280);
+        font-size: 0.85rem;
+    }
+
+    .o_kpi_tile_value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        line-height: 1.2;
+        margin: 4px 0 2px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .o_kpi_tile_note {
+        color: var(--bs-secondary-color, #6b7280);
+        font-size: 0.78rem;
+    }
+
+    .o_kpi_card_title {
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+
+    .o_kpi_row {
+        cursor: pointer;
+    }
+
+    td,
+    th {
+        font-variant-numeric: tabular-nums;
+    }
+
+    // ----------------------------- الشرائح -----------------------------
+    .o_kpi_band_row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 10px 0;
+    }
+
+    .o_kpi_band_name {
+        min-width: 130px;
+        justify-content: center;
+    }
+
+    .o_kpi_band_track {
+        flex: 1;
+        height: 10px;
+        border-radius: 5px;
+        background-color: var(--bs-secondary-bg, #eef0f3);
+        overflow: hidden;
+    }
+
+    .o_kpi_band_fill {
+        height: 100%;
+        border-radius: 5px;
+        background-color: $o-kpi-series;
+    }
+
+    .o_kpi_band_count {
+        min-width: 2.5em;
+        text-align: end;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+    }
+}
+
+// ------------------------------ الرسم ------------------------------
+.o_kpi_chart {
+    // الرسم يُقرأ من اليسار إلى اليمين كالأرقام، حتى في واجهةٍ عربية.
+    direction: ltr;
+
+    text {
+        font-size: 11px;
+        fill: var(--bs-secondary-color, #6b7280);
+    }
+
+    .o_kpi_grid line {
+        stroke: var(--bs-border-color, #e5e7eb);
+        stroke-width: 1;
+    }
+
+    .o_kpi_axis {
+        stroke: var(--bs-secondary-color, #9ca3af);
+        stroke-width: 1;
+    }
+
+    .o_kpi_bar {
+        fill: $o-kpi-series;
+        transition: opacity 0.12s;
+
+        &.o_kpi_dim {
+            opacity: 0.45;
+        }
+    }
+
+    .o_kpi_line {
+        fill: none;
+        stroke: $o-kpi-series;
+        stroke-width: 2;
+        stroke-linejoin: round;
+        stroke-linecap: round;
+    }
+
+    .o_kpi_dot {
+        fill: $o-kpi-series;
+    }
+
+    .o_kpi_marker {
+        fill: $o-kpi-series;
+        stroke: var(--bs-body-bg, #fff);
+        stroke-width: 2;
+    }
+
+    .o_kpi_crosshair {
+        stroke: var(--bs-secondary-color, #9ca3af);
+        stroke-dasharray: 3 3;
+    }
+
+    .o_kpi_hit {
+        fill: transparent;
+    }
+
+    .o_kpi_tip {
+        position: absolute;
+        transform: translate(8px, -50%);
+        pointer-events: none;
+        white-space: nowrap;
+        background-color: var(--bs-body-bg, #fff);
+        border: 1px solid var(--bs-border-color, #e5e7eb);
+        border-radius: 6px;
+        padding: 4px 8px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+        font-variant-numeric: tabular-nums;
+
+        &.o_kpi_tip_flip {
+            transform: translate(calc(-100% - 8px), -50%);
+        }
+    }
+}

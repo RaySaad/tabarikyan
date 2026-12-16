@@ -1,0 +1,59 @@
+# -*- coding: utf-8 -*-
+"""الصيغة الموحّدة: سطرٌ لكل حسابِ مندوبٍ في كل يوم.
+
+كل منصةٍ تملأ ما عندها وتترك الباقي صفراً - Keeta تعطي الحضور والطلبات،
+وغيرها قد يعطي الطلبات وحدها. والمؤشر الذي لا مقام له عند مندوبٍ
+(ساعات مطلوبة صفر مثلاً) يُستبعد من درجته ولا يُحسب صفراً عليه.
+"""
+from odoo import fields, models
+
+# ما يُجمع من السطر اليومي إلى بطاقة الفترة واللوحة - مصدرٌ واحد للاثنين.
+SUM_FIELDS = (
+    'orders_delivered', 'orders_cancelled', 'required_days', 'present_days',
+    'required_hours', 'worked_hours', 'effective_hours', 'leave_count',
+    'leave_hours', 'late_count', 'late_minutes', 'early_leave_count',
+    'early_leave_minutes', 'missed_punches',
+)
+
+
+class CourierKpiDaily(models.Model):
+    _name = 'courier.kpi.daily'
+    _description = 'Courier Daily Performance'
+    _order = 'date desc, id desc'
+
+    account_id = fields.Many2one(
+        'courier.kpi.account', string='Courier Account', required=True,
+        ondelete='cascade', index=True)
+    date = fields.Date(string='Date', required=True, index=True)
+    platform_id = fields.Many2one(
+        related='account_id.platform_id', store=True, index=True,
+        string='Platform')
+    # مخزَّنٌ مرتبط: حين يُربط الحساب بموظفٍ متأخراً تنتقل إليه أيامه
+    # السابقة كلُّها تلقائياً - لا إعادة استيراد.
+    employee_id = fields.Many2one(
+        related='account_id.employee_id', store=True, index=True,
+        string='Employee')
+    company_id = fields.Many2one(
+        related='account_id.company_id', store=True, index=True,
+        string='Company')
+    batch_id = fields.Many2one(
+        'courier.kpi.batch', string='Import Batch', ondelete='set null')
+
+    orders_delivered = fields.Integer(string='Delivered Orders')
+    orders_cancelled = fields.Integer(string='Cancelled Orders')
+    required_days = fields.Float(string='Scheduled Days')
+    present_days = fields.Float(string='Attended Days')
+    required_hours = fields.Float(string='Scheduled Hours')
+    worked_hours = fields.Float(string='Attended Hours')
+    effective_hours = fields.Float(string='Effective Hours')
+    leave_count = fields.Integer(string='Leaves')
+    leave_hours = fields.Float(string='Leave Hours')
+    late_count = fields.Integer(string='Late Arrivals')
+    late_minutes = fields.Float(string='Late Duration')
+    early_leave_count = fields.Integer(string='Early Leaves')
+    early_leave_minutes = fields.Float(string='Early Leave Duration')
+    missed_punches = fields.Integer(string='Missed Check-ins/outs')
+
+    _account_date_uniq = models.Constraint(
+        'unique(account_id, date)',
+        'This courier account already has a row for this day.')

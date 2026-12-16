@@ -1,0 +1,118 @@
+# -*- coding: utf-8 -*-
+import datetime as dt
+
+from odoo.exceptions import UserError
+from odoo.tests import new_test_user, tagged
+
+from odoo.addons.courier_kpi.models.indicator import achievement
+
+from .common import KEETA_STAFF, KpiCase
+
+# سنةٌ بعيدة: قاعدةٌ فيها بياناتٌ حقيقية لشهرنا لا تختلط بأرقام الاختبار.
+DAY1, DAY2 = dt.date(2031, 1, 1), dt.date(2031, 1, 2)
+
+
+def _day(ref, orders, worked=10.0, late=0, present=1):
+    return {'riderId': ref, 'Total Delivery Orders': orders,
+            'Required Attendance Days': 1, 'Actual Attendance Days': present,
+            'Required Attendance Duration (hours)': 10,
+            'Actual Attendance Duration (hours)': worked,
+            'Late arrival count': late}
+
+
+@tagged('post_install', '-at_install')
+class TestScorecard(KpiCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.marwan = cls._employee('Marwan', '2612345606')
+        cls.ali = cls._employee('Ali', '2799999911')
+        cls.env['courier.kpi.batch']._receive(cls.keeta, 'staff', [
+            KEETA_STAFF,
+            dict(KEETA_STAFF, riderId=777, staffId=2, name='ALI',
+                 identityId='27******11', mobile=''),
+        ], 'file')
+        cls.period = cls.env['courier.kpi.period'].create({
+            'name': '2031-01', 'date_from': dt.date(2031, 1, 1),
+            'date_to': dt.date(2031, 1, 31)})
+
+    def test_achievement_is_capped_and_lower_is_better_inverts(self):
+        self.assertEqual(achievement(30, 20, False, 1.2), 1.2)
+        self.assertEqual(achievement(10, 20, False, 1.2), 0.5)
+        self.assertEqual(achievement(10, 5, True, 1.2), 0.5)
+        self.assertEqual(achievement(0, 5, True, 1.2), 1.2,
+                         'صفر تأخيرٍ تحقيقٌ كامل حتى السقف')
+        self.assertIsNone(achievement(None, 5, False, 1.2))
+
+    def test_the_period_ranks_couriers_by_score(self):
+        self._daily([_day(421155, 25), _day(777, 10, worked=6, late=1)],
+                    DAY1)
+        self._daily([_day(421155, 22), _day(777, 12, worked=8)], DAY2)
+        self.period.action_compute()
+        cards = self.period.scorecard_ids
+        self.assertEqual(len(cards), 2)
+        best = cards.filtered(lambda c: c.employee_id == self.marwan)
+        worst = cards.filtered(lambda c: c.employee_id == self.ali)
+        self.assertEqual(best.rank, 1)
+        self.assertEqual(worst.rank, 2)
+        self.assertEqual(best.orders_delivered, 47)
+        self.assertGreater(best.score, worst.score)
+        # مروان: إنتاجية 23.5/20 = 117.5% (تحت السقف)، حضور 100/95،
+        # ساعات 100/95، بلا تأخير ولا بصمة ناقصة → سقف 120%.
+        self.assertAlmostEqual(best.score, (40 * 1.175 + 25 * 100 / 95
+                                            + 15 * 100 / 95 + 10 * 1.2
+                                            + 10 * 1.2) / 100 * 100, 1)
+        self.assertEqual(best.band_id, self.env.ref('courier_kpi.band_excellent'))
+        self.assertEqual(len(best.line_ids), 5)
+
+    def test_rows_of_an_unlinked_account_wait_and_join_when_linked(self):
+        stranger = self.env['courier.kpi.account'].create({
+            'platform_id': self.keeta.id, 'external_ref': '31'})
+        self._daily([_day(31, 15)], DAY1)
+        self.period.action_compute()
+        self.assertFalse(self.period.scorecard_ids)
+        late_hire = self._employee('Late Hire', '1000000001')
+        stranger.employee_id = late_hire
+        self.period.action_compute()
+        self.assertEqual(self.period.scorecard_ids.employee_id, late_hire,
+                         'أيام الحساب السابقة تنتقل إلى الموظف بالربط')
+
+    def test_a_closed_period_is_not_recomputed(self):
+        self.period.action_close()
+        with self.assertRaises(UserError):
+            self.period.action_compute()
+
+    def test_a_daily_row_is_updated_not_duplicated(self):
+        self._daily([_day(421155, 5)], DAY1)
+        self._daily([_day(421155, 9)], DAY1)
+        rows = self.env['courier.kpi.daily'].search(
+            [('employee_id', '=', self.marwan.id)])
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows.orders_delivered, 9)
+
+    def test_the_dashboard_agrees_with_the_scorecard(self):
+        self._daily([_day(421155, 25), _day(777, 10, worked=6, late=1)],
+                    DAY1)
+        self.period.action_compute()
+        viewer = new_test_user(self.env, 'kpi_viewer',
+                               groups='courier_kpi.group_kpi_user')
+        data = self.env['courier.kpi.dashboard'].with_user(
+            viewer).get_data('2031-01-01', '2031-01-31')
+        self.assertEqual(data['totals']['orders'], 35)
+        self.assertEqual(data['totals']['couriers'], 2)
+        self.assertEqual(len(data['series']), 31)
+        top = data['top'][0]
+        card = self.period.scorecard_ids.filtered(
+            lambda c: c.employee_id.id == top['employee_id'])
+        self.assertAlmostEqual(top['score'], card.score, 1)
+        self.assertEqual(top['name'], 'Marwan',
+                         'المتابع بلا صلاحية موارد بشرية يرى الاسم')
+
+    def test_the_cron_creates_and_computes_the_current_month(self):
+        self.env['courier.kpi.period']._cron_compute_current()
+        today = dt.date.today()
+        period = self.env['courier.kpi.period'].search([
+            ('date_from', '=', today.replace(day=1)),
+            ('company_id', '=', self.env.company.id)])
+        self.assertTrue(period.computed_at)

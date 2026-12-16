@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+        <record id="seq_courier_kpi_batch" model="ir.sequence">
+            <field name="name">Courier KPI import batch</field>
+            <field name="code">courier.kpi.batch</field>
+            <field name="prefix">KPI/%(year)s/</field>
+            <field name="padding">5</field>
+            <field name="company_id" eval="False"/>
+        </record>
+    </data>
+
+    <!-- نقطة بداية تُعدَّل من الإعدادات، فلا يُعاد كتابتها عند الترقية. -->
+    <data noupdate="1">
+        <record id="platform_keeta" model="courier.kpi.platform">
+            <field name="name">Keeta</field>
+            <field name="code">keeta</field>
+            <field name="adapter">keeta</field>
+            <field name="sequence">1</field>
+            <field name="color">10</field>
+        </record>
+
+        <record id="indicator_orders_per_day" model="courier.kpi.indicator">
+            <field name="name">Productivity</field>
+            <field name="sequence">1</field>
+            <field name="metric">orders_per_day</field>
+            <field name="target">20</field>
+            <field name="weight">40</field>
+        </record>
+        <record id="indicator_presence" model="courier.kpi.indicator">
+            <field name="name">Attendance</field>
+            <field name="sequence">2</field>
+            <field name="metric">presence_rate</field>
+            <field name="target">95</field>
+            <field name="weight">25</field>
+        </record>
+        <record id="indicator_hours" model="courier.kpi.indicator">
+            <field name="name">Working Hours</field>
+            <field name="sequence">3</field>
+            <field name="metric">hours_rate</field>
+            <field name="target">95</field>
+            <field name="weight">15</field>
+        </record>
+        <record id="indicator_late" model="courier.kpi.indicator">
+            <field name="name">Punctuality</field>
+            <field name="sequence">4</field>
+            <field name="metric">late_rate</field>
+            <field name="target">5</field>
+            <field name="weight">10</field>
+        </record>
+        <record id="indicator_missed_punch" model="courier.kpi.indicator">
+            <field name="name">Check-in Discipline</field>
+            <field name="sequence">5</field>
+            <field name="metric">missed_punch_rate</field>
+            <field name="target">5</field>
+            <field name="weight">10</field>
+        </record>
+
+        <record id="band_excellent" model="courier.kpi.band">
+            <field name="name">Excellent</field>
+            <field name="min_score">90</field>
+            <field name="color">10</field>
+        </record>
+        <record id="band_good" model="courier.kpi.band">
+            <field name="name">Good</field>
+            <field name="min_score">75</field>
+            <field name="color">4</field>
+        </record>
+        <record id="band_fair" model="courier.kpi.band">
+            <field name="name">Needs Improvement</field>
+            <field name="min_score">60</field>
+            <field name="color">2</field>
+        </record>
+        <record id="band_poor" model="courier.kpi.band">
+            <field name="name">Poor</field>
+            <field name="min_score">0</field>
+            <field name="color">1</field>
+        </record>
+    </data>
+</odoo>

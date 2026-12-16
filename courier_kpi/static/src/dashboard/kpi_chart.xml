@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="courier_kpi.KpiChart">
+        <div class="o_kpi_chart position-relative" t-on-mouseleave="onLeave">
+            <svg class="w-100 d-block" t-att-viewBox="'0 0 ' + W + ' ' + H" role="img">
+                <g class="o_kpi_grid">
+                    <t t-foreach="ticks" t-as="tick" t-key="tick_index">
+                        <line t-att-x1="PAD.left" t-att-x2="W - PAD.right"
+                              t-att-y1="tick.y" t-att-y2="tick.y"/>
+                        <text t-att-x="PAD.left - 6" t-att-y="tick.y + 4" text-anchor="end">
+                            <t t-esc="tick.label"/>
+                        </text>
+                    </t>
+                </g>
+                <g class="o_kpi_xlabels">
+                    <t t-foreach="props.points" t-as="p" t-key="p_index">
+                        <text t-if="p_index % labelEvery === 0" t-att-x="x(p_index)"
+                              t-att-y="H - 8" text-anchor="middle">
+                            <t t-esc="p.label"/>
+                        </text>
+                    </t>
+                </g>
+                <t t-if="props.kind === 'line'">
+                    <polyline t-foreach="lineSegments" t-as="seg" t-key="seg_index"
+                              class="o_kpi_line" t-att-points="seg"/>
+                    <t t-foreach="props.points" t-as="p" t-key="p_index">
+                        <circle t-if="p.value !== null and p.value !== undefined"
+                                class="o_kpi_dot" t-att-cx="x(p_index)" t-att-cy="y(p.value)" r="2.5"/>
+                    </t>
+                    <t t-if="hovered and hovered.cy !== null">
+                        <line class="o_kpi_crosshair" t-att-x1="hovered.cx" t-att-x2="hovered.cx"
+                              t-att-y1="PAD.top" t-att-y2="H - PAD.bottom"/>
+                        <circle class="o_kpi_marker" t-att-cx="hovered.cx" t-att-cy="hovered.cy" r="5"/>
+                    </t>
+                </t>
+                <t t-else="">
+                    <t t-foreach="props.points" t-as="p" t-key="p_index">
+                        <path t-if="p.value" t-att-d="barPath(p_index, p.value)"
+                              t-attf-class="o_kpi_bar #{state.hover >= 0 and state.hover !== p_index ? 'o_kpi_dim' : ''}"/>
+                    </t>
+                </t>
+                <line class="o_kpi_axis" t-att-x1="PAD.left" t-att-x2="W - PAD.right"
+                      t-att-y1="H - PAD.bottom" t-att-y2="H - PAD.bottom"/>
+                <t t-foreach="props.points" t-as="p" t-key="p_index">
+                    <rect class="o_kpi_hit" t-att-x="PAD.left + slot * p_index" t-att-y="PAD.top"
+                          t-att-width="slot" t-att-height="plotH"
+                          t-on-mouseenter="() => this.onEnter(p_index)"/>
+                </t>
+            </svg>
+            <div t-if="hovered" t-attf-class="o_kpi_tip #{hovered.flip ? 'o_kpi_tip_flip' : ''}"
+                 t-attf-style="left: #{hovered.left}%; top: #{hovered.top / H * 100}%;">
+                <div class="text-muted small"><t t-esc="hovered.tip"/></div>
+                <div class="fw-bold"><t t-esc="hovered.value"/></div>
+            </div>
+        </div>
+    </t>
+</templates>

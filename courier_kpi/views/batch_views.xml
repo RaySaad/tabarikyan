@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_courier_kpi_batch_list" model="ir.ui.view">
+        <field name="name">courier.kpi.batch.list</field>
+        <field name="model">courier.kpi.batch</field>
+        <field name="arch" type="xml">
+            <list create="0"
+                  decoration-danger="state == 'failed'"
+                  decoration-warning="state == 'partial'">
+                <field name="name"/>
+                <field name="create_date" string="Received"/>
+                <field name="platform_id"/>
+                <field name="kind"/>
+                <field name="source"/>
+                <field name="date"/>
+                <field name="row_count"/>
+                <field name="created_count"/>
+                <field name="updated_count"/>
+                <field name="error_count"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-warning="state == 'partial'"
+                       decoration-danger="state == 'failed'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_courier_kpi_batch_form" model="ir.ui.view">
+        <field name="name">courier.kpi.batch.form</field>
+        <field name="model">courier.kpi.batch</field>
+        <field name="arch" type="xml">
+            <form create="0">
+                <header>
+                    <button name="action_process" type="object" string="Process Again"
+                            class="btn-primary"
+                            confirm="The received rows are read again. Accounts and daily rows are updated, not duplicated. Continue?"/>
+                    <button name="action_open_rows" type="object" string="Daily Rows"
+                            invisible="kind != 'daily'"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_title"><h1><field name="name"/></h1></div>
+                    <group>
+                        <group>
+                            <field name="platform_id" readonly="1"/>
+                            <field name="kind" readonly="1"/>
+                            <field name="source" readonly="1"/>
+                            <field name="date" readonly="1"/>
+                            <field name="company_id" readonly="1" groups="base.group_multi_company"/>
+                        </group>
+                        <group>
+                            <field name="row_count"/>
+                            <field name="created_count"/>
+                            <field name="updated_count"/>
+                            <field name="error_count"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Log" name="log" invisible="not log">
+                            <field name="log" nolabel="1"/>
+                        </page>
+                        <page string="Received Rows" name="payload">
+                            <field name="payload" nolabel="1" class="text-break"/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_courier_kpi_batch" model="ir.actions.act_window">
+        <field name="name">Import Batches</field>
+        <field name="res_model">courier.kpi.batch</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

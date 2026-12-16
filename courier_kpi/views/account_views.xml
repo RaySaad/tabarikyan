@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_courier_kpi_account_list" model="ir.ui.view">
+        <field name="name">courier.kpi.account.list</field>
+        <field name="model">courier.kpi.account</field>
+        <field name="arch" type="xml">
+            <list decoration-warning="link_state == 'review'"
+                  decoration-muted="platform_state == 'left'">
+                <field name="platform_id"/>
+                <field name="external_ref"/>
+                <field name="name"/>
+                <field name="identity_masked"/>
+                <field name="mobile_masked" optional="hide"/>
+                <field name="login" optional="hide"/>
+                <field name="city" optional="show"/>
+                <field name="store" optional="hide"/>
+                <field name="employee_id"/>
+                <field name="link_state" widget="badge"
+                       decoration-success="link_state in ('auto', 'manual')"
+                       decoration-warning="link_state == 'review'"
+                       decoration-danger="link_state == 'unlinked'"/>
+                <field name="platform_state" optional="show"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_courier_kpi_account_form" model="ir.ui.view">
+        <field name="name">courier.kpi.account.form</field>
+        <field name="model">courier.kpi.account</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_match" type="object" string="Match by Iqama"
+                            class="btn-primary"
+                            invisible="link_state not in ('unlinked', 'review')"
+                            groups="courier_kpi.group_kpi_manager"/>
+                    <button name="action_unlink_employee" type="object"
+                            string="Remove Link"
+                            invisible="not employee_id"
+                            groups="courier_kpi.group_kpi_manager"
+                            confirm="Daily rows of this account will no longer count for the employee. Continue?"/>
+                    <field name="link_state" widget="statusbar"
+                           statusbar_visible="unlinked,review,auto,manual"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Name on platform"/></h1>
+                    </div>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="link_state != 'review'">
+                        More than one employee fits this iqama. Pick the right one
+                        in <b>Employee</b> below.
+                    </div>
+                    <group>
+                        <group string="On the Platform">
+                            <field name="platform_id"/>
+                            <field name="external_ref"/>
+                            <field name="staff_code"/>
+                            <field name="login"/>
+                            <field name="identity_masked"/>
+                            <field name="mobile_masked"/>
+                        </group>
+                        <group string="In Odoo">
+                            <field name="employee_id"
+                                   options="{'no_create': True}"/>
+                            <field name="candidate_ids" widget="many2many_tags"
+                                   invisible="not candidate_ids" readonly="1"/>
+                            <field name="city"/>
+                            <field name="store"/>
+                            <field name="platform_state"/>
+                            <field name="joined_on"/>
+                            <field name="left_on"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Daily Performance" name="daily">
+                            <field name="daily_ids" readonly="1">
+                                <list>
+                                    <field name="date"/>
+                                    <field name="orders_delivered"/>
+                                    <field name="present_days"/>
+                                    <field name="worked_hours" widget="float_time"/>
+                                    <field name="late_count"/>
+                                    <field name="missed_punches"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_courier_kpi_account_search" model="ir.ui.view">
+        <field name="name">courier.kpi.account.search</field>
+        <field name="model">courier.kpi.account</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="external_ref"/>
+                <field name="identity_masked"/>
+                <field name="employee_id"/>
+                <field name="platform_id"/>
+                <filter name="to_link" string="To Link"
+                        domain="[('link_state', 'in', ('unlinked', 'review'))]"/>
+                <filter name="review" string="Needs Review"
+                        domain="[('link_state', '=', 'review')]"/>
+                <filter name="linked" string="Linked"
+                        domain="[('link_state', 'in', ('auto', 'manual'))]"/>
+                <separator/>
+                <filter name="working" string="Working"
+                        domain="[('platform_state', '=', 'active')]"/>
+                <group>
+                    <filter name="group_platform" string="Platform"
+                            context="{'group_by': 'platform_id'}"/>
+                    <filter name="group_link" string="Link"
+                            context="{'group_by': 'link_state'}"/>
+                    <filter name="group_city" string="City"
+                            context="{'group_by': 'city'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_courier_kpi_account" model="ir.actions.act_window">
+        <field name="name">Courier Accounts</field>
+        <field name="res_model">courier.kpi.account</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_working': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No courier accounts yet</p>
+            <p>Accounts arrive from the agent or from an imported couriers file,
+               and are linked to employees by iqama.</p>
+        </field>
+    </record>
+
+    <record id="action_courier_kpi_account_to_link" model="ir.actions.act_window">
+        <field name="name">Accounts to Link</field>
+        <field name="res_model">courier.kpi.account</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_to_link': 1, 'search_default_working': 1}</field>
+    </record>
+
+    <record id="action_server_courier_kpi_account_match" model="ir.actions.server">
+        <field name="name">Match by Iqama</field>
+        <field name="model_id" ref="model_courier_kpi_account"/>
+        <field name="binding_model_id" ref="model_courier_kpi_account"/>
+        <field name="binding_view_types">list</field>
+        <field name="group_ids" eval="[(4, ref('courier_kpi.group_kpi_manager'))]"/>
+        <field name="state">code</field>
+        <field name="code">records.action_match()</field>
+    </record>
+</odoo>

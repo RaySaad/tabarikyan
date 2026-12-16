@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ============================ الفترات ============================ -->
+    <record id="view_courier_kpi_period_list" model="ir.ui.view">
+        <field name="name">courier.kpi.period.list</field>
+        <field name="model">courier.kpi.period</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state == 'closed'">
+                <field name="name"/>
+                <field name="date_from"/>
+                <field name="date_to"/>
+                <field name="scorecard_count" string="Scorecards"/>
+                <field name="computed_at"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'open'"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_courier_kpi_period_form" model="ir.ui.view">
+        <field name="name">courier.kpi.period.form</field>
+        <field name="model">courier.kpi.period</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_compute" type="object" string="Compute Scorecards"
+                            class="btn-primary" invisible="state != 'open'"
+                            groups="courier_kpi.group_kpi_manager"/>
+                    <button name="action_close" type="object" string="Close Period"
+                            invisible="state != 'open'"
+                            groups="courier_kpi.group_kpi_manager"
+                            confirm="A closed period keeps its scorecards as they are and is no longer recomputed. Continue?"/>
+                    <button name="action_reopen" type="object" string="Reopen"
+                            invisible="state != 'closed'"
+                            groups="courier_kpi.group_kpi_manager"/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_scorecards" type="object"
+                                class="oe_stat_button" icon="fa-trophy">
+                            <field name="scorecard_count" widget="statinfo"
+                                   string="Scorecards"/>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. 2026-12"/></h1>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="date_from" readonly="state == 'closed'"/>
+                            <field name="date_to" readonly="state == 'closed'"/>
+                        </group>
+                        <group>
+                            <field name="computed_at"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_courier_kpi_period" model="ir.actions.act_window">
+        <field name="name">KPI Periods</field>
+        <field name="res_model">courier.kpi.period</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">The current month is created automatically</p>
+            <p>Every night the current month (and the previous one while it is open)
+               is computed from the daily performance.</p>
+        </field>
+    </record>
+
+    <!-- ============================ البطاقات ============================ -->
+    <record id="view_courier_kpi_scorecard_list" model="ir.ui.view">
+        <field name="name">courier.kpi.scorecard.list</field>
+        <field name="model">courier.kpi.scorecard</field>
+        <field name="arch" type="xml">
+            <list create="0">
+                <field name="period_id"/>
+                <field name="rank"/>
+                <field name="employee_id"/>
+                <field name="platform_names" optional="show"/>
+                <field name="orders_delivered" sum="Total"/>
+                <field name="present_days" sum="Total"/>
+                <field name="worked_hours" optional="show" sum="Total"/>
+                <field name="late_count" optional="show" sum="Total"/>
+                <field name="missed_punches" optional="hide" sum="Total"/>
+                <field name="score" avg="Average"/>
+                <field name="band_color" column_invisible="1"/>
+                <field name="band_id" widget="badge"
+                       options="{'color_field': 'band_color'}"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_courier_kpi_scorecard_form" model="ir.ui.view">
+        <field name="name">courier.kpi.scorecard.form</field>
+        <field name="model">courier.kpi.scorecard</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0">
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="employee_id"/></h1>
+                        <h3>
+                            <field name="score" class="me-2"/>
+                            <field name="band_color" invisible="1"/>
+                            <field name="band_id" widget="badge"
+                                   options="{'color_field': 'band_color'}"/>
+                        </h3>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="period_id"/>
+                            <field name="rank"/>
+                            <field name="platform_names"/>
+                        </group>
+                        <group>
+                            <field name="orders_delivered"/>
+                            <field name="present_days"/>
+                            <field name="required_days"/>
+                            <field name="worked_hours"/>
+                            <field name="required_hours"/>
+                            <field name="late_count"/>
+                            <field name="missed_punches"/>
+                        </group>
+                    </group>
+                    <field name="line_ids">
+                        <list>
+                            <field name="indicator_id"/>
+                            <field name="value"/>
+                            <field name="target"/>
+                            <field name="has_value" column_invisible="1"/>
+                            <field name="achievement"
+                                   decoration-success="achievement &gt;= 100"
+                                   decoration-danger="has_value and achievement &lt; 60"/>
+                            <field name="weight"/>
+                            <field name="contribution"/>
+                        </list>
+                    </field>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_courier_kpi_scorecard_search" model="ir.ui.view">
+        <field name="name">courier.kpi.scorecard.search</field>
+        <field name="model">courier.kpi.scorecard</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="period_id"/>
+                <field name="band_id"/>
+                <group>
+                    <filter name="group_period" string="Period"
+                            context="{'group_by': 'period_id'}"/>
+                    <filter name="group_band" string="Band"
+                            context="{'group_by': 'band_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_courier_kpi_scorecard" model="ir.actions.act_window">
+        <field name="name">Scorecards</field>
+        <field name="res_model">courier.kpi.scorecard</field>
+        <field name="view_mode">list,form</field>
+    </record>
+</odoo>

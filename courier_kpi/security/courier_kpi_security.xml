@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <data noupdate="0">
+
+        <record id="res_groups_privilege_courier_kpi" model="res.groups.privilege">
+            <field name="name">Courier KPI</field>
+            <field name="sequence">45</field>
+        </record>
+
+        <!-- المتابِع: اللوحة والبطاقات والأداء اليومي - قراءةً. -->
+        <record id="group_kpi_user" model="res.groups">
+            <field name="name">Viewer</field>
+            <field name="privilege_id" ref="res_groups_privilege_courier_kpi"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
+        <!-- المسؤول: زيادةً على ذلك - المنصات ورموز الوكيل، والاستيراد،
+             وربط الحسابات بالموظفين، وتعريف المؤشرات، وإقفال الفترات. -->
+        <record id="group_kpi_manager" model="res.groups">
+            <field name="name">Administrator</field>
+            <field name="privilege_id" ref="res_groups_privilege_courier_kpi"/>
+            <field name="implied_ids" eval="[(4, ref('group_kpi_user'))]"/>
+        </record>
+
+        <!-- مدير النظام يرث المسؤول: بلا هذا يُثبَّت الموديول ولا يستطيع
+             أحدٌ توليد رمز وكيل، فحصر الحقل (groups=) يسري على المدير. -->
+        <record id="base.group_system" model="res.groups">
+            <field name="implied_ids" eval="[(4, ref('group_kpi_manager'))]"/>
+        </record>
+
+        <!-- ======================= قواعد الشركات ======================= -->
+        <record id="rule_kpi_account_company" model="ir.rule">
+            <field name="name">Courier accounts: allowed companies</field>
+            <field name="model_id" ref="model_courier_kpi_account"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_kpi_daily_company" model="ir.rule">
+            <field name="name">Daily performance: allowed companies</field>
+            <field name="model_id" ref="model_courier_kpi_daily"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_kpi_period_company" model="ir.rule">
+            <field name="name">KPI periods: allowed companies</field>
+            <field name="model_id" ref="model_courier_kpi_period"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_kpi_scorecard_company" model="ir.rule">
+            <field name="name">Scorecards: allowed companies</field>
+            <field name="model_id" ref="model_courier_kpi_scorecard"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_kpi_batch_company" model="ir.rule">
+            <field name="name">Import batches: allowed companies</field>
+            <field name="model_id" ref="model_courier_kpi_batch"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+        <record id="rule_kpi_platform_company" model="ir.rule">
+            <field name="name">Platforms: allowed companies</field>
+            <field name="model_id" ref="model_courier_kpi_platform"/>
+            <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+        </record>
+
+    </data>
+</odoo>

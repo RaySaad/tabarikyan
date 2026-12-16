@@ -1,0 +1,214 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="courier_kpi.Dashboard">
+        <div class="o_courier_kpi_dashboard o_action h-100 overflow-auto p-3 p-lg-4">
+            <!-- المرشّحات في صفٍّ واحد فوق كل شيء -->
+            <div class="d-flex flex-wrap align-items-end gap-2 mb-3">
+                <h2 class="me-auto mb-0">Courier KPI</h2>
+                <div>
+                    <label class="form-label small text-muted mb-1" for="kpiPreset">Period</label>
+                    <select id="kpiPreset" class="form-select form-select-sm" t-on-change="onPreset">
+                        <t t-foreach="presets" t-as="preset" t-key="preset[0]">
+                            <option t-att-value="preset[0]" t-att-selected="state.preset === preset[0]">
+                                <t t-esc="preset[1]"/>
+                            </option>
+                        </t>
+                    </select>
+                </div>
+                <t t-if="state.preset === 'custom'">
+                    <div>
+                        <label class="form-label small text-muted mb-1" for="kpiFrom">From</label>
+                        <input id="kpiFrom" type="date" class="form-control form-control-sm"
+                               t-att-value="state.dateFrom" t-on-change="(ev) => this.onDate('dateFrom', ev)"/>
+                    </div>
+                    <div>
+                        <label class="form-label small text-muted mb-1" for="kpiTo">To</label>
+                        <input id="kpiTo" type="date" class="form-control form-control-sm"
+                               t-att-value="state.dateTo" t-on-change="(ev) => this.onDate('dateTo', ev)"/>
+                    </div>
+                </t>
+                <div>
+                    <label class="form-label small text-muted mb-1" for="kpiPlatform">Platform</label>
+                    <select id="kpiPlatform" class="form-select form-select-sm" t-on-change="onPlatform">
+                        <option value="" t-att-selected="!state.platformId">All platforms</option>
+                        <t t-if="state.data">
+                            <t t-foreach="state.data.platform_options" t-as="p" t-key="p.id">
+                                <option t-att-value="p.id" t-att-selected="state.platformId == p.id">
+                                    <t t-esc="p.name"/>
+                                </option>
+                            </t>
+                        </t>
+                    </select>
+                </div>
+                <button class="btn btn-sm btn-secondary" t-on-click="() => this.load()" title="Refresh">
+                    <i t-attf-class="fa fa-refresh #{state.loading ? 'fa-spin' : ''}"/>
+                </button>
+            </div>
+
+            <div t-if="state.error" class="alert alert-danger" role="alert"><t t-esc="state.error"/></div>
+
+            <t t-if="state.data">
+                <t t-set="d" t-value="state.data"/>
+                <!-- الحسابات غير المربوطة: أداؤها لا يُنسب لأحد حتى تُربط -->
+                <div t-if="d.totals.review_count or d.totals.unlinked_count"
+                     class="alert alert-warning d-flex flex-wrap align-items-center gap-2" role="alert">
+                    <i class="fa fa-link" aria-hidden="true"/>
+                    <span t-esc="linkMessage"/>
+                    <button class="btn btn-sm btn-warning ms-auto" t-on-click="openToLink">Link accounts</button>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_kpi_tile">
+                            <div class="o_kpi_tile_label">Active couriers</div>
+                            <div class="o_kpi_tile_value" t-esc="fmt(d.totals.couriers)"/>
+                            <div class="o_kpi_tile_note"><t t-esc="fmt(d.totals.accounts)"/> platform accounts</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_kpi_tile">
+                            <div class="o_kpi_tile_label">Delivered orders</div>
+                            <div class="o_kpi_tile_value" t-esc="fmt(d.totals.orders)"/>
+                            <div class="o_kpi_tile_note"><t t-esc="fmt(d.totals.present_days)"/> attended days</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_kpi_tile">
+                            <div class="o_kpi_tile_label">Orders per attended day</div>
+                            <div class="o_kpi_tile_value" t-esc="fmt(d.totals.orders_per_day)"/>
+                            <div class="o_kpi_tile_note">per courier</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_kpi_tile">
+                            <div class="o_kpi_tile_label">Attended hours</div>
+                            <div class="o_kpi_tile_value" t-esc="fmt(d.totals.hours_rate, '%')"/>
+                            <div class="o_kpi_tile_note">Attended days <t t-esc="fmt(d.totals.presence_rate, '%')"/></div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_kpi_tile">
+                            <div class="o_kpi_tile_label">Late arrivals</div>
+                            <div class="o_kpi_tile_value" t-esc="fmt(d.totals.late_count)"/>
+                            <div class="o_kpi_tile_note"><t t-esc="fmt(d.totals.missed_punches)"/> missed check-ins/outs</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-4 col-xl-2">
+                        <div class="o_kpi_tile o_kpi_tile_link" t-on-click="openScorecards" role="button">
+                            <div class="o_kpi_tile_label">Average score</div>
+                            <div class="o_kpi_tile_value" t-esc="fmt(d.totals.avg_score)"/>
+                            <div class="o_kpi_tile_note">out of 100</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-lg-6">
+                        <div class="o_kpi_card">
+                            <div class="o_kpi_card_title">Delivered orders per day</div>
+                            <KpiChart points="ordersPoints" kind="'bar'"/>
+                        </div>
+                    </div>
+                    <div class="col-lg-6">
+                        <div class="o_kpi_card">
+                            <div class="o_kpi_card_title">Attended hours % per day</div>
+                            <KpiChart points="hoursPoints" kind="'line'" unit="'%'" fixedMax="hoursMax"/>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3">
+                    <div class="col-lg-5">
+                        <div class="o_kpi_card h-100">
+                            <div class="o_kpi_card_title">Couriers by performance band</div>
+                            <div t-if="!bandTotal" class="text-muted small py-4 text-center">
+                                No scores yet in this period.
+                            </div>
+                            <t t-foreach="d.bands" t-as="band" t-key="band.name">
+                                <div class="o_kpi_band_row">
+                                    <span t-attf-class="o_tag o_tag_color_#{band.color} o_kpi_band_name">
+                                        <t t-esc="band.name"/>
+                                    </span>
+                                    <div class="o_kpi_band_track">
+                                        <div class="o_kpi_band_fill" t-attf-style="width: #{bandShare(band)}%"/>
+                                    </div>
+                                    <span class="o_kpi_band_count" t-esc="band.count"/>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+                    <div class="col-lg-7">
+                        <div class="o_kpi_card h-100">
+                            <div class="o_kpi_card_title">By platform</div>
+                            <table class="table table-sm align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th>Platform</th>
+                                        <th class="text-end">Accounts</th>
+                                        <th class="text-end">Delivered orders</th>
+                                        <th class="text-end">Attended hours</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-if="!d.platforms.length">
+                                        <td colspan="4" class="text-muted text-center py-3">No data in this period.</td>
+                                    </tr>
+                                    <tr t-foreach="d.platforms" t-as="p" t-key="p.id">
+                                        <td t-esc="p.name"/>
+                                        <td class="text-end" t-esc="fmt(p.couriers)"/>
+                                        <td class="text-end" t-esc="fmt(p.orders)"/>
+                                        <td class="text-end" t-esc="fmt(p.hours_rate, '%')"/>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <t t-foreach="['top', 'bottom']" t-as="block" t-key="block">
+                        <div class="col-lg-6" t-if="block === 'top' or d.bottom.length">
+                            <div class="o_kpi_card h-100">
+                                <div class="o_kpi_card_title">
+                                    <t t-if="block === 'top'">Top couriers</t>
+                                    <t t-else="">Lowest scores</t>
+                                </div>
+                                <table class="table table-sm table-hover align-middle mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th>Courier</th>
+                                            <th class="text-end">Orders</th>
+                                            <th class="text-end">Per day</th>
+                                            <th class="text-end">Hours</th>
+                                            <th class="text-end">Late</th>
+                                            <th class="text-end">Score</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-if="!d[block].length">
+                                            <td colspan="6" class="text-muted text-center py-3">
+                                                No linked couriers with data in this period.
+                                            </td>
+                                        </tr>
+                                        <tr t-foreach="d[block]" t-as="row" t-key="row.employee_id"
+                                            class="o_kpi_row" t-on-click="() => this.openEmployee(row)">
+                                            <td t-esc="row.name"/>
+                                            <td class="text-end" t-esc="fmt(row.orders)"/>
+                                            <td class="text-end" t-esc="fmt(row.orders_per_day)"/>
+                                            <td class="text-end" t-esc="fmt(row.hours_rate, '%')"/>
+                                            <td class="text-end" t-esc="fmt(row.late_count)"/>
+                                            <td class="text-end">
+                                                <span t-attf-class="o_tag o_tag_color_#{row.band_color} me-1" t-esc="row.band"/>
+                                                <b t-esc="fmt(row.score)"/>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </t>
+        </div>
+    </t>
+</templates>

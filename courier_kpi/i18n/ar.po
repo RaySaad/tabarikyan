@@ -1,0 +1,1522 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* courier_kpi
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20260606\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-16 21:13+0000\n"
+"PO-Revision-Date: 2026-12-16 21:13+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "%(count)s courier accounts are not linked to an employee."
+msgstr "%(count)s من حسابات المناديب غير مربوطة بموظف."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid ""
+"%(count)s courier accounts are not linked to an employee. Their %(orders)s "
+"orders in this period count for nobody yet."
+msgstr "%(count)s من حسابات المناديب غير مربوطة بموظف، وطلباتها في هذه الفترة (%(orders)s) لا تُحسب لأحد بعد."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/scorecard.py:0
+msgid "A closed period is not recomputed. Reopen it first."
+msgstr "الفترة المقفلة لا يُعاد حسابها. أعد فتحها أولاً."
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_period_form
+msgid ""
+"A closed period keeps its scorecards as they are and is no longer "
+"recomputed. Continue?"
+msgstr "الفترة المقفلة تحتفظ ببطاقاتها كما هي ولا يُعاد حسابها. هل تتابع؟"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
+msgid ""
+"A new token stops the agent that uses the current one until it receives the "
+"new token. Continue?"
+msgstr "الرمز الجديد يوقف الوكيل الذي يستعمل الرمز الحالي حتى يُعطى الجديد. هل تتابع؟"
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_platform__code
+msgid "A short unique code the agent uses, such as \"keeta\"."
+msgstr "رمز قصير فريد يستعمله الوكيل، مثل \"keeta\"."
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__account_count
+msgid "Account Count"
+msgstr "عدد الحسابات"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_list
+msgid "Accounts"
+msgstr "الحسابات"
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_account
+msgid ""
+"Accounts arrive from the agent or from an imported couriers file,\n"
+"               and are linked to employees by iqama."
+msgstr "تصل الحسابات من الوكيل أو من ملف مناديب مستورد، وتُربط بالموظفين برقم الإقامة."
+
+#. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_account_to_link
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_to_link
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
+msgid "Accounts to Link"
+msgstr "حسابات تحتاج ربطاً"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__achievement
+msgid "Achievement %"
+msgstr "نسبة التحقيق %"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__active
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__active
+msgid "Active"
+msgstr "نشط"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Active couriers"
+msgstr "المناديب النشطون"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__value
+msgid "Actual"
+msgstr "الفعلي"
+
+#. module: courier_kpi
+#: model:res.groups,name:courier_kpi.group_kpi_manager
+msgid "Administrator"
+msgstr "مسؤول"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__source__agent
+msgid "Agent"
+msgstr "الوكيل"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/platform.py:0
+#: model:ir.model,name:courier_kpi.model_courier_kpi_token_wizard
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__token_hint
+msgid "Agent Token"
+msgstr "رمز الوكيل"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "All platforms"
+msgstr "كل المنصات"
+
+#. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_platform_code_uniq
+msgid "Another platform already uses this code."
+msgstr "هذا الرمز مستعمل لمنصة أخرى."
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
+msgid "Archived"
+msgstr "مؤرشف"
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_account__identity_masked
+msgid "As the platform shows it, often masked like 26******06."
+msgstr "كما تعرضه المنصة، وغالباً يكون مخفياً بالشكل 26******06."
+
+#. module: courier_kpi
+#: model:courier.kpi.indicator,name:courier_kpi.indicator_presence
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_form
+msgid "Attendance"
+msgstr "الحضور"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__present_days
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__present_days
+msgid "Attended Days"
+msgstr "أيام الحضور"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__worked_hours
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__worked_hours
+msgid "Attended Hours"
+msgstr "ساعات الحضور"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Attended days"
+msgstr "أيام الحضور"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__presence_rate
+msgid "Attended days %"
+msgstr "نسبة أيام الحضور %"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Attended hours"
+msgstr "ساعات الحضور"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__hours_rate
+msgid "Attended hours %"
+msgstr "نسبة ساعات الحضور %"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Attended hours % per day"
+msgstr "نسبة ساعات الحضور لكل يوم"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_scorecard_list
+msgid "Average"
+msgstr "المتوسط"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Average score"
+msgstr "متوسط الدرجة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__band_id
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_scorecard_search
+msgid "Band"
+msgstr "الشريحة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__band_color
+msgid "Band Color"
+msgstr "لون الشريحة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__name
+msgid "Batch"
+msgstr "الدفعة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "By platform"
+msgstr "حسب المنصة"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_import_wizard_form
+msgid "Cancel"
+msgstr "إلغاء"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__orders_cancelled
+msgid "Cancelled Orders"
+msgstr "الطلبات الملغاة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__cap
+msgid "Cap %"
+msgstr "السقف %"
+
+#. module: courier_kpi
+#: model:courier.kpi.indicator,name:courier_kpi.indicator_missed_punch
+msgid "Check-in Discipline"
+msgstr "الالتزام بالبصمة"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/dashboard.py:0
+msgid "Choose a range of at most %s days."
+msgstr "اختر مدى لا يتجاوز %s يوماً."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/dashboard.py:0
+msgid "Choose a valid date range."
+msgstr "اختر مدى تاريخ صحيحاً."
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__city
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_search
+msgid "City"
+msgstr "المدينة"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_period_form
+msgid "Close Period"
+msgstr "إقفال الفترة"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_period__state__closed
+msgid "Closed"
+msgstr "مقفلة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__code
+msgid "Code"
+msgstr "الرمز"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__color
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__color
+msgid "Color"
+msgstr "اللون"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__company_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__company_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__company_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__company_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__company_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__company_id
+msgid "Company"
+msgstr "الشركة"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_period_form
+msgid "Compute Scorecards"
+msgstr "حساب البطاقات"
+
+#. module: courier_kpi
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_config
+msgid "Configuration"
+msgstr "الإعدادات"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__contribution
+msgid "Contribution"
+msgstr "المساهمة"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_token_wizard_form
+msgid ""
+"Copy this token into the agent now. It is shown only once:\n"
+"                    Odoo keeps only its fingerprint."
+msgstr "انسخ هذا الرمز إلى الوكيل الآن. يُعرض مرة واحدة فقط: أودو لا يحتفظ إلا ببصمته."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Courier"
+msgstr "المندوب"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__account_id
+msgid "Courier Account"
+msgstr "حساب المندوب"
+
+#. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_account
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__account_ids
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_accounts
+msgid "Courier Accounts"
+msgstr "حسابات المناديب"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_daily
+msgid "Courier Daily Performance"
+msgstr "الأداء اليومي للمندوب"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__external_ref
+msgid "Courier ID"
+msgstr "رقم المندوب"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model,name:courier_kpi.model_courier_kpi_indicator
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_root
+#: model:res.groups.privilege,name:courier_kpi.res_groups_privilege_courier_kpi
+msgid "Courier KPI"
+msgstr "مؤشرات أداء المناديب"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_dashboard
+msgid "Courier KPI Dashboard"
+msgstr "لوحة مؤشرات أداء المناديب"
+
+#. module: courier_kpi
+#: model:ir.actions.server,name:courier_kpi.cron_compute_current_period_ir_actions_server
+msgid "Courier KPI: compute the current month"
+msgstr "مؤشرات المناديب: حساب الشهر الجاري"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_account
+msgid "Courier Platform Account"
+msgstr "حساب المندوب في المنصة"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_scorecard
+msgid "Courier Scorecard"
+msgstr "بطاقة أداء المندوب"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_scorecard_line
+msgid "Courier Scorecard KPI"
+msgstr "مؤشر في بطاقة الأداء"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/batch.py:0
+msgid "Courier batches update accounts, not daily rows."
+msgstr "دفعات المناديب تحدّث الحسابات، لا أسطر الأداء اليومي."
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__kind__staff
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_import_wizard__kind__staff
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_couriers
+msgid "Couriers"
+msgstr "المناديب"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Couriers by performance band"
+msgstr "المناديب حسب شريحة الأداء"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__created_count
+msgid "Created"
+msgstr "أُنشئ"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__create_uid
+msgid "Created by"
+msgstr "أنشئ بواسطة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__create_date
+msgid "Created on"
+msgstr "أنشئ في"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Custom range"
+msgstr "مدى مخصص"
+
+#. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_daily
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__daily_ids
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__kind__daily
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_import_wizard__kind__daily
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_daily
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
+msgid "Daily Performance"
+msgstr "الأداء اليومي"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_batch_form
+msgid "Daily Rows"
+msgstr "الأسطر اليومية"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
+msgid ""
+"Daily rows of this account will no longer count for the employee. Continue?"
+msgstr "لن تُحسب أيام هذا الحساب للموظف بعد الآن. هل تتابع؟"
+
+#. module: courier_kpi
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_dashboard
+msgid "Dashboard"
+msgstr "لوحة المتابعة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__kind
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__kind
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_data
+msgid "Data"
+msgstr "البيانات"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__adapter
+msgid "Data Format"
+msgstr "صيغة البيانات"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__date
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_search
+msgid "Date"
+msgstr "التاريخ"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__date
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_search
+msgid "Day"
+msgstr "اليوم"
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_indicator
+msgid "Define how couriers are measured"
+msgstr "حدّد كيف يُقاس أداء المناديب"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__orders_delivered
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__orders_delivered
+msgid "Delivered Orders"
+msgstr "الطلبات المسلّمة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__orders_total
+msgid "Delivered orders"
+msgstr "الطلبات المسلّمة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Delivered orders per day"
+msgstr "الطلبات المسلّمة لكل يوم"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_platform
+msgid "Delivery Platform"
+msgstr "منصة التوصيل"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_hr_employee__courier_kpi_account_ids
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_hr_employee_form_courier_kpi
+msgid "Delivery Platforms"
+msgstr "منصات التوصيل"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_form
+msgid "Discipline"
+msgstr "الانضباط"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_dashboard__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_hr_employee__display_name
+msgid "Display Name"
+msgstr "الاسم المعروض"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_token_wizard_form
+msgid "Done"
+msgstr "تم"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__early_leave_minutes
+msgid "Early Leave Duration"
+msgstr "مدة الخروج المبكر"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__early_leave_count
+msgid "Early Leaves"
+msgstr "مرات الخروج المبكر"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__effective_hours
+msgid "Effective Hours"
+msgstr "الساعات الفعّالة"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_hr_employee
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__employee_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__employee_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__employee_id
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_search
+msgid "Employee"
+msgstr "الموظف"
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_account__candidate_ids
+msgid "Employees whose iqama fits the masked number. Pick the right one."
+msgstr "موظفون تطابق إقامتهم الرقم المخفي. اختر الصحيح منهم."
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__error_count
+msgid "Errors"
+msgstr "الأخطاء"
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_period
+msgid ""
+"Every night the current month (and the previous one while it is open)\n"
+"               is computed from the daily performance."
+msgstr "كل ليلة يُحسب الشهر الجاري (والسابق ما دام مفتوحاً) من الأداء اليومي."
+
+#. module: courier_kpi
+#: model:courier.kpi.band,name:courier_kpi.band_excellent
+msgid "Excellent"
+msgstr "ممتاز"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__state__failed
+msgid "Failed"
+msgstr "فشلت"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__file
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__source__file
+msgid "File"
+msgstr "الملف"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__filename
+msgid "File Name"
+msgstr "اسم الملف"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__date_from
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__date_from
+msgid "From"
+msgstr "من"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__min_score
+msgid "From Score"
+msgstr "من درجة"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
+msgid "Generate Agent Token"
+msgstr "توليد رمز الوكيل"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__adapter__generic
+msgid "Generic columns"
+msgstr "أعمدة عامة"
+
+#. module: courier_kpi
+#: model:courier.kpi.band,name:courier_kpi.band_good
+msgid "Good"
+msgstr "جيد"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Hours"
+msgstr "الساعات"
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_platform__adapter
+msgid ""
+"How the rows of this platform are read. Keeta understands the portal fields "
+"and its exported files; Generic expects columns named like the fields of the"
+" daily performance."
+msgstr "طريقة قراءة صفوف هذه المنصة. صيغة Keeta تفهم حقول البوابة وملفاتها المصدَّرة، والصيغة العامة تتوقع أعمدة بأسماء حقول الأداء اليومي."
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_dashboard__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__id
+#: model:ir.model.fields,field_description:courier_kpi.field_hr_employee__id
+msgid "ID"
+msgstr "المعرّف"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_import_wizard_form
+msgid "Import"
+msgstr "استيراد"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/wizard/import_wizard.py:0
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__batch_id
+msgid "Import Batch"
+msgstr "دفعة الاستيراد"
+
+#. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_batch
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_batches
+msgid "Import Batches"
+msgstr "دفعات الاستيراد"
+
+#. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_import_wizard
+#: model:ir.model,name:courier_kpi.model_courier_kpi_import_wizard
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_import
+msgid "Import Platform File"
+msgstr "استيراد ملف منصة"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
+msgid "In Odoo"
+msgstr "في أودو"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__identity_masked
+msgid "Iqama on Platform"
+msgstr "الإقامة في المنصة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__joined_on
+msgid "Joined On"
+msgstr "تاريخ الانضمام"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__indicator_id
+msgid "KPI"
+msgstr "المؤشر"
+
+#. module: courier_kpi
+#: model:ir.actions.client,name:courier_kpi.action_courier_kpi_dashboard
+msgid "KPI Dashboard"
+msgstr "لوحة المؤشرات"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_batch
+msgid "KPI Import Batch"
+msgstr "دفعة استيراد المؤشرات"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_period
+msgid "KPI Period"
+msgstr "فترة المؤشرات"
+
+#. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_period
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_periods
+msgid "KPI Periods"
+msgstr "فترات المؤشرات"
+
+#. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_indicator
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__line_ids
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_indicators
+msgid "KPIs"
+msgstr "المؤشرات"
+
+#. module: courier_kpi
+#: model:courier.kpi.platform,name:courier_kpi.platform_keeta
+msgid "Keeta"
+msgstr "Keeta"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__adapter__keeta
+msgid "Keeta portal"
+msgstr "بوابة Keeta"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Last 30 days"
+msgstr "آخر 30 يوماً"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Last 7 days"
+msgstr "آخر 7 أيام"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__computed_at
+msgid "Last Computed"
+msgstr "آخر حساب"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__last_sync_at
+msgid "Last Data Received"
+msgstr "آخر بيانات وصلت"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__write_uid
+msgid "Last Updated by"
+msgstr "آخر تحديث بواسطة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__write_date
+msgid "Last Updated on"
+msgstr "آخر تحديث في"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Last month"
+msgstr "الشهر الماضي"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Late"
+msgstr "التأخير"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__late_count
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__late_count
+msgid "Late Arrivals"
+msgstr "مرات التأخير"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__late_minutes
+msgid "Late Duration"
+msgstr "مدة التأخير"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Late arrivals"
+msgstr "مرات التأخير"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__late_rate
+msgid "Late arrivals per 100 attended days"
+msgstr "مرات التأخير لكل 100 يوم حضور"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__leave_hours
+msgid "Leave Hours"
+msgstr "ساعات الإجازة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__leave_count
+msgid "Leaves"
+msgstr "الإجازات"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_account__platform_state__left
+msgid "Left"
+msgstr "غادر"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__left_on
+msgid "Left On"
+msgstr "تاريخ المغادرة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__link_state
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_search
+msgid "Link"
+msgstr "الربط"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Link accounts"
+msgstr "ربط الحسابات"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_search
+msgid "Linked"
+msgstr "مربوط"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_account__link_state__manual
+msgid "Linked Manually"
+msgstr "مربوط يدوياً"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_account__link_state__auto
+msgid "Linked by Iqama"
+msgstr "مربوط بالإقامة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__log
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_batch_form
+msgid "Log"
+msgstr "السجل"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__lower_is_better
+msgid "Lower Is Better"
+msgstr "الأقل أفضل"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Lowest scores"
+msgstr "أدنى الدرجات"
+
+#. module: courier_kpi
+#: model:ir.actions.server,name:courier_kpi.action_server_courier_kpi_account_match
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
+msgid "Match by Iqama"
+msgstr "المطابقة بالإقامة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__metric
+msgid "Measure"
+msgstr "المقياس"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__has_value
+msgid "Measured"
+msgstr "مقيس"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__missed_punches
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__missed_punches
+msgid "Missed Check-ins/outs"
+msgstr "البصمات الناقصة"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__missed_punch_rate
+msgid "Missed punches per 100 attended days"
+msgstr "البصمات الناقصة لكل 100 يوم حضور"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__mobile_masked
+msgid "Mobile on Platform"
+msgstr "الجوال في المنصة"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
+msgid ""
+"More than one employee fits this iqama. Pick the right one\n"
+"                        in <b>Employee</b> below."
+msgstr "أكثر من موظف يطابق هذه الإقامة. اختر الصحيح في حقل <b>الموظف</b> أدناه."
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__name
+msgid "Name on Platform"
+msgstr "الاسم في المنصة"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
+msgid "Name on platform"
+msgstr "الاسم في المنصة"
+
+#. module: courier_kpi
+#: model:courier.kpi.band,name:courier_kpi.band_fair
+msgid "Needs Improvement"
+msgstr "يحتاج تحسيناً"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_account__link_state__review
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_search
+msgid "Needs Review"
+msgstr "تحتاج مراجعة"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/batch.py:0
+msgid "New"
+msgstr "جديد"
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_account
+msgid "No courier accounts yet"
+msgstr "لا توجد حسابات مناديب بعد"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "No data in this period."
+msgstr "لا بيانات في هذه الفترة."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "No linked couriers with data in this period."
+msgstr "لا مناديب مربوطون لهم بيانات في هذه الفترة."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/wizard/import_wizard.py:0
+msgid "No rows were found in the file."
+msgstr "لم يُعثر على صفوف في الملف."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "No scores yet in this period."
+msgstr "لا درجات بعد في هذه الفترة."
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_account__link_state__unlinked
+msgid "Not Linked"
+msgstr "غير مربوط"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_search
+msgid "Not Linked to an Employee"
+msgstr "غير مربوط بموظف"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
+msgid "On the Platform"
+msgstr "في المنصة"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_period__state__open
+msgid "Open"
+msgstr "مفتوحة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_form
+msgid "Orders"
+msgstr "الطلبات"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__orders_per_day
+msgid "Orders per attended day"
+msgstr "الطلبات لكل يوم حضور"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Per day"
+msgstr "لكل يوم"
+
+#. module: courier_kpi
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_performance
+msgid "Performance"
+msgstr "الأداء"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_band
+msgid "Performance Band"
+msgstr "شريحة الأداء"
+
+#. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_band
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_bands
+msgid "Performance Bands"
+msgstr "شرائح الأداء"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__period_id
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_scorecard_search
+msgid "Period"
+msgstr "الفترة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__platform_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__platform_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__platform_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__platform_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__platform_id
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_search
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_search
+msgid "Platform"
+msgstr "المنصة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__login
+msgid "Platform Login"
+msgstr "اسم الدخول في المنصة"
+
+#. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_platform
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__platform_names
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_platforms
+msgid "Platforms"
+msgstr "المنصات"
+
+#. module: courier_kpi
+#: model:courier.kpi.band,name:courier_kpi.band_poor
+msgid "Poor"
+msgstr "ضعيف"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__candidate_ids
+msgid "Possible Employees"
+msgstr "الموظفون المحتملون"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_batch_form
+msgid "Process Again"
+msgstr "إعادة المعالجة"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__state__done
+msgid "Processed"
+msgstr "تمت المعالجة"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__state__partial
+msgid "Processed with Errors"
+msgstr "عولجت مع أخطاء"
+
+#. module: courier_kpi
+#: model:courier.kpi.indicator,name:courier_kpi.indicator_orders_per_day
+msgid "Productivity"
+msgstr "الإنتاجية"
+
+#. module: courier_kpi
+#: model:courier.kpi.indicator,name:courier_kpi.indicator_late
+msgid "Punctuality"
+msgstr "الالتزام بالمواعيد"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__rank
+msgid "Rank"
+msgstr "الترتيب"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__state__new
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_batch_list
+msgid "Received"
+msgstr "وصلت"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__payload
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_batch_form
+msgid "Received Rows"
+msgstr "الصفوف الواردة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Refresh"
+msgstr "تحديث"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
+msgid "Remove Link"
+msgstr "إلغاء الربط"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_period_form
+msgid "Reopen"
+msgstr "إعادة فتح"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__review_count
+msgid "Review Count"
+msgstr "عدد المراجعة"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/batch.py:0
+msgid "Row"
+msgstr "الصف"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__row_count
+msgid "Rows"
+msgstr "الصفوف"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__required_days
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__required_days
+msgid "Scheduled Days"
+msgstr "الأيام المجدولة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__required_hours
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__required_hours
+msgid "Scheduled Hours"
+msgstr "الساعات المجدولة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__score
+msgid "Score"
+msgstr "الدرجة"
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_indicator
+msgid ""
+"Score = sum of (weight × achievement) ÷ sum of weights × 100.\n"
+"               Achievement is actual ÷ target, or target ÷ actual when lower is better,\n"
+"               limited by the cap."
+msgstr "الدرجة = مجموع (الوزن × نسبة التحقيق) ÷ مجموع الأوزان × 100. ونسبة التحقيق = الفعلي ÷ الهدف، أو الهدف ÷ الفعلي حين يكون الأقل أفضل، ولا تتجاوز السقف."
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__scorecard_id
+msgid "Scorecard"
+msgstr "بطاقة الأداء"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__scorecard_count
+msgid "Scorecard Count"
+msgstr "عدد البطاقات"
+
+#. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_scorecard
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__scorecard_ids
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_scorecards
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_period_form
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_period_list
+msgid "Scorecards"
+msgstr "بطاقات الأداء"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__has_score
+msgid "Scored"
+msgstr "له درجة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__sequence
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__sequence
+msgid "Sequence"
+msgstr "التسلسل"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__source
+msgid "Source"
+msgstr "المصدر"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__staff_code
+msgid "Staff Code"
+msgstr "رقم الموظف في المنصة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__state
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__state
+msgid "Status"
+msgstr "الحالة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__platform_state
+msgid "Status on Platform"
+msgstr "الحالة في المنصة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__store
+msgid "Store"
+msgstr "المتجر"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__target
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__target
+msgid "Target"
+msgstr "الهدف"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/wizard/import_wizard.py:0
+msgid "The CSV file encoding is not recognised."
+msgstr "تعذّر التعرف على ترميز ملف CSV."
+
+#. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_indicator_cap_positive
+msgid "The cap must be at least 100%."
+msgstr "يجب ألا يقل السقف عن 100%."
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_platform__company_id
+msgid ""
+"The company whose couriers work on this platform. Data the agent sends is "
+"filed under it."
+msgstr "الشركة التي يعمل مناديبها على هذه المنصة. ما يرسله الوكيل يُسجَّل تحتها."
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_account__external_ref
+msgid "The courier number on the platform. Daily data is matched by it."
+msgstr "رقم المندوب في المنصة، وبه تُطابَق البيانات اليومية."
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_period
+msgid "The current month is created automatically"
+msgstr "الشهر الجاري يُنشأ تلقائياً"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "The dashboard could not be loaded."
+msgstr "تعذّر تحميل لوحة المتابعة."
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_batch__date
+msgid "The day of the daily rows, when the rows do not carry one."
+msgstr "يوم الأسطر اليومية، حين لا تحمل الأسطر تاريخها."
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_import_wizard__date
+msgid "The day the file covers, for daily files without a date column."
+msgstr "اليوم الذي يغطيه الملف، للملفات اليومية التي ليس فيها عمود تاريخ."
+
+#. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_scorecard_period_employee_uniq
+msgid "The employee already has a scorecard in this period."
+msgstr "للموظف بطاقة أداء في هذه الفترة بالفعل."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/wizard/import_wizard.py:0
+msgid "The file is larger than 15 MB."
+msgstr "حجم الملف أكبر من 15 ميغابايت."
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_indicator__cap
+msgid ""
+"The highest achievement one KPI can reach, so that excelling in one measure "
+"does not hide a shortfall in the others."
+msgstr "أعلى نسبة تحقيق يبلغها مؤشر واحد، حتى لا يغطي التفوق في مقياس واحد التقصير في البقية."
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_platform__token_hint
+msgid ""
+"The last characters of the current agent token. The full token is shown "
+"once, when it is generated."
+msgstr "آخر أحرف رمز الوكيل الحالي. الرمز كاملاً يُعرض مرة واحدة عند توليده."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/scorecard.py:0
+msgid "The period cannot end before it starts."
+msgstr "لا يمكن أن تنتهي الفترة قبل أن تبدأ."
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_batch_form
+msgid ""
+"The received rows are read again. Accounts and daily rows are updated, not "
+"duplicated. Continue?"
+msgstr "ستُقرأ الصفوف الواردة من جديد، وتُحدَّث الحسابات والأسطر اليومية دون تكرار. هل تتابع؟"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/batch.py:0
+msgid "The rows are not JSON."
+msgstr "الصفوف ليست بصيغة JSON."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/batch.py:0
+msgid "The rows must be a list."
+msgstr "يجب أن تكون الصفوف قائمة."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/account.py:0
+msgid "The selected accounts are already linked."
+msgstr "الحسابات المحددة مربوطة بالفعل."
+
+#. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_indicator_target_positive
+msgid "The target must be greater than zero."
+msgstr "يجب أن يكون الهدف أكبر من صفر."
+
+#. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_indicator_weight_positive
+msgid "The weight must be greater than zero."
+msgstr "يجب أن يكون الوزن أكبر من صفر."
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_search
+msgid "This Month"
+msgstr "هذا الشهر"
+
+#. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_account_ref_uniq
+msgid "This courier ID already exists on this platform."
+msgstr "رقم المندوب هذا موجود في هذه المنصة بالفعل."
+
+#. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_daily_account_date_uniq
+msgid "This courier account already has a row for this day."
+msgstr "لحساب المندوب هذا سطر في هذا اليوم بالفعل."
+
+#. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_account_employee_uniq
+msgid "This employee is already linked to another account on this platform."
+msgstr "هذا الموظف مربوط بحساب آخر في هذه المنصة بالفعل."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "This month"
+msgstr "هذا الشهر"
+
+#. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_period_dates_uniq
+msgid "This period already exists for the company."
+msgstr "هذه الفترة موجودة للشركة بالفعل."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__date_to
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__date_to
+msgid "To"
+msgstr "إلى"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_search
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_list
+msgid "To Link"
+msgstr "تحتاج ربطاً"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__token
+msgid "Token"
+msgstr "الرمز"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__token_digest
+msgid "Token Digest"
+msgstr "بصمة الرمز"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Top couriers"
+msgstr "أفضل المناديب"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_list
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_scorecard_list
+msgid "Total"
+msgstr "الإجمالي"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__updated_count
+msgid "Updated"
+msgstr "حُدّث"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/wizard/import_wizard.py:0
+msgid "Upload an Excel (.xlsx) or CSV file."
+msgstr "ارفع ملف Excel ‏(.xlsx) أو CSV."
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_import_wizard_form
+msgid ""
+"Upload the file exported from the platform portal as it is.\n"
+"                    Couriers files create or update accounts and link them by iqama;\n"
+"                    daily files add the performance of one day per courier."
+msgstr "ارفع الملف المصدَّر من بوابة المنصة كما هو. ملفات المناديب تنشئ الحسابات أو تحدّثها وتربطها بالإقامة، والملفات اليومية تضيف أداء يوم واحد لكل مندوب."
+
+#. module: courier_kpi
+#: model:res.groups,name:courier_kpi.group_kpi_user
+msgid "Viewer"
+msgstr "متابع"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__weight
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__weight
+msgid "Weight"
+msgstr "الوزن"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_account__platform_state__active
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_search
+msgid "Working"
+msgstr "على رأس العمل"
+
+#. module: courier_kpi
+#: model:courier.kpi.indicator,name:courier_kpi.indicator_hours
+msgid "Working Hours"
+msgstr "ساعات العمل"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "attended days"
+msgstr "يوم حضور"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_period_form
+msgid "e.g. 2026-12"
+msgstr "مثال: 2026-12"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
+msgid "e.g. Keeta"
+msgstr "مثال: Keeta"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "missed check-ins/outs"
+msgstr "بصمة ناقصة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "out of 100"
+msgstr "من 100"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "per courier"
+msgstr "لكل مندوب"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "platform accounts"
+msgstr "حساب في المنصات"
