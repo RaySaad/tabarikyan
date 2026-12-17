@@ -14,6 +14,7 @@
 """
 import datetime as dt
 import re
+import unicodedata
 
 import pytz
 
@@ -176,6 +177,18 @@ def staff_values(raw):
 
 
 _AMPM = {'ص': 'AM', 'م': 'PM', 'am': 'AM', 'pm': 'PM'}
+
+
+def clean_text(value):
+    """النصّ كما تكتبه البوابة بالعربية يحمل ما لا يُرى: علامات الاتجاه
+    (U+200F وU+061C) ومسافاتٍ خاصة (U+00A0 وU+202F قبل «م»). تبدو في
+    الشاشة كالنص العادي، ويفشل بها التحليل - وقد أسقطت صفوف حضورٍ حقيقية.
+    فتُحذف علامات التنسيق كلُّها (Cf)، وتصير كل مسافةٍ مسافةً عادية."""
+    text = ''.join(
+        ' ' if unicodedata.category(ch) == 'Zs' else ch
+        for ch in str(value or '')
+        if unicodedata.category(ch) != 'Cf')
+    return re.sub(r'\s+', ' ', text).strip()
 _ARABIC_DIGITS = str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789')
 
 
@@ -188,8 +201,7 @@ def portal_datetime(value):
         moment = dt.datetime.fromtimestamp(
             value / 1000.0 if value > 1e11 else value, RIYADH)
         return moment.astimezone(pytz.utc).replace(tzinfo=None)
-    text = str(value).translate(_ARABIC_DIGITS).replace('،', ',').strip()
-    text = re.sub(r'\s+', ' ', text)
+    text = clean_text(value).translate(_ARABIC_DIGITS).replace('،', ',')
     marker = re.search(r'(ص|م|am|pm)\s*$', text, re.I)
     suffix = ''
     if marker:
@@ -208,6 +220,13 @@ def portal_datetime(value):
     raise ValueError('Unreadable time: %s' % str(value)[:40])
 
 
+def _safe_time(value):
+    try:
+        return portal_datetime(value)
+    except ValueError:
+        return None
+
+
 def keeta_attendance(row, day, vals, today=None):
     """صف «التجميع اليومي» من Keeta ← الأعداد التي لا يعطيها.
 
@@ -219,21 +238,24 @@ def keeta_attendance(row, day, vals, today=None):
     """
     if 'arrangetimeduration' not in row and 'startworktime' not in row:
         return vals
-    check_in = portal_datetime(row.get('startworktime'))
-    check_out = portal_datetime(row.get('endworktime'))
+    # وقتٌ لا يُقرأ لا يُسقط الصف: الحضور نفسه يبقى معلوماً من وجود
+    # البصمة، ويُترك الوقت فارغاً - خيرٌ من يومٍ كامل يضيع.
+    started = bool(clean_text(row.get('startworktime')))
+    check_in = _safe_time(row.get('startworktime'))
+    check_out = _safe_time(row.get('endworktime'))
     late_hours = to_number(row.get('arrivelateduration'))
     early_hours = to_number(row.get('leaveearlyduration'))
     today = today or dt.datetime.now(RIYADH).date()
     vals.update({
         'required_days': 1.0 if vals.get('required_hours') else 0.0,
-        'present_days': 1.0 if (check_in or vals.get('worked_hours'))
+        'present_days': 1.0 if (started or vals.get('worked_hours'))
         else 0.0,
         'late_minutes': round(late_hours * 60, 1),
         'late_count': 1 if late_hours > 0 else 0,
         'early_leave_minutes': round(early_hours * 60, 1),
         'early_leave_count': 1 if early_hours > 0 else 0,
-        'missed_punches': 1 if (check_in and not check_out
-                                and day < today) else 0,
+        'missed_punches': 1 if (started and not clean_text(
+            row.get('endworktime')) and day < today) else 0,
         'check_in': check_in or False,
         'check_out': check_out or False,
         'shift': _ref(row.get('arrangerange')) or False,

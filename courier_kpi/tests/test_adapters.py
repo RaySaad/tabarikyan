@@ -93,6 +93,22 @@ class TestAdapters(TransactionCase):
                          (1.0, 0.0))
         self.assertFalse(vals['check_in'])
 
+    def test_hidden_direction_marks_do_not_sink_the_row(self):
+        """العيب الذي وقع فعلاً: نصُّ البوابة بالعربية يحمل علامات اتجاه
+        ومسافاتٍ خاصة لا تُرى، ففشل تحليل الوقت ورُفض الصف كلُّه."""
+        self.assertEqual(
+            adapters.portal_datetime('\u200f17/12/2026\u060c 1:18:49\u00a0\u0645'),
+            dt.datetime(2026, 12, 17, 10, 18, 49))
+        self.assertEqual(
+            adapters.portal_datetime('\u061c17/12/2026\u060c\u202f8:44:14\u202f\u0635'),
+            dt.datetime(2026, 12, 17, 5, 44, 14))
+        _r, _n, _d, vals = adapters.daily_values({
+            'riderId': 1, 'date': '17/12/2026', 'arrangeTimeDuration': '12.00',
+            'startWorkTime': 'unreadable', 'actualAttendanceDuration': '0'})
+        self.assertEqual(vals['present_days'], 1.0,
+                         'وقتٌ لا يُقرأ لا يُضيّع حضور اليوم')
+        self.assertFalse(vals['check_in'])
+
     def test_portal_times_in_english_too(self):
         self.assertEqual(adapters.portal_datetime('17/12/2026, 9:30:17 AM'),
                          dt.datetime(2026, 12, 17, 6, 30, 17))

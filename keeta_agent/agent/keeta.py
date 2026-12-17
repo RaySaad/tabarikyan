@@ -258,6 +258,8 @@ class KeetaSync:
                      '%s errors' % (result.get('created'),
                                     result.get('updated'),
                                     result.get('errors')))
+            if result.get('errors') and result.get('first_error'):
+                self.log('Odoo says: %s' % result['first_error'], 'error')
             summary = {'staff': len(staff), 'days': {}}
             sites = site_ids_from_staff(staff)
             if not sites:
@@ -279,6 +281,9 @@ class KeetaSync:
                 summary['days'][day.isoformat()] = len(rows)
                 self.log('attendance %s: %d rows, %s errors in Odoo'
                          % (day.isoformat(), len(rows), result.get('errors')))
+                if result.get('errors') and result.get('first_error'):
+                    self.log('Odoo says: %s' % result['first_error'],
+                             'error')
             return summary
         finally:
             await page.close()

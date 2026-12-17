@@ -95,4 +95,7 @@ class CourierKpiIngest(http.Controller):
             'created': batch.created_count,
             'updated': batch.updated_count,
             'errors': batch.error_count,
+            # أول خطأ بنصّه: الوكيل يكتبه في سجله، فيُعرف السبب من مكانه.
+            'first_error': (batch.log or '').splitlines()[0][:300]
+            if batch.log else '',
         })
