@@ -331,7 +331,7 @@ class CourierKpiPayTier(models.Model):
     _from_positive = models.Constraint(
         'CHECK(from_order >= 1)', 'A bracket starts from order 1 or later.')
     _from_uniq = models.Constraint(
-        'unique(plan_id, when, from_order)',
+        'unique(plan_id, "when", from_order)',
         'Two brackets of the plan start from the same order.')
 
 

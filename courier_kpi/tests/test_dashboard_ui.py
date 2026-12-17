@@ -22,8 +22,11 @@ class TestDashboardUi(HttpCase):
         Batch._receive(keeta, 'staff', [
             KEETA_STAFF, dict(KEETA_STAFF, riderId=5, identityId='')],
             'file')
-        today = dt.date.today()
-        for offset, orders in enumerate((18, 24, 21)):
+        # أودو يعمل بتوقيت UTC والمتصفح بتوقيت الجهاز: بين منتصف الليل
+        # والثالثة فجراً «اليوم» عند المتصفح هو الغد عند الخادم. فتُزرع
+        # الأيام من الغد، فيجد المتصفح يومه أينما وقع.
+        today = dt.date.today() + dt.timedelta(days=1)
+        for offset, orders in enumerate((18, 24, 21, 19)):
             Batch._receive(keeta, 'daily', [
                 {'riderId': 421155, 'totalDeliveryOrders': orders,
                  'requiredAttendanceDays': 1, 'actualAttendanceDays': 1,
@@ -31,11 +34,12 @@ class TestDashboardUi(HttpCase):
                  'actualAttendanceDurationHours': 9},
                 {'riderId': 5, 'totalDeliveryOrders': 7},
             ], 'file', day=today - dt.timedelta(days=offset))
-        Batch._receive(keeta, 'daily', [
-            {'rider_id': '421155', 'transport_push_order_num': '20',
-             'transport_end_order_num': '20',
-             'transport_supplier_timeout_order_num': '2'},
-        ], 'file', day=today)
+        for day in (today, today - dt.timedelta(days=1)):
+            Batch._receive(keeta, 'daily', [
+                {'rider_id': '421155', 'transport_push_order_num': '20',
+                 'transport_end_order_num': '20',
+                 'transport_supplier_timeout_order_num': '2'},
+            ], 'file', day=day)
         code = """
             const wait = (sel) => new Promise((ok, ko) => {
                 const t0 = Date.now();
