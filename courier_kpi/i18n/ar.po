@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 19:25+0000\n"
-"PO-Revision-Date: 2026-12-17 19:25+0000\n"
+"POT-Creation-Date: 2026-12-17 20:08+0000\n"
+"PO-Revision-Date: 2026-12-17 20:08+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -988,6 +988,7 @@ msgstr "الانضباط"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_recompute_mixin__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__display_name
@@ -1247,6 +1248,7 @@ msgstr "طريقة قراءة صفوف هذه المنصة. صيغة Keeta تف�
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_recompute_mixin__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__id
@@ -2154,6 +2156,11 @@ msgstr "وصلت"
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_batch_form
 msgid "Received Rows"
 msgstr "الصفوف الواردة"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_recompute_mixin
+msgid "Recompute open KPI periods on change"
+msgstr "إعادة حساب فترات المؤشرات المفتوحة عند التغيير"
 
 #. module: courier_kpi
 #. odoo-javascript

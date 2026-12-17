@@ -191,3 +191,24 @@ class TestScorecard(KpiCase):
             ('date_from', '=', today.replace(day=1)),
             ('company_id', '=', self.env.company.id)])
         self.assertTrue(period.computed_at)
+
+    def test_changing_a_target_recomputes_open_periods_at_once(self):
+        """غيّر المستخدم هدف الإنتاجية من 20 إلى 25 فبقيت البطاقة على 20:
+        كانت تنتظر حساب الليلة. الآن يُعاد حساب المفتوح لحظة الحفظ."""
+        self._daily([_day(421155, 25)], DAY1)
+        self.period.action_compute()
+        closed = self.env['courier.kpi.period'].create({
+            'name': '2031-03', 'date_from': dt.date(2031, 3, 1),
+            'date_to': dt.date(2031, 3, 31)})
+        self._daily([_day(421155, 25)], dt.date(2031, 3, 1))
+        closed.action_compute()
+        closed.action_close()
+        productivity = self.env.ref('courier_kpi.indicator_orders_per_day')
+
+        def target(period):
+            return period.scorecard_ids.line_ids.filtered(
+                lambda l: l.indicator_id == productivity).target
+
+        productivity.target = 25
+        self.assertEqual(target(self.period), 25)
+        self.assertEqual(target(closed), 20, 'المقفلة لا تُمسّ')

@@ -129,8 +129,49 @@ def achievement(value, target, lower_is_better, cap):
     return max(0.0, min(cap, ratio))
 
 
+class CourierKpiRecomputeMixin(models.AbstractModel):
+    """إعدادٌ يُغيّر الأرقام: حفظُه يعيد حساب الفترات المفتوحة فوراً.
+
+    البطاقة تحفظ الهدف ساعة حسابها. فمن غيّر الهدف ولم يُعِد الحساب رأى
+    البطاقة على الهدف القديم حتى الليلة - وظنّ التغيير لم يُحفظ. والفترة
+    المقفلة لا تُمسّ.
+    """
+    _name = 'courier.kpi.recompute.mixin'
+    _description = 'Recompute open KPI periods on change'
+    # الحقول التي تُغيّر الأرقام؛ None: أي حقل.
+    _recompute_fields = None
+
+    def _recompute_open_periods(self):
+        if self.env.context.get('kpi_no_recompute'):
+            return
+        periods = self.env['courier.kpi.period'].sudo().search(
+            [('state', '=', 'open')])
+        periods.action_compute()
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        records = super().create(vals_list)
+        records._recompute_open_periods()
+        return records
+
+    def write(self, vals):
+        result = super().write(vals)
+        if self._recompute_fields is None \
+                or set(vals) & set(self._recompute_fields):
+            self._recompute_open_periods()
+        return result
+
+    def unlink(self):
+        result = super().unlink()
+        # لا يقرأ من السجلات المحذوفة شيئاً: يكفيه self.env.
+        self.browse()._recompute_open_periods()
+        return result
+
+
 class CourierKpiIndicator(models.Model):
     _name = 'courier.kpi.indicator'
+    _inherit = ['courier.kpi.recompute.mixin']
+    _recompute_fields = ('target', 'weight', 'cap', 'metric', 'active')
     _description = 'Courier KPI'
     _order = 'sequence, id'
 
@@ -205,6 +246,7 @@ class CourierKpiIndicator(models.Model):
 class CourierKpiTarget(models.Model):
     """تغيير هدف: من تاريخٍ، لمنصةٍ أو مدينةٍ أو للكل."""
     _name = 'courier.kpi.target'
+    _inherit = ['courier.kpi.recompute.mixin']
     _description = 'KPI Target Change'
     _order = 'indicator_id, date_from desc, id desc'
 
@@ -231,6 +273,8 @@ class CourierKpiTarget(models.Model):
 class CourierKpiBand(models.Model):
     """شرائح الأداء: ممتاز وجيد ... - ومنها تُبنى المكافآت في مرحلة الرواتب."""
     _name = 'courier.kpi.band'
+    _inherit = ['courier.kpi.recompute.mixin']
+    _recompute_fields = ('min_score',)
     _description = 'Performance Band'
     _order = 'min_score desc'
 

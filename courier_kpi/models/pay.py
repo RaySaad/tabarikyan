@@ -68,6 +68,7 @@ def tier_amount(count, tiers, mode):
 
 class CourierKpiPayPlan(models.Model):
     _name = 'courier.kpi.pay.plan'
+    _inherit = ['courier.kpi.recompute.mixin']
     _description = 'Courier Pay Plan'
     _order = 'date_from desc, id desc'
 
@@ -369,7 +370,8 @@ class CourierKpiPay(models.Model):
         for employee, account, *sums in rows:
             agg = dict(zip(SUM_FIELDS, sums))
             card = by_employee[employee.id]
-            band = card.band_id if main.get(employee.id) == account                 else self.env['courier.kpi.band']
+            band = card.band_id if main.get(employee.id) == account \
+                else self.env['courier.kpi.band']
             plan = Plan._for(period.company_id, period.date_from,
                              account.platform_id.id, account.city, plans)
             vals = {
