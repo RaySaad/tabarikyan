@@ -167,6 +167,99 @@
                         </div>
                     </div>
 
+                    <!-- ======================= جودة التوصيل ======================= -->
+                    <div class="o_kpi_card o_kpi_quality">
+                        <div class="o_kpi_card_head">
+                            <div>
+                                <div class="o_kpi_card_title">
+                                    <i class="fa fa-motorcycle me-1 o_kpi_accent" aria-hidden="true"/>Delivery quality
+                                </div>
+                                <div class="o_kpi_card_sub" t-esc="deliverySub"/>
+                            </div>
+                        </div>
+                        <div t-if="!d.delivery.has_data" class="o_kpi_empty">
+                            <i class="fa fa-motorcycle" aria-hidden="true"/>
+                            <div>No delivery indicators in this period.</div>
+                            <div class="small">They arrive from the agent, which reads the platform's delivery dashboard, or from an imported Download file.</div>
+                        </div>
+                        <t t-else="">
+                            <div class="o_kpi_q_stats">
+                                <div t-foreach="deliveryStats" t-as="stat" t-key="stat.key" class="o_kpi_q_stat">
+                                    <div class="o_kpi_q_label" t-esc="stat.label"/>
+                                    <div class="o_kpi_q_value" t-esc="stat.value"/>
+                                    <div class="o_kpi_tile_foot">
+                                        <span t-if="stat.delta" t-attf-class="o_kpi_delta #{stat.delta.cls}"
+                                              title="Compared with the previous period of the same length">
+                                            <t t-esc="stat.delta.arrow"/> <t t-esc="stat.delta.text"/>
+                                        </span>
+                                        <span class="o_kpi_tile_note" t-esc="stat.note"/>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="o_kpi_att_scroll">
+                                <table class="table align-middle mb-0 o_kpi_table">
+                                    <thead>
+                                        <tr>
+                                            <th>Courier</th>
+                                            <th class="text-center">Assigned</th>
+                                            <th class="text-center">Delivered</th>
+                                            <th class="text-center">On time</th>
+                                            <th class="text-center">Late</th>
+                                            <th class="text-center">Major delay</th>
+                                            <th class="text-center">Within 30 min</th>
+                                            <th class="text-center">Avg. time</th>
+                                            <th class="text-center">Negative feedback</th>
+                                            <th class="text-center">Pre-marked</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="d.delivery.rows" t-as="row" t-key="row.account_id"
+                                            class="o_kpi_row" t-on-click="() => this.openAccountDays(row)">
+                                            <td>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="o_kpi_avatar" t-esc="initials(row.name)"/>
+                                                    <div>
+                                                        <div class="fw-semibold" t-esc="row.name"/>
+                                                        <div class="text-muted small">
+                                                            <t t-esc="row.platform"/>
+                                                            <span t-if="!row.employee_id" class="o_kpi_q_unlinked">· Not linked</span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="text-center" t-esc="fmt(row.pushed)"/>
+                                            <td class="text-center fw-semibold" t-esc="fmt(row.delivered)"/>
+                                            <td class="text-center">
+                                                <t t-set="st" t-value="ontimeState(row.ontime_rate)"/>
+                                                <span t-attf-class="o_kpi_q_badge #{st.cls}">
+                                                    <t t-esc="st.icon"/> <t t-esc="fmt(row.ontime_rate, '%')"/>
+                                                </span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span t-if="row.late_orders" class="o_kpi_att_late" t-esc="fmt(row.late_orders)"/>
+                                                <span t-else="" class="text-muted">0</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span t-if="row.major_delay_orders" class="o_kpi_att_missing fw-semibold" t-esc="fmt(row.major_delay_orders)"/>
+                                                <span t-else="" class="text-muted">0</span>
+                                            </td>
+                                            <td class="text-center" t-esc="fmt(row.fast30_rate, '%')"/>
+                                            <td class="text-center" t-esc="row.avg_delivery_minutes === null ? '—' : decimalMinutes(row.avg_delivery_minutes)"/>
+                                            <td class="text-center">
+                                                <span t-if="row.negative_feedback_orders" class="o_kpi_att_missing fw-semibold" t-esc="fmt(row.negative_feedback_orders)"/>
+                                                <span t-else="" class="text-muted">0</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <span t-if="row.premarked_orders" class="o_kpi_att_missing fw-semibold" t-esc="fmt(row.premarked_orders)"/>
+                                                <span t-else="" class="text-muted">0</span>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </t>
+                    </div>
+
                     <!-- ======================= الطلبات + الصدارة ======================= -->
                     <div class="o_kpi_row2">
                         <div class="o_kpi_card o_kpi_card_chart">

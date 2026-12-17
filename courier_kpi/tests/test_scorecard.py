@@ -150,6 +150,40 @@ class TestScorecard(KpiCase):
         self.assertEqual(late['late_minutes'], 4.8)
         self.assertEqual(att['rows'][1]['status'], 'absent')
 
+    def test_the_dashboard_shows_delivery_quality(self):
+        """صفوف لوحة التوصيل كما يرسلها الوكيل: النسب من الأعداد، والأضعف
+        في الوقت أولاً."""
+        self._daily([
+            {'rider_id': '421155', 'transport_push_order_num': '20',
+             'transport_end_order_num': '20',
+             'transport_supplier_timeout_order_num': '1',
+             'transport_supplier_serious_timeout_order_num': '0',
+             'fast_transport_end_30min_order_num': '18',
+             'order_avg_transport_road_interval': '15',
+             'transport_supplier_delivery_bad_comment_order_num': '1'},
+            {'rider_id': '777', 'transport_push_order_num': '10',
+             'transport_end_order_num': '9',
+             'transport_supplier_timeout_order_num': '3',
+             'transport_supplier_serious_timeout_order_num': '1',
+             'fast_transport_end_30min_order_num': '5',
+             'order_avg_transport_road_interval': '25'},
+        ], DAY1)
+        self._daily([_day(421155, 12)], DAY2)   # حضورٌ بلا توصيل
+        q = self.env['courier.kpi.dashboard'].get_data(
+            DAY1.isoformat(), DAY2.isoformat())['delivery']
+        self.assertTrue(q['has_data'])
+        t = q['totals']
+        self.assertEqual((t['pushed'], t['delivered'], t['late_orders']),
+                         (30, 29, 4), 'يوم الحضور لا يدخل في المقام')
+        self.assertEqual(t['ontime_rate'], 86.7)
+        self.assertEqual(t['fast30_rate'], 79.3)
+        self.assertEqual(t['avg_delivery_minutes'], 18.1)
+        self.assertEqual(t['major_delay_orders'], 1)
+        self.assertEqual(t['couriers'], 2)
+        self.assertEqual([r['ontime_rate'] for r in q['rows']], [70.0, 95.0])
+        self.assertEqual([r['name'] for r in q['rows']], ['Ali', 'Marwan'])
+        self.assertEqual(q['previous']['pushed'], 0)
+
     def test_the_cron_creates_and_computes_the_current_month(self):
         self.env['courier.kpi.period']._cron_compute_current()
         today = dt.date.today()

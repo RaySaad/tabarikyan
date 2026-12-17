@@ -151,13 +151,15 @@ export class CourierKpiDashboard extends Component {
 
     /** التغيّر عن الفترة السابقة: نسبةٌ للأعداد، ونقاطٌ للنسب المئوية.
      *  lowerIsBetter يقلب اللون لا السهم: التأخير الأقلّ تحسّن. */
-    delta(key, { points = false, lowerIsBetter = false } = {}) {
+    delta(key, options = {}) {
         const data = this.state.data;
         if (!data || !data.previous) {
             return null;
         }
-        const now = data.totals[key];
-        const before = data.previous[key];
+        return this.compare(data.totals[key], data.previous[key], options);
+    }
+
+    compare(now, before, { points = false, lowerIsBetter = false } = {}) {
         if (now === null || now === undefined || before === null || before === undefined) {
             return null;
         }
@@ -305,6 +307,85 @@ export class CourierKpiDashboard extends Component {
             res_model: "courier.kpi.daily",
             res_id: row.id,
             views: [[false, "form"]],
+        });
+    }
+
+    // ------------------------------------------------------------ التوصيل
+    get deliverySub() {
+        const q = this.state.data.delivery;
+        if (!q.has_data) {
+            return _t("From the platform's delivery dashboard");
+        }
+        return _t("%(n)s couriers · %(orders)s assigned orders · weakest on-time first", {
+            n: this.fmt(q.totals.couriers),
+            orders: this.fmt(q.totals.pushed),
+        });
+    }
+
+    /** المقارنة بالفترة السابقة فقط إن كان فيها توصيلٌ يُقارن به. */
+    get deliveryStats() {
+        const q = this.state.data.delivery;
+        const t = q.totals;
+        const p = q.previous && q.previous.pushed ? q.previous : null;
+        const vs = (key, options) => (p ? this.compare(t[key], p[key], options) : null);
+        return [
+            { key: "ontime", label: _t("On-time delivery"), value: this.fmt(t.ontime_rate, "%"),
+              note: _t("%(late)s late of %(n)s · target %(target)s", {
+                  late: this.fmt(t.late_orders), n: this.fmt(t.pushed), target: this.fmt(q.ontime_target, "%") }),
+              delta: vs("ontime_rate", { points: true }) },
+            { key: "fast30", label: _t("Delivered within 30 min"), value: this.fmt(t.fast30_rate, "%"),
+              note: _t("of %(n)s delivered", { n: this.fmt(t.delivered) }),
+              delta: vs("fast30_rate", { points: true }) },
+            { key: "avg", label: _t("Average delivery time"),
+              value: t.avg_delivery_minutes === null ? "—" : this.decimalMinutes(t.avg_delivery_minutes),
+              note: _t("per delivered order"),
+              delta: vs("avg_delivery_minutes", { lowerIsBetter: true }) },
+            { key: "major", label: _t("Major delays"), value: this.fmt(t.major_delay_orders),
+              note: _t("%(p)s of assigned orders", { p: this.fmt(t.major_delay_rate, "%") }),
+              delta: vs("major_delay_orders", { lowerIsBetter: true }) },
+            { key: "negative", label: _t("Negative feedback"), value: this.fmt(t.negative_feedback_orders),
+              note: _t("%(n)s positive · %(c)s complaints", {
+                  n: this.fmt(t.positive_feedback_orders), c: this.fmt(t.complaint_orders) }),
+              delta: vs("negative_feedback_orders", { lowerIsBetter: true }) },
+            { key: "premarked", label: _t("Pre-marked as delivered"), value: this.fmt(t.premarked_orders),
+              note: _t("marked delivered before arriving"),
+              delta: vs("premarked_orders", { lowerIsBetter: true }) },
+        ];
+    }
+
+    decimalMinutes(value) {
+        return _t("%(n)s min", { n: this.fmt(value) });
+    }
+
+    /** الحالة بالرمز والنص لا باللون وحده. */
+    ontimeState(rate) {
+        if (rate === null || rate === undefined) {
+            return { cls: "", icon: "" };
+        }
+        const target = this.state.data.delivery.ontime_target;
+        if (rate >= target) {
+            return { cls: "o_good", icon: "✓" };
+        }
+        if (rate >= target - 5) {
+            return { cls: "o_warn", icon: "!" };
+        }
+        return { cls: "o_bad", icon: "✕" };
+    }
+
+    openAccountDays(row) {
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            name: row.name,
+            res_model: "courier.kpi.daily",
+            views: [
+                [false, "list"],
+                [false, "form"],
+            ],
+            domain: [
+                ["account_id", "=", row.account_id],
+                ["date", ">=", this.state.data.date_from],
+                ["date", "<=", this.state.data.date_to],
+            ],
         });
     }
 

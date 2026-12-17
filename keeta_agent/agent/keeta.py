@@ -254,11 +254,38 @@ class DeliveryBoard:
             await asyncio.sleep(0.25)
         raise PortalError('the delivery dashboard did not open')
 
+    async def _city_select(self, frame):
+        """فلتر المدينة: الـselect الذي يعرض اسم مدينة. لا نعتمد على موضعه،
+        فالفلاتر تلتفّ سطرين في الشاشات الأضيق ويسبقها فلتر المندوب."""
+        names = [name for _id, name in self.cities.values()]
+        for _ in range(60):     # الصفحة قد تعيد رسم فلاترها بعد كل طلب
+            if await self._mark_city_select(frame, names):
+                return frame.locator('[data-kpi-city]').first
+            await asyncio.sleep(0.25)
+        texts = await frame.evaluate(
+            "() => [...document.querySelectorAll('.ant-select')]"
+            ".map(e => (e.innerText || '').trim().slice(0, 30))")
+        raise PortalError('the city filter was not found on the delivery '
+                          'dashboard (filters: %s)' % texts)
+
+    @staticmethod
+    async def _mark_city_select(frame, names):
+        return await frame.evaluate(
+            """(names) => {
+                document.querySelectorAll('[data-kpi-city]').forEach(
+                    e => e.removeAttribute('data-kpi-city'));
+                const text = e => (e.innerText || '').replace(/\\s+/g, ' ')
+                    .trim();
+                const el = [...document.querySelectorAll('.ant-select')]
+                    .find(e => names.includes(text(e)));
+                if (!el) return false;
+                el.setAttribute('data-kpi-city', '1');
+                return true;
+            }""", names)
+
     async def _pick_city(self, frame, name):
-        picker = frame.locator('.ant-picker-range').first
-        select = picker.locator(
-            'xpath=following::div[contains(concat(" ", normalize-space('
-            '@class), " "), " ant-select ")][1]')
+        await frame.page.keyboard.press('Escape')
+        select = await self._city_select(frame)
         if ' '.join((await select.inner_text()).split()) == name:
             return     # مختارةٌ أصلاً: إعادة النقر عليها قد تلغي اختيارها
         await select.click()
@@ -293,6 +320,7 @@ class DeliveryBoard:
 
     async def _pick_day(self, frame, day):
         iso = day.isoformat()
+        await frame.page.keyboard.press('Escape')
         await frame.locator('.ant-picker-range').first.click()
         panel = frame.locator('.ant-picker-dropdown:visible').first
         await panel.wait_for(timeout=15000)
@@ -307,33 +335,61 @@ class DeliveryBoard:
             await panel.locator(arrow).first.click()
         else:
             raise PortalError('day %s is not in the date picker' % iso)
+        if 'disabled' in (await cell.first.get_attribute('class') or ''):
+            await frame.page.keyboard.press('Escape')
+            raise PortalError('day %s cannot be chosen on the delivery '
+                              'dashboard' % iso)
         # يومٌ واحد: بدايةُ المدى ونهايته الخليةُ نفسها.
         await cell.first.click()
         await cell.first.click()
 
     # --------------------------------------------------------- السحب
+    async def _open_board(self, page):
+        url = urljoin(self.browser.portal_url, DELIVERY_PATH)
+        try:
+            await page.goto(url, wait_until='domcontentloaded', timeout=45000)
+        except PWError as exc:
+            raise PortalError('the delivery dashboard did not open: %s'
+                              % str(exc).splitlines()[0]) from exc
+        if any(h in page.url.lower() for h in LOGIN_HINTS):
+            raise LoginRequired('the portal asks to sign in')
+        frame = await self._frame(page)
+        for _ in range(160):
+            if self.cities:
+                return frame
+            await asyncio.sleep(0.25)
+        raise PortalError('the delivery dashboard sent no city list')
+
+    async def _city_days(self, frame, city_id, name, days, out):
+        """أيام مدينةٍ واحدة. ما قُرئ يبقى في out ولو تعثّر ما بعده."""
+        await self._pick_city(frame, name)
+        # اللوحة تفتح على اليوم، وتعطّل خليته متى انتقلت إلى يومٍ سابق:
+        # فاليوم أولاً ما دامت الصفحة جديدة، ثم الأيام السابقة.
+        today = riyadh_today()
+        for day in sorted(days, key=lambda d: (d != today, d)):
+            if day in out.get(name, {}):
+                continue
+            key = (city_id, day.strftime('%Y%m%d'))
+            if key not in self.results and day != today:
+                await self._pick_day(frame, day)
+            found = await self._wait(key)
+            if found is None:
+                raise PortalError('no answer for %s' % day.isoformat())
+            rows, metas = found
+            out.setdefault(name, {})[day] = label_rows(rows, metas)
+            self.log('delivery %s %s: %d couriers'
+                     % (name, day.isoformat(), len(rows)))
+
     async def pull(self, wanted_cities, days):
-        """{يوم: صفوف} لكل يومٍ فيه بيانات، من كل مدن المناديب."""
+        """{يوم: صفوف} لكل يومٍ فيه بيانات، من كل مدن المناديب.
+
+        تعثُّر مدينةٍ لا يُضيّع غيرها: تُعاد الصفحة وتُحاول المدينة مرةً
+        ثانية، ثم يُكمل الوكيل بما قرأه."""
         page = await self.browser.ctx.new_page()
         page.on('response', self._on_response)
         out = {}
         try:
-            url = urljoin(self.browser.portal_url, DELIVERY_PATH)
-            try:
-                await page.goto(url, wait_until='domcontentloaded',
-                                timeout=45000)
-            except PWError as exc:
-                raise PortalError('the delivery dashboard did not open: %s'
-                                  % str(exc).splitlines()[0]) from exc
-            if any(h in page.url.lower() for h in LOGIN_HINTS):
-                raise LoginRequired('the portal asks to sign in')
-            frame = await self._frame(page)
-            for _ in range(160):
-                if self.cities:
-                    break
-                await asyncio.sleep(0.25)
-            else:
-                raise PortalError('the delivery dashboard sent no city list')
+            await self._open_board(page)       # قائمة المدن
             for wanted in wanted_cities:
                 city = self.cities.get(wanted.lower())
                 if not city:
@@ -341,26 +397,25 @@ class DeliveryBoard:
                              'dashboard - skipped' % wanted, 'error')
                     continue
                 city_id, name = city
-                await self._pick_city(frame, name)
-                for day in days:
-                    key = (city_id, day.strftime('%Y%m%d'))
-                    if key not in self.results:
-                        await self._pick_day(frame, day)
-                    found = await self._wait(key)
-                    if found is None:
-                        self.log('delivery %s %s: the dashboard did not '
-                                 'answer' % (name, day.isoformat()), 'error')
-                        continue
-                    rows, metas = found
-                    if rows:
-                        out.setdefault(day, []).extend(
-                            label_rows(rows, metas))
-                    self.log('delivery %s %s: %d couriers'
-                             % (name, day.isoformat(), len(rows)))
-            return out
+                for attempt in (1, 2):
+                    try:
+                        # صفحةٌ جديدة لكل مدينة: تبدأ على اليوم.
+                        frame = await self._open_board(page)
+                        await self._city_days(frame, city_id, name, days, out)
+                        break
+                    except (PortalError, PWError) as exc:
+                        self.log('delivery %s: %s%s' % (
+                            name, str(exc).splitlines()[0],
+                            ' - retrying' if attempt == 1 else ''), 'error')
         finally:
             page.remove_listener('response', self._on_response)
             await page.close()
+        merged = {}
+        for per_day in out.values():
+            for day, rows in per_day.items():
+                if rows:
+                    merged.setdefault(day, []).extend(rows)
+        return merged
 
 
 class KeetaSync:

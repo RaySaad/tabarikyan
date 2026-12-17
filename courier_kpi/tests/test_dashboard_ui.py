@@ -31,6 +31,11 @@ class TestDashboardUi(HttpCase):
                  'actualAttendanceDurationHours': 9},
                 {'riderId': 5, 'totalDeliveryOrders': 7},
             ], 'file', day=today - dt.timedelta(days=offset))
+        Batch._receive(keeta, 'daily', [
+            {'rider_id': '421155', 'transport_push_order_num': '20',
+             'transport_end_order_num': '20',
+             'transport_supplier_timeout_order_num': '2'},
+        ], 'file', day=today)
         code = """
             const wait = (sel) => new Promise((ok, ko) => {
                 const t0 = Date.now();
@@ -49,6 +54,8 @@ class TestDashboardUi(HttpCase):
                 await wait('.o_kpi_podium_row');
                 await wait('.o_kpi_delta');
                 await wait('.o_kpi_att_status');
+                await wait('.o_kpi_quality .o_kpi_q_stat');
+                await wait('.o_kpi_quality .o_kpi_q_badge');
                 // رقمٌ موجب لا قيمةٌ بعينها: «هذا الشهر» يُحسب بتاريخ
                 // المتصفح، وقرب منتصف الليل يختلف عن تاريخ الخادم.
                 const tiles = document.querySelectorAll('.o_kpi_tile_value');

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Courier KPI',
-    'version': '19.0.1.6.0',
+    'version': '19.0.1.7.0',
     'author': 'Tabarikyan',
     'category': 'Human Resources',
     'summary': 'مؤشرات أداء المناديب من كل تطبيقات التوصيل - Keeta وغيرها - '

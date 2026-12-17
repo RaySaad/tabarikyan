@@ -18,6 +18,13 @@ from .daily import SUM_FIELDS
 MAX_DAYS = 400
 MAX_COURIERS = 1000
 
+# أعداد لوحة التوصيل. تُجمع من الأيام التي وصلت فيها بيانات توصيل فقط
+# (orders_pushed > 0)، فلا يدخل يومُ حضورٍ بلا مؤشراتٍ في المقام.
+DELIVERY_FIELDS = ('orders_pushed', 'orders_delivered', 'late_orders',
+                   'major_delay_orders', 'premarked_orders',
+                   'negative_feedback_orders', 'positive_feedback_orders',
+                   'complaint_orders', 'orders_30min', 'delivery_minutes')
+
 
 def _pct(numerator, denominator):
     if not denominator:
@@ -80,6 +87,11 @@ class CourierKpiDashboard(models.AbstractModel):
             'has_attendance': bool(totals['required_hours']
                                    or totals['present_days']),
             'attendance': self._attendance_day(end, platform_id),
+            'delivery': dict(
+                self._delivery(start, end, platform_id),
+                previous=self._delivery(
+                    prev_end - timedelta(days=length - 1), prev_end,
+                    platform_id, light=True)['totals']),
             'agent_alerts': self.env['courier.kpi.platform']._agent_alerts(),
             'sync': self._sync_state(),
             'platform_options': [
@@ -208,6 +220,68 @@ class CourierKpiDashboard(models.AbstractModel):
                 'min_score': band.min_score,
                 'count': sum(1 for c in scored if c['band'] == band.name),
             } for band in bands.sorted('min_score', reverse=True)],
+        }
+
+    def _delivery(self, start, end, platform_id, light=False):
+        """جودة التوصيل في المدى: المجاميع، ولكل حساب مندوبٍ سطرٌ - المربوط
+        بموظفٍ وغير المربوط - مرتبةً بالأضعف في الوقت أولاً."""
+        Daily = self.env['courier.kpi.daily']
+        domain = [('date', '>=', start), ('date', '<=', end),
+                  ('company_id', 'in', self.env.companies.ids),
+                  ('orders_pushed', '>', 0)]
+        if platform_id:
+            domain.append(('platform_id', '=', platform_id))
+        sums = ['%s:sum' % f for f in DELIVERY_FIELDS]
+        [total] = Daily._read_group(
+            domain, [], sums + ['account_id:count_distinct'])
+        totals = self._delivery_numbers(
+            dict(zip(DELIVERY_FIELDS, total[:len(DELIVERY_FIELDS)])))
+        totals['couriers'] = total[-1]
+        if light:
+            return {'totals': totals}
+        rows = []
+        for row in Daily._read_group(domain, ['account_id'], sums,
+                                     limit=MAX_COURIERS):
+            account = row[0]
+            numbers = self._delivery_numbers(
+                dict(zip(DELIVERY_FIELDS, row[1:])))
+            rows.append(dict(
+                numbers,
+                account_id=account.id,
+                employee_id=account.employee_id.id or False,
+                name=account.employee_id.display_name or account.full_name
+                or account.name or account.external_ref,
+                platform=account.platform_id.name,
+            ))
+        rows.sort(key=lambda r: (r['ontime_rate'] is None,
+                                 r['ontime_rate'] or 0, -r['pushed']))
+        target = self.env['courier.kpi.indicator'].search(
+            [('metric', '=', 'ontime_rate')], limit=1).target
+        return {'totals': totals, 'rows': rows,
+                'has_data': bool(totals['pushed']),
+                'ontime_target': target or 95.0}
+
+    @staticmethod
+    def _delivery_numbers(agg):
+        """النسب كما تحسبها المنصة: الوقت على المسند، والباقي على المسلَّم."""
+        get = lambda key: agg.get(key) or 0
+        pushed, delivered = get('orders_pushed'), get('orders_delivered')
+        return {
+            'pushed': pushed,
+            'delivered': delivered,
+            'late_orders': get('late_orders'),
+            'major_delay_orders': get('major_delay_orders'),
+            'premarked_orders': get('premarked_orders'),
+            'negative_feedback_orders': get('negative_feedback_orders'),
+            'positive_feedback_orders': get('positive_feedback_orders'),
+            'complaint_orders': get('complaint_orders'),
+            'ontime_rate': _pct(pushed - get('late_orders'), pushed),
+            'fast30_rate': _pct(get('orders_30min'), delivered),
+            'major_delay_rate': _pct(get('major_delay_orders'), pushed),
+            'negative_rate': _pct(get('negative_feedback_orders'), delivered),
+            # بلا مددٍ من المنصة لا متوسط - لا «0 دقيقة».
+            'avg_delivery_minutes': _per(get('delivery_minutes'), delivered)
+            if get('delivery_minutes') else None,
         }
 
     def _sync_state(self):
