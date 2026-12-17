@@ -9,6 +9,10 @@
                 <field name="platform_id"/>
                 <field name="account_id"/>
                 <field name="employee_id"/>
+                <field name="shift" optional="hide"/>
+                <field name="check_in" optional="show"/>
+                <field name="check_out" optional="show"/>
+                <field name="attendance_status" optional="show"/>
                 <field name="orders_delivered" sum="Total"/>
                 <field name="orders_cancelled" optional="hide" sum="Total"/>
                 <field name="required_days" optional="hide" sum="Total"/>
@@ -17,7 +21,7 @@
                 <field name="worked_hours" sum="Total"/>
                 <field name="effective_hours" optional="hide" sum="Total"/>
                 <field name="late_count" sum="Total"/>
-                <field name="late_minutes" optional="hide" sum="Total"/>
+                <field name="late_minutes" optional="show" sum="Total"/>
                 <field name="early_leave_count" optional="hide" sum="Total"/>
                 <field name="leave_count" optional="hide" sum="Total"/>
                 <field name="missed_punches" sum="Total"/>
@@ -45,6 +49,10 @@
                             <field name="orders_cancelled"/>
                         </group>
                         <group string="Attendance">
+                            <field name="shift"/>
+                            <field name="check_in"/>
+                            <field name="check_out"/>
+                            <field name="attendance_status"/>
                             <field name="required_days"/>
                             <field name="present_days"/>
                             <field name="required_hours"/>

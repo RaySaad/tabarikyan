@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 09:48+0000\n"
-"PO-Revision-Date: 2026-12-17 09:48+0000\n"
+"POT-Creation-Date: 2026-12-17 10:41+0000\n"
+"PO-Revision-Date: 2026-12-17 10:41+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -53,6 +53,12 @@ msgstr "%(n)s يوم نشاط"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "%(n)s couriers · click a courier to open his days"
 msgstr "%(n)s مندوب · انقر على المندوب لفتح أيامه"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "%(n)s min"
+msgstr "%(n)s د"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -241,10 +247,21 @@ msgid "Attendance"
 msgstr "الحضور"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__attendance_status
+msgid "Attendance Status"
+msgstr "حالة الحضور"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "Attendance arrives from the agent or from an imported daily file."
 msgstr "يصل الحضور من الوكيل أو من ملف يومي مستورد."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Attendance on %(day)s"
+msgstr "الحضور يوم %(day)s"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__present_days
@@ -342,9 +359,29 @@ msgid "Cap %"
 msgstr "السقف %"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__check_in
+msgid "Check-in"
+msgstr "الدخول"
+
+#. module: courier_kpi
 #: model:courier.kpi.indicator,name:courier_kpi.indicator_missed_punch
 msgid "Check-in Discipline"
 msgstr "الالتزام بالبصمة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Check-in and check-out times as the platform recorded them"
+msgstr "أوقات الدخول والانصراف كما سجّلتها المنصة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__check_out
+msgid "Check-out"
+msgstr "الانصراف"
 
 #. module: courier_kpi
 #. odoo-python
@@ -666,13 +703,19 @@ msgstr "تم"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__early_leave_minutes
-msgid "Early Leave Duration"
-msgstr "مدة الخروج المبكر"
+msgid "Early Leave Minutes"
+msgstr "دقائق الخروج المبكر"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__early_leave_count
 msgid "Early Leaves"
 msgstr "مرات الخروج المبكر"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Early leave"
+msgstr "خروج مبكر"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__effective_hours
@@ -934,8 +977,8 @@ msgstr "مرات التأخير"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__late_minutes
-msgid "Late Duration"
-msgstr "مدة التأخير"
+msgid "Late Minutes"
+msgstr "دقائق التأخير"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1094,6 +1137,12 @@ msgstr "لا بيانات حضور في هذه الفترة."
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "No attendance data yet"
 msgstr "لا بيانات حضور بعد"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "No check-out"
+msgstr "بلا انصراف"
 
 #. module: courier_kpi
 #: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_account
@@ -1388,6 +1437,13 @@ msgid "Sequence"
 msgstr "التسلسل"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__shift
+msgid "Shift"
+msgstr "الوردية"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__source
 msgid "Source"
 msgstr "المصدر"
@@ -1398,6 +1454,8 @@ msgid "Staff Code"
 msgstr "رقم الموظف في المنصة"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__state
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__state
 msgid "Status"
@@ -1656,6 +1714,12 @@ msgid "Working Hours"
 msgstr "ساعات العمل"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "absent"
+msgstr "غائب"
+
+#. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_period_form
 msgid "e.g. 2026-12"
 msgstr "مثال: 2026-12"
@@ -1664,6 +1728,12 @@ msgstr "مثال: 2026-12"
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
 msgid "e.g. Keeta"
 msgstr "مثال: Keeta"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "late"
+msgstr "متأخر"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1686,5 +1756,23 @@ msgstr "لكل مندوب"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "present"
+msgstr "حاضر"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "pts"
 msgstr "نقطة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "scheduled"
+msgstr "مجدول"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "without check-out"
+msgstr "بلا انصراف"

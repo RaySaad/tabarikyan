@@ -49,10 +49,15 @@ class CourierKpiDaily(models.Model):
     leave_count = fields.Integer(string='Leaves')
     leave_hours = fields.Float(string='Leave Hours')
     late_count = fields.Integer(string='Late Arrivals')
-    late_minutes = fields.Float(string='Late Duration')
+    late_minutes = fields.Float(string='Late Minutes')
     early_leave_count = fields.Integer(string='Early Leaves')
-    early_leave_minutes = fields.Float(string='Early Leave Duration')
+    early_leave_minutes = fields.Float(string='Early Leave Minutes')
     missed_punches = fields.Integer(string='Missed Check-ins/outs')
+    # البصمة نفسها، لا مجاميعها وحدها: «متى دخل» سؤالُ المشرف كل صباح.
+    check_in = fields.Datetime(string='Check-in')
+    check_out = fields.Datetime(string='Check-out')
+    shift = fields.Char(string='Shift')
+    attendance_status = fields.Char(string='Attendance Status')
     # يومُ نشاط: حضر أو سلّم طلبات. منصةٌ تعطي الطلبات بلا حضور (ملف لوحة
     # التوصيل مثلاً) تبقى إنتاجيتها مقيسة - بالطلبات لكل يوم نشاط.
     active_days = fields.Float(

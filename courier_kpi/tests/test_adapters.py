@@ -50,6 +50,54 @@ class TestAdapters(TransactionCase):
         self.assertEqual(daily['required_hours'], 10.0)
         self.assertEqual(daily['late_count'], 1)
 
+    def test_keeta_daily_summary_row_is_derived(self):
+        """صف «التجميع اليومي» الحقيقي: مُدَدٌ ونصوص لا أعداد (المفاتيح
+        مؤكَّدة في 2026-12-17، والقيم مختلَقة)."""
+        row = {
+            'riderId': 32372, 'riderName': 'Waael Nasser',
+            'riderIdentityId': '26******24', 'date': '17/12/2026',
+            'arrangeRange': '2:00 م-2:00 ص', 'arrangeTimeDuration': '12.00',
+            'startWorkTime': '١٦/١٢/٢٠٢٦، 12:25:51 م', 'endWorkTime': '',
+            'actualAttendanceDuration': '9.5', 'leaveDuration': '0',
+            'arriveLateDuration': '0.43', 'leaveEarlyDuration': '0',
+            'effectiveAttendanceDuration': '9', 'deliveryOrderCount': 14,
+            'status': 10, 'statusDesc': 'متأخر', 'siteId': 23,
+        }
+        ref, _name, day, vals = adapters.daily_values(
+            row, today=dt.date(2026, 12, 18))
+        self.assertEqual((ref, day), ('32372', dt.date(2026, 12, 17)))
+        self.assertEqual(vals['required_hours'], 12.0)
+        self.assertEqual(vals['required_days'], 1.0)
+        self.assertEqual(vals['present_days'], 1.0)
+        self.assertEqual(vals['orders_delivered'], 14)
+        self.assertEqual(vals['late_minutes'], 25.8, '0.43 ساعة = 25.8 دقيقة')
+        self.assertEqual(vals['late_count'], 1)
+        self.assertEqual(vals['early_leave_count'], 0)
+        # 12:25:51 م بتوقيت الرياض = 09:25:51 UTC، والأرقام العربية تُقرأ
+        self.assertEqual(vals['check_in'], dt.datetime(2026, 12, 16, 9, 25, 51))
+        self.assertFalse(vals['check_out'])
+        self.assertEqual(vals['missed_punches'], 1,
+                         'دخل ولم ينصرف في يومٍ انتهى')
+        self.assertEqual(vals['shift'], '2:00 م-2:00 ص')
+        self.assertEqual(vals['attendance_status'], 'متأخر')
+        # اليوم الجاري لم ينتهِ دوامه: لا بصمة ناقصة بعد.
+        _r, _n, _d, today_vals = adapters.daily_values(
+            row, today=dt.date(2026, 12, 17))
+        self.assertEqual(today_vals['missed_punches'], 0)
+
+    def test_an_absent_scheduled_courier(self):
+        _r, _n, _d, vals = adapters.daily_values({
+            'riderId': 1, 'date': '17/12/2026', 'arrangeTimeDuration': '12.00',
+            'startWorkTime': '', 'actualAttendanceDuration': '0'})
+        self.assertEqual((vals['required_days'], vals['present_days']),
+                         (1.0, 0.0))
+        self.assertFalse(vals['check_in'])
+
+    def test_portal_times_in_english_too(self):
+        self.assertEqual(adapters.portal_datetime('17/12/2026, 9:30:17 AM'),
+                         dt.datetime(2026, 12, 17, 6, 30, 17))
+        self.assertIsNone(adapters.portal_datetime(''))
+
     def test_a_row_without_courier_or_date_is_refused(self):
         with self.assertRaises(ValueError):
             adapters.staff_values({'name': 'x'})

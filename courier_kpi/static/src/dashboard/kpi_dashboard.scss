@@ -278,6 +278,89 @@ $o-kpi-radius: 12px;
         }
     }
 
+    // ------------------------------------------------------------ حضور اليوم
+    .o_kpi_accent {
+        color: $o-kpi-series;
+    }
+
+    .o_kpi_ltr {
+        direction: ltr;
+        unicode-bidi: isolate;
+    }
+
+    .o_kpi_att_chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .o_kpi_att_chip {
+        border-radius: 999px;
+        padding: 3px 10px;
+        font-size: 0.8rem;
+        background-color: var(--bs-secondary-bg, #eef0f3);
+        white-space: nowrap;
+
+        &.o_ok {
+            background-color: #e3f6ea;
+            color: #17663a;
+        }
+
+        &.o_warn {
+            background-color: #fff3d6;
+            color: #7a5200;
+        }
+
+        &.o_bad {
+            background-color: #fdecec;
+            color: #a12020;
+        }
+    }
+
+    .o_kpi_att_scroll {
+        max-height: 380px;
+        overflow-y: auto;
+
+        thead th {
+            position: sticky;
+            top: 0;
+            background-color: var(--bs-body-bg, #fff);
+            z-index: 1;
+        }
+    }
+
+    .o_kpi_att_late {
+        color: #a15c00;
+        font-weight: 600;
+    }
+
+    .o_kpi_att_missing {
+        color: #a12020;
+        font-size: 0.8rem;
+    }
+
+    .o_kpi_att_status {
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 0.78rem;
+        white-space: nowrap;
+
+        &.o_present {
+            background-color: #e3f6ea;
+            color: #17663a;
+        }
+
+        &.o_late {
+            background-color: #fff3d6;
+            color: #7a5200;
+        }
+
+        &.o_absent {
+            background-color: #fdecec;
+            color: #a12020;
+        }
+    }
+
     // ------------------------------------------------------------ الصدارة
     .o_kpi_podium_row {
         display: flex;

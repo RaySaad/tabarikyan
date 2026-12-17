@@ -251,6 +251,39 @@ export class CourierKpiDashboard extends Component {
         });
     }
 
+    // ------------------------------------------------------------ الحضور
+    get attendanceTitle() {
+        const day = this.state.data.attendance.date;
+        const label = new Date(day + "T00:00:00").toLocaleDateString(undefined, {
+            weekday: "long", day: "numeric", month: "long",
+        });
+        return _t("Attendance on %(day)s", { day: label });
+    }
+
+    attLabel(key) {
+        return {
+            scheduled: _t("scheduled"),
+            present: _t("present"),
+            late: _t("late"),
+            absent: _t("absent"),
+            missing_out: _t("without check-out"),
+            no_out: _t("No check-out"),
+        }[key];
+    }
+
+    minutes(value) {
+        return _t("%(n)s min", { n: Math.round(value) });
+    }
+
+    openDaily(row) {
+        this.action.doAction({
+            type: "ir.actions.act_window",
+            res_model: "courier.kpi.daily",
+            res_id: row.id,
+            views: [[false, "form"]],
+        });
+    }
+
     // ------------------------------------------------------------ المناديب
     get podium() {
         return (this.state.data ? this.state.data.couriers : []).filter((c) => c.rank !== null).slice(0, 5);

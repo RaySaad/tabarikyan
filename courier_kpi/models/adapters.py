@@ -7,8 +7,10 @@
 
 ما يخص Keeta معروفٌ من بوابتها (2026-12-16): صفوف المناديب من
 `staff/list/query` مؤكَّدة المفاتيح. أما الحضور فكان فارغاً يومها،
-فمفاتيحه مأخوذةٌ من عناوين أعمدة الجدول - وأول بياناتٍ حقيقية تُراجَع
-بها هذه القائمة.
+فأُخذت مفاتيحه من عناوين الأعمدة - ثم تأكّدت من ردٍّ حقيقي (2026-12-17):
+صف «التجميع اليومي» لا يعطي أعداداً بل مُدَداً ونصوصاً - التأخير بالساعات
+(0.43)، والبصمة نصٌّ بلغة البوابة («17/12/2026، 12:56:08 م») - فتُشتقّ
+منه الأعداد هنا (keeta_attendance).
 """
 import datetime as dt
 import re
@@ -52,7 +54,8 @@ DAILY_KEYS = {
     'required_days': ('requiredattendancedays', 'requireddays'),
     'present_days': ('actualattendancedays', 'presentdays', 'attendeddays'),
     'required_hours': ('requiredattendancedurationhours',
-                       'requiredattendanceduration', 'requiredhours'),
+                       'requiredattendanceduration', 'arrangetimeduration',
+                       'requiredhours'),
     'worked_hours': ('actualattendancedurationhours',
                      'actualattendanceduration', 'workedhours',
                      'attendedhours'),
@@ -172,7 +175,74 @@ def staff_values(raw):
     return out
 
 
-def daily_values(raw, default_date=None):
+_AMPM = {'ص': 'AM', 'م': 'PM', 'am': 'AM', 'pm': 'PM'}
+_ARABIC_DIGITS = str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789')
+
+
+def portal_datetime(value):
+    """«17/12/2026، 12:56:08 م» أو «17/12/2026, 12:56:08 PM» بتوقيت الرياض
+    ← datetime بتوقيت UTC بلا منطقة، كما يخزّن أودو. الفارغ None."""
+    if value in (None, ''):
+        return None
+    if isinstance(value, (int, float)):
+        moment = dt.datetime.fromtimestamp(
+            value / 1000.0 if value > 1e11 else value, RIYADH)
+        return moment.astimezone(pytz.utc).replace(tzinfo=None)
+    text = str(value).translate(_ARABIC_DIGITS).replace('،', ',').strip()
+    text = re.sub(r'\s+', ' ', text)
+    marker = re.search(r'(ص|م|am|pm)\s*$', text, re.I)
+    suffix = ''
+    if marker:
+        suffix = ' ' + _AMPM[marker.group(1).lower()]
+        text = text[:marker.start()].strip()
+    text = text.replace(',', '') + suffix
+    for fmt in ('%d/%m/%Y %I:%M:%S %p', '%d/%m/%Y %I:%M %p',
+                '%d/%m/%Y %H:%M:%S', '%d/%m/%Y %H:%M',
+                '%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M'):
+        try:
+            local = dt.datetime.strptime(text, fmt)
+        except ValueError:
+            continue
+        return RIYADH.localize(local).astimezone(pytz.utc).replace(
+            tzinfo=None)
+    raise ValueError('Unreadable time: %s' % str(value)[:40])
+
+
+def keeta_attendance(row, day, vals, today=None):
+    """صف «التجميع اليومي» من Keeta ← الأعداد التي لا يعطيها.
+
+    - مجدول: له ساعاتٌ مطلوبة. حاضر: له بصمة دخول أو ساعات حضور.
+    - التأخير والخروج المبكر يأتيان بالساعات فيُحفظان دقائق، وكلُّ يومٍ
+      فيه تأخيرٌ مرةُ تأخيرٍ واحدة.
+    - بصمةٌ ناقصة: دخل ولم يسجّل انصرافاً - في يومٍ انتهى فقط، فاليوم
+      الجاري لم ينتهِ دوامه بعد.
+    """
+    if 'arrangetimeduration' not in row and 'startworktime' not in row:
+        return vals
+    check_in = portal_datetime(row.get('startworktime'))
+    check_out = portal_datetime(row.get('endworktime'))
+    late_hours = to_number(row.get('arrivelateduration'))
+    early_hours = to_number(row.get('leaveearlyduration'))
+    today = today or dt.datetime.now(RIYADH).date()
+    vals.update({
+        'required_days': 1.0 if vals.get('required_hours') else 0.0,
+        'present_days': 1.0 if (check_in or vals.get('worked_hours'))
+        else 0.0,
+        'late_minutes': round(late_hours * 60, 1),
+        'late_count': 1 if late_hours > 0 else 0,
+        'early_leave_minutes': round(early_hours * 60, 1),
+        'early_leave_count': 1 if early_hours > 0 else 0,
+        'missed_punches': 1 if (check_in and not check_out
+                                and day < today) else 0,
+        'check_in': check_in or False,
+        'check_out': check_out or False,
+        'shift': _ref(row.get('arrangerange')) or False,
+        'attendance_status': _ref(row.get('statusdesc')) or False,
+    })
+    return vals
+
+
+def daily_values(raw, default_date=None, today=None):
     """صف أداء ← (رقم المندوب، اسمه، التاريخ، قيم courier.kpi.daily)."""
     row = {norm_key(k): v for k, v in (raw or {}).items()}
     ref = _ref(_pick(row, DAILY_KEYS['external_ref']))
@@ -188,5 +258,6 @@ def daily_values(raw, default_date=None):
         number = to_number(_pick(row, aliases))
         vals[field] = int(round(number)) if field in INTEGER_FIELDS \
             else number
+    vals = keeta_attendance(row, day, vals, today)
     name = _ref(_pick(row, DAILY_KEYS['name'])) or False
     return ref, name, day, vals

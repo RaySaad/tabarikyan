@@ -48,6 +48,7 @@ class TestDashboardUi(HttpCase):
                 await wait('.o_kpi_row');
                 await wait('.o_kpi_podium_row');
                 await wait('.o_kpi_delta');
+                await wait('.o_kpi_att_status');
                 // رقمٌ موجب لا قيمةٌ بعينها: «هذا الشهر» يُحسب بتاريخ
                 // المتصفح، وقرب منتصف الليل يختلف عن تاريخ الخادم.
                 const tiles = document.querySelectorAll('.o_kpi_tile_value');

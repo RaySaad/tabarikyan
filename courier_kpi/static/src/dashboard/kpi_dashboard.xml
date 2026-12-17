@@ -85,6 +85,75 @@
                         </t>
                     </div>
 
+                    <!-- ======================= حضور اليوم ======================= -->
+                    <div t-if="d.attendance.scheduled" class="o_kpi_card">
+                        <div class="o_kpi_card_head">
+                            <div>
+                                <div class="o_kpi_card_title">
+                                    <i class="fa fa-id-badge me-1 o_kpi_accent" aria-hidden="true"/>
+                                    <t t-esc="attendanceTitle"/>
+                                </div>
+                                <div class="o_kpi_card_sub">Check-in and check-out times as the platform recorded them</div>
+                            </div>
+                            <div class="o_kpi_att_chips">
+                                <span class="o_kpi_att_chip"><b t-esc="d.attendance.scheduled"/> <t t-esc="attLabel('scheduled')"/></span>
+                                <span class="o_kpi_att_chip o_ok">✓ <b t-esc="d.attendance.present"/> <t t-esc="attLabel('present')"/></span>
+                                <span class="o_kpi_att_chip o_warn">⏱ <b t-esc="d.attendance.late"/> <t t-esc="attLabel('late')"/></span>
+                                <span class="o_kpi_att_chip o_bad">✕ <b t-esc="d.attendance.absent"/> <t t-esc="attLabel('absent')"/></span>
+                                <span t-if="d.attendance.missing_out" class="o_kpi_att_chip o_warn">
+                                    ⚠ <b t-esc="d.attendance.missing_out"/> <t t-esc="attLabel('missing_out')"/>
+                                </span>
+                            </div>
+                        </div>
+                        <div class="o_kpi_att_scroll">
+                            <table class="table align-middle mb-0 o_kpi_table">
+                                <thead>
+                                    <tr>
+                                        <th>Courier</th>
+                                        <th class="text-center">Shift</th>
+                                        <th class="text-center">Check-in</th>
+                                        <th class="text-center">Check-out</th>
+                                        <th class="text-center">Late</th>
+                                        <th class="text-center">Early leave</th>
+                                        <th class="text-center">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr t-foreach="d.attendance.rows" t-as="row" t-key="row.id"
+                                        class="o_kpi_row" t-on-click="() => this.openDaily(row)">
+                                        <td>
+                                            <div class="d-flex align-items-center gap-2">
+                                                <span class="o_kpi_avatar" t-esc="initials(row.name)"/>
+                                                <div>
+                                                    <div class="fw-semibold" t-esc="row.name"/>
+                                                    <div class="text-muted small" t-esc="row.platform"/>
+                                                </div>
+                                            </div>
+                                        </td>
+                                        <td class="text-center text-muted small o_kpi_ltr" t-esc="row.shift or '—'"/>
+                                        <td class="text-center fw-semibold o_kpi_ltr" t-esc="row.check_in or '—'"/>
+                                        <td class="text-center o_kpi_ltr">
+                                            <span t-if="row.check_out" t-esc="row.check_out"/>
+                                            <span t-elif="row.missing_out" class="o_kpi_att_missing" t-esc="attLabel('no_out')"/>
+                                            <span t-else="" class="text-muted">—</span>
+                                        </td>
+                                        <td class="text-center">
+                                            <span t-if="row.late_minutes" class="o_kpi_att_late" t-esc="minutes(row.late_minutes)"/>
+                                            <span t-else="" class="text-muted">—</span>
+                                        </td>
+                                        <td class="text-center">
+                                            <span t-if="row.early_minutes" class="o_kpi_att_late" t-esc="minutes(row.early_minutes)"/>
+                                            <span t-else="" class="text-muted">—</span>
+                                        </td>
+                                        <td class="text-center">
+                                            <span t-attf-class="o_kpi_att_status o_#{row.status}" t-esc="row.status_text or attLabel(row.status)"/>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
                     <!-- ======================= الطلبات + الصدارة ======================= -->
                     <div class="o_kpi_row2">
                         <div class="o_kpi_card o_kpi_card_chart">

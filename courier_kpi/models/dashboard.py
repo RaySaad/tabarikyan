@@ -79,6 +79,7 @@ class CourierKpiDashboard(models.AbstractModel):
             'bands': current['bands'],
             'has_attendance': bool(totals['required_hours']
                                    or totals['present_days']),
+            'attendance': self._attendance_day(end, platform_id),
             'agent_alerts': self.env['courier.kpi.platform']._agent_alerts(),
             'platform_options': [
                 {'id': p.id, 'name': p.name}
@@ -203,6 +204,59 @@ class CourierKpiDashboard(models.AbstractModel):
                 'min_score': band.min_score,
                 'count': sum(1 for c in scored if c['band'] == band.name),
             } for band in bands.sorted('min_score', reverse=True)],
+        }
+
+    def _attendance_day(self, day, platform_id):
+        """حضور يومٍ واحد - آخر يوم في المدى: من دخل ومتى، ومن تأخر، ومن غاب.
+
+        سؤال المشرف كل صباح، فلا يُترك لقائمةٍ تُفتح وتُرشَّح.
+        """
+        Daily = self.env['courier.kpi.daily']
+        domain = [('date', '=', day),
+                  ('company_id', 'in', self.env.companies.ids),
+                  '|', ('required_days', '>', 0), ('present_days', '>', 0)]
+        if platform_id:
+            domain.append(('platform_id', '=', platform_id))
+        today = fields.Date.context_today(self)
+        rows = []
+        for line in Daily.search(domain, limit=500):
+            if line.late_count:
+                status = 'late'
+            elif line.present_days:
+                status = 'present'
+            else:
+                status = 'absent'
+            missing_out = bool(line.check_in and not line.check_out
+                               and day < today)
+            local = lambda moment: fields.Datetime.context_timestamp(
+                self, moment).strftime('%H:%M') if moment else ''
+            rows.append({
+                'id': line.id,
+                'employee_id': line.employee_id.id or False,
+                'name': line.employee_id.display_name
+                or line.account_id.name or line.account_id.external_ref,
+                'platform': line.platform_id.name,
+                'shift': line.shift or '',
+                'check_in': local(line.check_in),
+                'check_out': local(line.check_out),
+                'late_minutes': line.late_minutes,
+                'early_minutes': line.early_leave_minutes,
+                'worked_hours': line.worked_hours,
+                'status': status,
+                'status_text': line.attendance_status or '',
+                'missing_out': missing_out,
+            })
+        order = {'late': 0, 'absent': 1, 'present': 2}
+        rows.sort(key=lambda r: (order[r['status']], r['check_in'] or '99',
+                                 r['name'] or ''))
+        return {
+            'date': fields.Date.to_string(day),
+            'rows': rows,
+            'scheduled': len(rows),
+            'present': sum(1 for r in rows if r['status'] != 'absent'),
+            'late': sum(1 for r in rows if r['status'] == 'late'),
+            'absent': sum(1 for r in rows if r['status'] == 'absent'),
+            'missing_out': sum(1 for r in rows if r['missing_out']),
         }
 
     @staticmethod

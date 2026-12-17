@@ -131,6 +131,25 @@ class TestScorecard(KpiCase):
         self.assertEqual(data['previous']['orders'], 10)
         self.assertEqual(data['couriers'][0]['rank'], 1)
 
+    def test_the_dashboard_lists_the_attendance_of_the_last_day(self):
+        day = DAY2.strftime('%d/%m/%Y')
+        self._daily([
+            {'riderId': 421155, 'date': day, 'arrangeTimeDuration': '12.00',
+             'startWorkTime': day + ', 2:05:00 PM', 'arriveLateDuration': '0.08',
+             'actualAttendanceDuration': '11'},
+            {'riderId': 777, 'date': day, 'arrangeTimeDuration': '12.00',
+             'startWorkTime': '', 'actualAttendanceDuration': '0'},
+        ])
+        att = self.env['courier.kpi.dashboard'].get_data(
+            DAY1.isoformat(), DAY2.isoformat())['attendance']
+        self.assertEqual(att['date'], DAY2.isoformat())
+        self.assertEqual((att['scheduled'], att['late'], att['absent']),
+                         (2, 1, 1))
+        late = att['rows'][0]
+        self.assertEqual((late['name'], late['status']), ('Marwan', 'late'))
+        self.assertEqual(late['late_minutes'], 4.8)
+        self.assertEqual(att['rows'][1]['status'], 'absent')
+
     def test_the_cron_creates_and_computes_the_current_month(self):
         self.env['courier.kpi.period']._cron_compute_current()
         today = dt.date.today()
