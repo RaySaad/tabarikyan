@@ -49,7 +49,7 @@ DAILY_KEYS = {
     'date': ('date', 'attendancedate', 'statdate', 'day'),
     'orders_delivered': ('totaldeliveryorders', 'deliveryordercount',
                          'finishordercount', 'ordersdelivered',
-                         'deliveredorders'),
+                         'deliveredorders', 'transportendordernum'),
     'orders_cancelled': ('cancelordercount', 'orderscancelled',
                          'cancelledorders'),
     'required_days': ('requiredattendancedays', 'requireddays'),

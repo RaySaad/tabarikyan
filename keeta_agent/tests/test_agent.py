@@ -17,15 +17,32 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agent.config import Config            # noqa: E402
 from agent.core import Agent               # noqa: E402
-from agent.keeta import day_start_ms       # noqa: E402
+from agent.keeta import DeliveryBoard, day_start_ms   # noqa: E402
 from agent.web import AgentWeb             # noqa: E402
 
 TOKEN = 'test-token'
 SUPPLIER = 384001
 STAFF = [{'riderId': 1000 + i, 'staffId': i, 'name': 'R%d' % i,
           'identityId': '26******%02d' % i,
+          'cityName': 'Abha' if i == 44 else ('Nowhere' if i == 43
+                                              else 'Riyadh'),
           'bindSiteList': [{'siteId': 23 if i % 2 else 24}]}
          for i in range(45)]
+
+# لوحة التوصيل: مدنٌ كثيرة تُلزم بالتمرير، والرياض آخرها.
+TREE = [{'id': '93', 'name': 'Madinah', 'bizLevel': '1', 'parentId': '0'}] + \
+    [{'id': '93%d' % i, 'name': 'Madinah000%d' % i, 'bizLevel': '2',
+      'parentId': '93'} for i in range(5)] + \
+    [{'id': '5%d' % i, 'name': 'City%d' % i, 'bizLevel': '1',
+      'parentId': '0'} for i in range(12)] + \
+    [{'id': '11', 'name': 'Abha', 'bizLevel': '1', 'parentId': '0'},
+     {'id': '81', 'name': 'Riyadh', 'bizLevel': '1', 'parentId': '0'},
+     {'id': '811', 'name': 'Riyadh0018-Sahafah', 'bizLevel': '2',
+      'parentId': '81'}]
+DELIVERED = {'20261115': 2, '20261215': 3, '20261216': 4}
+METAS = [{'fieldCode': 'transport_end_order_num', 'name': 'Orders delivered'},
+         {'fieldCode': 'transport_push_order_num',
+          'name': 'Push-to-delivery orders'}]
 
 OUTER = """<!doctype html><title>portal</title>
 <iframe src="/courier-alias/ehr/list.html" style="width:100%;height:600px"></iframe>"""
@@ -35,6 +52,85 @@ fetch('/api/s/peisong/staff/list/query', {method: 'POST',
   body: JSON.stringify({dutyStatus: 1, paging: {offset: 0, limit: 20},
                         supplierId: %d, dutyStatusList: [1]})});
 </script></body>""" % SUPPLIER
+
+BOARD_OUTER = """<!doctype html><title>board</title>
+<iframe src="/courier-alias/board/delivery.html" style="width:100%;height:700px">
+</iframe>"""
+BOARD_INNER = """<!doctype html><iframe src="/jimu/data/osg-partner-delivery?x=1"
+style="width:100%;height:680px"></iframe>"""
+# عناصر بأسماء أصناف Ant Design كما في اللوحة الحقيقية.
+JIMU = r"""<!doctype html><style>
+.hide{display:none} #holder{height:90px;overflow:auto}
+span.ant-tree-node-content-wrapper{display:block;height:28px}
+td{padding:2px}</style><body>
+<div><div class="ant-picker ant-picker-range" id="range">dates</div>
+<div class="ant-select" id="city"><div class="ant-select-selector"
+ id="cityText"></div></div></div>
+<div class="ant-picker-dropdown hide" id="cal">
+ <button class="ant-picker-header-prev-btn" id="prev">&lt;</button>
+ <button class="ant-picker-header-next-btn" id="next">&gt;</button>
+ <table><tbody id="cells"></tbody></table></div>
+<div class="select-tree-content hide" id="tree"><div class="ant-tree-list-holder"
+ id="holder"></div><button id="cancel">Cancel</button>
+ <button id="confirm">Confirm</button></div>
+<script>
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, '0');
+let cityId = null, date = '2026-12-16', view = [2026, 11], start = null,
+    pending = null, tree = [];
+async function osg(id, cp) {
+  const r = await fetch('/api/osg/getdetail/' + id, {method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({customParams: cp, supplierId: '1'})});
+  return r.json();
+}
+function params(riders) {
+  const k = date.replaceAll('-', '');
+  return {dateType: 'day', referenceDatekey: [k, k], rider_id_list: riders,
+          bizRegionCityOrPoiIds: {cityIds: [cityId], poiIds: ['-1']}};
+}
+async function load() {
+  await osg('17671', params([]));          // يفشل بلا مناديب، كالحقيقية
+  const r = await osg('17675', params([]));
+  const ids = r.data.body.map(x => x.rider_id);
+  if (ids.length) await osg('17671', params(ids));
+}
+function cells() {
+  const [y, m] = view, days = new Date(y, m + 1, 0).getDate();
+  $('cells').innerHTML = '<tr>' + Array.from({length: days}, (_, i) =>
+    `<td class="ant-picker-cell ant-picker-cell-in-view"
+      title="${y}-${pad(m + 1)}-${pad(i + 1)}">${i + 1}</td>`).join('') +
+    '</tr>';
+}
+$('range').onclick = () => { cells(); $('cal').classList.remove('hide'); };
+$('prev').onclick = () => { view = view[1] ? [view[0], view[1] - 1]
+                                           : [view[0] - 1, 11]; cells(); };
+$('next').onclick = () => { view = view[1] < 11 ? [view[0], view[1] + 1]
+                                                : [view[0] + 1, 0]; cells(); };
+$('cells').onclick = e => {
+  const t = e.target.closest('td'); if (!t) return;
+  if (!start) { start = t.title; return; }
+  date = t.title; start = null; $('cal').classList.add('hide'); load();
+};
+$('city').onclick = () => $('tree').classList.remove('hide');
+$('holder').onclick = e => {
+  const n = e.target.closest('span'); if (n) pending = n.dataset.id; };
+$('cancel').onclick = () => $('tree').classList.add('hide');
+$('confirm').onclick = () => {
+  $('tree').classList.add('hide');
+  if (!pending) return;
+  cityId = pending;
+  $('cityText').textContent = tree.find(n => n.id === cityId).name;
+  load();
+};
+(async () => {
+  tree = (await osg('17452', {})).data.body;
+  $('holder').innerHTML = tree.map(n => `<span data-id="${n.id}"
+    class="ant-tree-node-content-wrapper" title="${n.name}">${n.name}</span>`
+  ).join('');
+  cityId = tree[0].id; $('cityText').textContent = tree[0].name; load();
+})();
+</script></body>"""
 
 
 def portal_app(state):
@@ -75,8 +171,46 @@ def portal_app(state):
         return web.json_response({'code': 0, 'data': {
             'total': len(rows), 'attendanceStatisticsSingleDayInfos': chunk}})
 
+    async def board(request):
+        return web.Response(text=BOARD_OUTER, content_type='text/html')
+
+    async def board_inner(request):
+        return web.Response(text=BOARD_INNER, content_type='text/html')
+
+    async def jimu(request):
+        return web.Response(text=JIMU, content_type='text/html')
+
+    async def osg(request):
+        report = request.match_info['report']
+        body = await request.json()
+        params = body.get('customParams') or {}
+        state['osg'].append((report, params))
+        if report == '17452':
+            return web.json_response({'code': 0, 'data': {
+                'total': 0, 'body': TREE, 'metas': []}})
+        city = params['bizRegionCityOrPoiIds']['cityIds'][0]
+        count = DELIVERED.get(params['referenceDatekey'][0], 0) \
+            if city == '81' else 0
+        riders = [{'rider_id': str(1000 + i), 'rider_name': 'R%d' % i}
+                  for i in range(count)]
+        if report == '17675':
+            return web.json_response({'code': 0, 'data': {
+                'total': 0, 'body': riders, 'metas': []}})
+        if not params['rider_id_list']:
+            return web.json_response({'code': -1, 'message': 'BiQuery'})
+        rows = [dict(r, transport_end_order_num=str(5 + i),
+                     transport_push_order_num=str(6 + i),
+                     transport_supplier_delivery_case_num='null')
+                for i, r in enumerate(riders)]
+        return web.json_response({'code': 0, 'data': {
+            'total': 0, 'body': rows, 'metas': METAS}})
+
     app = web.Application()
     app.add_routes([
+        web.get('/courier/board/delivery.html', board),
+        web.get('/courier-alias/board/delivery.html', board_inner),
+        web.get('/jimu/data/osg-partner-delivery', jimu),
+        web.post('/api/osg/getdetail/{report}', osg),
         web.get('/courier/ehr/list.html', page),
         web.get('/courier-alias/ehr/list.html', inner),
         web.get('/login', login),
@@ -119,7 +253,7 @@ async def serve(app):
 
 
 async def main():
-    state = {'logged_out': False, 'limits': [], 'attendance': []}
+    state = {'logged_out': False, 'limits': [], 'attendance': [], 'osg': []}
     received = []
     flags = {}
     portal_runner, portal = await serve(portal_app(state))
@@ -140,9 +274,31 @@ async def main():
         assert len(staff[0]['rows']) == 45, 'كل الصفحات تُقلَّب'
         assert 100 in state['limits'] and 20 in state['limits'], \
             'يرجع إلى صفحة العشرين حين تُرفض المئة'
-        daily = [p for p in received if p['kind'] == 'daily']
+        daily = [p for p in received if p['kind'] == 'daily'
+                 and 'transport_push_order_num' not in p['rows'][0]]
         assert [p['date'] for p in daily] == ['2026-12-15', '2026-12-16']
         assert len(daily[1]['rows']) == 45
+
+        # مؤشرات التوصيل: مدينة كل مندوب، ويومٌ يومٌ من عناصر الصفحة.
+        delivery = [p for p in received if p['kind'] == 'daily'
+                    and 'transport_push_order_num' in p['rows'][0]]
+        assert [(p['date'], len(p['rows'])) for p in delivery] == \
+            [('2026-12-15', 3), ('2026-12-16', 4)], delivery
+        assert delivery[0]['rows'][0]['Orders delivered'] == '5', \
+            'عناوين ملف Download تُضاف بجانب الرموز'
+        assert summary['delivery'] == {'2026-12-15': 3, '2026-12-16': 4}
+        asked = {(p['bizRegionCityOrPoiIds']['cityIds'][0],
+                  p['referenceDatekey'][0])
+                 for r, p in state['osg'] if r == '17675'}
+        assert {('11', '20261215'), ('11', '20261216'),
+                ('81', '20261215'), ('81', '20261216')} <= asked, asked
+        assert any('Nowhere' in line['text'] for line in agent.logs), \
+            'مدينةٌ ليست في اللوحة تُذكر في السجل'
+
+        # يومٌ في شهرٍ سابق: يرجع التقويم إليه.
+        board = DeliveryBoard(agent.browser, agent.log)
+        found = await board.pull(['Riyadh'], [dt.date(2026, 11, 15)])
+        assert [len(r) for r in found.values()] == [2], found
         assert state['attendance'][-1]['siteIds'] == [23, 24], \
             'المتاجر من بيانات المناديب'
         assert state['attendance'][-1]['startDate'] == day_start_ms(day)

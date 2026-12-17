@@ -12,11 +12,13 @@
 - الحضور:  POST /api/s/peisong/rideroms/atten/statistics/list
   {"siteIds": [...], "supplierId": N, "startDate": ms, "endDate": ms,
    "paging": {...}} ← data.attendanceStatisticsSingleDayInfos (لليوم الواحد)
+- التوصيل: صفحة /courier/board/delivery.html (انظر DeliveryBoard).
 """
 import asyncio
 import datetime as dt
 import json
 import logging
+from urllib.parse import urljoin
 
 from playwright.async_api import Error as PWError, async_playwright
 
@@ -150,6 +152,217 @@ class KeetaBrowser:
             raise ValueError('unknown input %r' % kind)
 
 
+
+# ---------------------------------------------------------------- لوحة التوصيل
+# صفحة «Partner Delivery Dashboard» تطلب بياناتها بتوقيعٍ تضيفه بنفسها، ولا
+# يُعاد إرسال طلبها. لذلك يشغّلها الوكيل كما تفعل أنت: يختار المدينة واليوم
+# من عناصرها، ويقرأ الردود التي تحمّلها الصفحة لنفسها.
+DELIVERY_PATH = '/courier/board/delivery.html'
+JIMU_FRAME = '/jimu/data/osg-partner-delivery'
+OSG_API = '/api/osg/getdetail/'
+TREE_ID = '17452'       # شجرة المدن والمتاجر (bizLevel 1 = مدينة)
+RIDERS_ID = '17675'     # مناديب المدينة في اليوم - فارغة = لا بيانات
+COURIERS_ID = '17671'   # مؤشرات التوصيل لكل مندوب
+DELIVERY_WAIT = 45      # ثوانٍ لكل (مدينة، يوم)
+
+
+def city_names(staff):
+    """مدن المناديب كما في قائمتهم: كل مندوبٍ يُسحب من مدينته."""
+    names = {}
+    for row in staff:
+        name = ' '.join(str(row.get('cityName') or '').split())
+        if name:
+            names.setdefault(name.lower(), name)
+    return sorted(names.values())
+
+
+def label_rows(rows, metas):
+    """يضيف إلى كل صفٍّ عناوين الأعمدة كما في ملف Download، بجانب رموزها."""
+    labels = {m.get('fieldCode'): m.get('name') for m in metas or ()
+              if isinstance(m, dict) and m.get('fieldCode') and m.get('name')}
+    out = []
+    for row in rows:
+        row = dict(row)
+        for code, label in labels.items():
+            if code in row and label not in row:
+                row[label] = row[code]
+        out.append(row)
+    return out
+
+
+class DeliveryBoard:
+    """يقرأ «Courier Delivery Indicators» لكل مدينةٍ ويوم."""
+
+    def __init__(self, browser, log):
+        self.browser = browser
+        self.log = log
+        self.cities = {}           # الاسم بحروفٍ صغيرة ← (المعرّف، الاسم)
+        self.results = {}          # (cityId, YYYYMMDD) ← (الصفوف، metas)
+        self._tasks = set()
+
+    # --------------------------------------------------------- الردود
+    def _on_response(self, response):
+        if OSG_API in response.url:
+            task = asyncio.ensure_future(self._read(response))
+            self._tasks.add(task)
+            task.add_done_callback(self._tasks.discard)
+
+    async def _read(self, response):
+        report = response.url.split('?')[0].rstrip('/').rsplit('/', 1)[-1]
+        try:
+            body = json.loads(response.request.post_data or '{}')
+            data = await response.json()
+        except (PWError, ValueError, TypeError):
+            return
+        payload = data.get('data') or {}
+        rows = payload.get('body') or []
+        if report == TREE_ID and data.get('code') == 0:
+            for node in rows:
+                if str(node.get('bizLevel')) == '1' and node.get('name'):
+                    name = ' '.join(str(node['name']).split())
+                    self.cities[name.lower()] = (str(node['id']), name)
+            return
+        params = body.get('customParams') or {}
+        area = params.get('bizRegionCityOrPoiIds') or {}
+        cities = [str(c) for c in area.get('cityIds') or ()]
+        stores = [str(p) for p in area.get('poiIds') or ()]
+        dates = params.get('referenceDatekey') or []
+        if params.get('dateType') != 'day' or len(cities) != 1 \
+                or stores not in ([], ['-1']) or len(set(dates)) != 1:
+            return     # أسبوع أو شهر أو متجرٌ واحد: ليس ما نطلبه
+        key = (cities[0], str(dates[0]))
+        if report == RIDERS_ID and data.get('code') == 0 and not rows:
+            self.results.setdefault(key, ([], []))
+        elif report == COURIERS_ID and data.get('code') == 0:
+            self.results[key] = (rows, payload.get('metas') or [])
+
+    async def _wait(self, key, seconds=DELIVERY_WAIT):
+        for _ in range(int(seconds * 4)):
+            if key in self.results:
+                return self.results[key]
+            await asyncio.sleep(0.25)
+        return None
+
+    # --------------------------------------------------------- عناصر الصفحة
+    async def _frame(self, page):
+        for _ in range(160):
+            for frame in page.frames:
+                if JIMU_FRAME in frame.url:
+                    return frame
+            if any(h in page.url.lower() for h in LOGIN_HINTS):
+                raise LoginRequired('the portal asks to sign in')
+            await asyncio.sleep(0.25)
+        raise PortalError('the delivery dashboard did not open')
+
+    async def _pick_city(self, frame, name):
+        picker = frame.locator('.ant-picker-range').first
+        select = picker.locator(
+            'xpath=following::div[contains(concat(" ", normalize-space('
+            '@class), " "), " ant-select ")][1]')
+        if ' '.join((await select.inner_text()).split()) == name:
+            return     # مختارةٌ أصلاً: إعادة النقر عليها قد تلغي اختيارها
+        await select.click()
+        dropdown = frame.locator('.select-tree-content:visible').first
+        await dropdown.wait_for(timeout=15000)
+        holder = dropdown.locator('.ant-tree-list-holder').first
+        # القائمة افتراضية: لا يُرسم إلا ما يظهر، فنمرّرها حتى تظهر المدينة.
+        found = await holder.evaluate(
+            """async (holder, title) => {
+                const pick = () => [...holder.querySelectorAll(
+                    'span.ant-tree-node-content-wrapper')].find(
+                    s => (s.getAttribute('title') || '').trim() === title);
+                for (let y = 0; y <= holder.scrollHeight + 300; y += 150) {
+                    holder.scrollTop = y;
+                    holder.dispatchEvent(new Event('scroll'));
+                    await new Promise(r => setTimeout(r, 120));
+                    const node = pick();
+                    if (node) { node.scrollIntoView({block: 'center'});
+                                return true; }
+                }
+                return false;
+            }""", name)
+        if not found:
+            await frame.page.keyboard.press('Escape')
+            raise PortalError('city %s is not in the delivery dashboard list'
+                              % name)
+        await dropdown.locator(
+            'span.ant-tree-node-content-wrapper[title="%s"]' % name).first \
+            .click()
+        await frame.locator('button:visible').filter(has_text='Confirm') \
+            .first.click()
+
+    async def _pick_day(self, frame, day):
+        iso = day.isoformat()
+        await frame.locator('.ant-picker-range').first.click()
+        panel = frame.locator('.ant-picker-dropdown:visible').first
+        await panel.wait_for(timeout=15000)
+        cell = panel.locator('td.ant-picker-cell-in-view[title="%s"]' % iso)
+        for _step in range(48):
+            if await cell.count():
+                break
+            first = await panel.locator('td.ant-picker-cell-in-view').first \
+                .get_attribute('title')
+            arrow = '.ant-picker-header-prev-btn:visible' if iso < (first or '') \
+                else '.ant-picker-header-next-btn:visible'
+            await panel.locator(arrow).first.click()
+        else:
+            raise PortalError('day %s is not in the date picker' % iso)
+        # يومٌ واحد: بدايةُ المدى ونهايته الخليةُ نفسها.
+        await cell.first.click()
+        await cell.first.click()
+
+    # --------------------------------------------------------- السحب
+    async def pull(self, wanted_cities, days):
+        """{يوم: صفوف} لكل يومٍ فيه بيانات، من كل مدن المناديب."""
+        page = await self.browser.ctx.new_page()
+        page.on('response', self._on_response)
+        out = {}
+        try:
+            url = urljoin(self.browser.portal_url, DELIVERY_PATH)
+            try:
+                await page.goto(url, wait_until='domcontentloaded',
+                                timeout=45000)
+            except PWError as exc:
+                raise PortalError('the delivery dashboard did not open: %s'
+                                  % str(exc).splitlines()[0]) from exc
+            if any(h in page.url.lower() for h in LOGIN_HINTS):
+                raise LoginRequired('the portal asks to sign in')
+            frame = await self._frame(page)
+            for _ in range(160):
+                if self.cities:
+                    break
+                await asyncio.sleep(0.25)
+            else:
+                raise PortalError('the delivery dashboard sent no city list')
+            for wanted in wanted_cities:
+                city = self.cities.get(wanted.lower())
+                if not city:
+                    self.log('delivery: city %s is not on the delivery '
+                             'dashboard - skipped' % wanted, 'error')
+                    continue
+                city_id, name = city
+                await self._pick_city(frame, name)
+                for day in days:
+                    key = (city_id, day.strftime('%Y%m%d'))
+                    if key not in self.results:
+                        await self._pick_day(frame, day)
+                    found = await self._wait(key)
+                    if found is None:
+                        self.log('delivery %s %s: the dashboard did not '
+                                 'answer' % (name, day.isoformat()), 'error')
+                        continue
+                    rows, metas = found
+                    if rows:
+                        out.setdefault(day, []).extend(
+                            label_rows(rows, metas))
+                    self.log('delivery %s %s: %d couriers'
+                             % (name, day.isoformat(), len(rows)))
+            return out
+        finally:
+            page.remove_listener('response', self._on_response)
+            await page.close()
+
+
 class KeetaSync:
     """دورة سحب: المناديب ثم حضور الأيام المطلوبة، كلُّها من صفحةٍ مؤقتة."""
 
@@ -265,6 +478,7 @@ class KeetaSync:
             if not sites:
                 self.log('no stores found on the couriers - attendance '
                          'skipped')
+                await self._delivery(staff, days, odoo, summary)
                 return summary
             for day in days:
                 start = day_start_ms(day)
@@ -284,7 +498,34 @@ class KeetaSync:
                 if result.get('errors') and result.get('first_error'):
                     self.log('Odoo says: %s' % result['first_error'],
                              'error')
+            await self._delivery(staff, days, odoo, summary)
             return summary
         finally:
             await page.close()
+
+    async def _delivery(self, staff, days, odoo, summary):
+        """مؤشرات التوصيل لكل مدينةٍ فيها مناديب. خطؤها لا يُسقط الدورة:
+        المناديب والحضور وصلوا أودو قبلها."""
+        cities = city_names(staff)
+        summary['delivery'] = {}
+        if not cities:
+            self.log('no city on the couriers - delivery indicators skipped')
+            return
+        try:
+            found = await DeliveryBoard(self.browser, self.log).pull(
+                cities, days)
+        except (PortalError, PWError, asyncio.TimeoutError) as exc:
+            self.log('delivery indicators: %s'
+                     % str(exc).splitlines()[0], 'error')
+            return
+        for day in sorted(found):
+            rows = found[day]
+            result = await odoo.send({'kind': 'daily',
+                                      'date': day.isoformat(),
+                                      'rows': rows})
+            summary['delivery'][day.isoformat()] = len(rows)
+            self.log('delivery %s: %d rows, %s errors in Odoo'
+                     % (day.isoformat(), len(rows), result.get('errors')))
+            if result.get('errors') and result.get('first_error'):
+                self.log('Odoo says: %s' % result['first_error'], 'error')
 
