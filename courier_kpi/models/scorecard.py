@@ -6,6 +6,9 @@
 بطاقة لها - أداؤها معلّقٌ حتى تُربط، ثم يدخل بإعادة الحساب.
 
 الفترة المقفلة لا يُعاد حسابها: بطاقتها صارت أساس مكافأةٍ أو خصم.
+
+ومع البطاقات تُحسب المستحقات (courier.kpi.pay) بخطة الراتب السارية لمنصة
+كل حسابٍ ومدينته.
 """
 from datetime import date
 
@@ -15,6 +18,7 @@ from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 
 from .daily import SUM_FIELDS
+from .indicator import norm_city
 
 CARD_FIELDS = ('orders_delivered', 'present_days', 'required_days',
                'worked_hours', 'required_hours', 'late_count',
@@ -66,11 +70,13 @@ class CourierKpiPeriod(models.Model):
         indicators, bands = Indicator.search([]), Band.search([])
         Daily = self.env['courier.kpi.daily'].sudo()
         for period in self:
+            domain = [('company_id', '=', period.company_id.id),
+                      ('date', '>=', period.date_from),
+                      ('date', '<=', period.date_to)]
+            main = Daily._main_accounts(domain)
+            targets = {}
             groups = Daily._read_group(
-                [('company_id', '=', period.company_id.id),
-                 ('date', '>=', period.date_from),
-                 ('date', '<=', period.date_to),
-                 ('employee_id', '!=', False)],
+                domain + [('employee_id', '!=', False)],
                 ['employee_id'],
                 ['%s:sum' % f for f in SUM_FIELDS]
                 + ['platform_id:array_agg_distinct'])
@@ -79,7 +85,15 @@ class CourierKpiPeriod(models.Model):
             for row in groups:
                 employee, sums, platform_ids = row[0], row[1:-1], row[-1]
                 agg = dict(zip(SUM_FIELDS, sums))
-                score, lines = Indicator._score(agg, indicators)
+                # أهداف الموظف: منصة حسابه الرئيسي ومدينته، يوم بداية الفترة.
+                account = main.get(employee.id)
+                scope = (account.platform_id.id if account else False,
+                         norm_city(account.city if account else ''))
+                if scope not in targets:
+                    targets[scope] = Indicator._targets(
+                        period.date_from, scope[0], scope[1], indicators)
+                score, lines = Indicator._score(agg, indicators,
+                                                targets[scope])
                 platforms = self.env['courier.kpi.platform'].browse(
                     set(platform_ids))
                 vals = {f: agg[f] for f in CARD_FIELDS}
@@ -94,11 +108,12 @@ class CourierKpiPeriod(models.Model):
                         'indicator_id': ind.id,
                         'value': value or 0.0,
                         'has_value': value is not None,
-                        'target': ind.target,
+                        'target': target,
                         'achievement': ach or 0.0,
                         'weight': weight,
                         'contribution': contribution,
-                    }) for ind, value, ach, weight, contribution in lines],
+                    }) for ind, value, ach, weight, contribution, target
+                        in lines],
                 })
                 vals_list.append(vals)
             cards = self.env['courier.kpi.scorecard'].sudo().create(vals_list)
@@ -106,6 +121,7 @@ class CourierKpiPeriod(models.Model):
                 lambda c: (-c.score, -c.orders_delivered))
             for rank, card in enumerate(ranked, 1):
                 card.rank = rank
+            self.env['courier.kpi.pay']._build(period, cards, Daily, main)
             period.computed_at = fields.Datetime.now()
         return True
 
@@ -184,6 +200,20 @@ class CourierKpiScorecard(models.Model):
     band_color = fields.Integer(related='band_id.color', string='Band Color')
     line_ids = fields.One2many(
         'courier.kpi.scorecard.line', 'scorecard_id', string='KPIs')
+    pay_ids = fields.One2many(
+        'courier.kpi.pay', 'scorecard_id', string='Pay',
+        groups='courier_kpi.group_kpi_manager')
+    currency_id = fields.Many2one(related='company_id.currency_id')
+    pay_total = fields.Monetary(
+        string='Total Pay', compute='_compute_pay_total',
+        groups='courier_kpi.group_kpi_manager')
+
+    def _compute_pay_total(self):
+        totals = dict(self.env['courier.kpi.pay'].sudo()._read_group(
+            [('scorecard_id', 'in', self.ids)], ['scorecard_id'],
+            ['total:sum']))
+        for rec in self:
+            rec.pay_total = totals.get(rec, 0.0)
 
     _period_employee_uniq = models.Constraint(
         'unique(period_id, employee_id)',

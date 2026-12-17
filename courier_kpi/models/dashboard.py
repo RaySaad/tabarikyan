@@ -14,6 +14,7 @@ from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
 from .daily import SUM_FIELDS
+from .indicator import norm_city
 
 MAX_DAYS = 400
 MAX_COURIERS = 1000
@@ -119,6 +120,9 @@ class CourierKpiDashboard(models.AbstractModel):
             domain + [('employee_id', '=', False)], [],
             ['orders_delivered:sum', 'account_id:count_distinct'])
 
+        # أهداف كل موظف بمنصة حسابه الرئيسي ومدينته، يوم بداية المدى.
+        main = Daily._main_accounts(domain)
+        targets = {}
         couriers = []
         for row in Daily._read_group(
                 domain + [('employee_id', '!=', False)], ['employee_id'],
@@ -126,7 +130,14 @@ class CourierKpiDashboard(models.AbstractModel):
                 limit=MAX_COURIERS):
             employee = row[0]
             card = dict(zip(SUM_FIELDS, row[1:1 + len(SUM_FIELDS)]))
-            score, _lines = Indicator._score(card, indicators)
+            account = main.get(employee.id)
+            scope = (account.platform_id.id if account else platform_id,
+                     norm_city(account.city if account else ''))
+            if scope not in targets:
+                targets[scope] = Indicator._targets(start, scope[0], scope[1],
+                                                    indicators)
+            score, _lines = Indicator._score(card, indicators,
+                                             targets[scope])
             band = Band._for_score(score, bands)
             days = card['present_days'] or card['active_days']
             couriers.append({
@@ -255,8 +266,10 @@ class CourierKpiDashboard(models.AbstractModel):
             ))
         rows.sort(key=lambda r: (r['ontime_rate'] is None,
                                  r['ontime_rate'] or 0, -r['pushed']))
-        target = self.env['courier.kpi.indicator'].search(
-            [('metric', '=', 'ontime_rate')], limit=1).target
+        Indicator = self.env['courier.kpi.indicator']
+        ontime = Indicator.search([('metric', '=', 'ontime_rate')], limit=1)
+        target = ontime and Indicator._targets(
+            start, platform_id, '', ontime)[ontime.id]
         return {'totals': totals, 'rows': rows,
                 'has_data': bool(totals['pushed']),
                 'ontime_target': target or 95.0}

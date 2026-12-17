@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 16:30+0000\n"
-"PO-Revision-Date: 2026-12-17 16:30+0000\n"
+"POT-Creation-Date: 2026-12-17 19:25+0000\n"
+"PO-Revision-Date: 2026-12-17 19:25+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -15,6 +15,12 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: \n"
 "Plural-Forms: \n"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "%(band)s band: %(amount)s"
+msgstr "شريحة %(band)s: %(amount)s"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -115,6 +121,12 @@ msgid "%(p)s of assigned orders"
 msgstr "%(p)s من الطلبات المسندة"
 
 #. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "%(what)s: %(n)s × %(rate)s = %(amount)s"
+msgstr "%(what)s: %(n)s × %(rate)s = %(amount)s"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "100 = on target"
@@ -125,6 +137,11 @@ msgstr "100 = تحقيق الهدف"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "7 days"
 msgstr "7 أيام"
+
+#. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_pay_tier_from_positive
+msgid "A bracket starts from order 1 or later."
+msgstr "الشريحة تبدأ من الطلب رقم 1 أو بعده."
 
 #. module: courier_kpi
 #. odoo-python
@@ -145,6 +162,14 @@ msgid ""
 "A new token stops the agent that uses the current one until it receives the "
 "new token. Continue?"
 msgstr "الرمز الجديد يوقف الوكيل الذي يستعمل الرمز الحالي حتى يُعطى الجديد. هل تتابع؟"
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_pay_plan
+msgid ""
+"A plan per platform and city, with the date it starts. When pay\n"
+"               changes, start a new version from next month: past months keep\n"
+"               their plan."
+msgstr "خطة لكل منصة ومدينة، ولها تاريخ بداية. إذا تغيّر الراتب فابدأ نسخة جديدة من الشهر القادم، وتبقى الأشهر السابقة على خطتها."
 
 #. module: courier_kpi
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_platform__code
@@ -183,6 +208,7 @@ msgstr "نسبة التحقيق %"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__active
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__active
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__active
 msgid "Active"
 msgstr "نشط"
@@ -238,16 +264,57 @@ msgid "Agent Token"
 msgstr "رمز الوكيل"
 
 #. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_target_list
+msgid "All cities"
+msgstr "كل المدن"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "All couriers"
 msgstr "كل المناديب"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__tier_basis__all
+msgid "All delivered orders"
+msgstr "كل الطلبات المسلّمة"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__tier_mode__flat
+msgid "All orders at the amount of the highest bracket reached"
+msgstr "كل الطلبات بسعر أعلى شريحة بلغها"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_list
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_target_list
 msgid "All platforms"
 msgstr "كل المنصات"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__fixed_rule__always
+msgid "Always in full"
+msgstr "كاملاً دائماً"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_band__amount
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__amount
+msgid "Amount"
+msgstr "المبلغ"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_tier__amount
+msgid "Amount per Order"
+msgstr "المبلغ لكل طلب"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__unit_ids
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid "Amounts per Unit"
+msgstr "مبالغ لكل وحدة"
 
 #. module: courier_kpi
 #: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_platform_code_uniq
@@ -255,6 +322,13 @@ msgid "Another platform already uses this code."
 msgstr "هذا الرمز مستعمل لمنصة أخرى."
 
 #. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid "Applies To"
+msgstr "تنطبق على"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_search
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
 msgid "Archived"
 msgstr "مؤرشف"
@@ -263,6 +337,12 @@ msgstr "مؤرشف"
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_account__identity_masked
 msgid "As the platform shows it, often masked like 26******06."
 msgstr "كما تعرضه المنصة، وغالباً يكون مخفياً بالشكل 26******06."
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__city
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_target__city
+msgid "As the platform writes it, e.g. Riyadh. Empty: all cities."
+msgstr "كما تكتبها المنصة، مثل Riyadh. فارغة: كل المدن."
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -295,6 +375,7 @@ msgstr "الحضور يوم %(day)s"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__present_days
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__present_days
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__present_days
 msgid "Attended Days"
 msgstr "أيام الحضور"
@@ -306,6 +387,11 @@ msgid "Attended Hours"
 msgstr "ساعات الحضور"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__present_days
+msgid "Attended day"
+msgstr "يوم حضور"
+
+#. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__presence_rate
 msgid "Attended days %"
 msgstr "نسبة أيام الحضور %"
@@ -315,6 +401,11 @@ msgstr "نسبة أيام الحضور %"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Attended days %(p)s"
 msgstr "أيام الحضور %(p)s"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__worked_hours
+msgid "Attended hour"
+msgstr "ساعة حضور"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -363,10 +454,17 @@ msgstr "متوسط المدة"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__band_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_band__band_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__band_id
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_scorecard_search
 msgid "Band"
 msgstr "الشريحة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__band_amount
+msgid "Band Amount"
+msgstr "مبلغ الشريحة"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__band_color
@@ -385,10 +483,21 @@ msgid "Best day %(best)s (%(day)s) · Average active day %(avg)s"
 msgstr "أفضل يوم %(best)s (%(day)s) · متوسط يوم النشاط %(avg)s"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__tier_mode
+msgid "Bracket Pricing"
+msgstr "تسعير الشرائح"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "By platform"
 msgstr "حسب المنصة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__details
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_form
+msgid "Calculation"
+msgstr "طريقة الحساب"
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_import_wizard_form
@@ -401,9 +510,19 @@ msgid "Cancelled Orders"
 msgstr "الطلبات الملغاة"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__orders_cancelled
+msgid "Cancelled order"
+msgstr "طلب ملغى"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__cap
 msgid "Cap %"
 msgstr "السقف %"
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_target
+msgid "Change a target from a date onward"
+msgstr "غيّر هدفاً ابتداءً من تاريخ"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -444,7 +563,12 @@ msgstr "اختر مدى تاريخ صحيحاً."
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__city
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__city
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__city
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__city
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_search
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_search
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_search
 msgid "City"
 msgstr "المدينة"
 
@@ -473,6 +597,8 @@ msgstr "اللون"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__company_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__company_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__company_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__company_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__company_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__company_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__company_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__company_id
@@ -484,6 +610,11 @@ msgstr "الشركة"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "Compared with the previous period of the same length"
 msgstr "مقارنةً بالفترة السابقة المساوية لها في الطول"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__complaint_orders
+msgid "Complaint"
+msgstr "شكوى"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__complaint_orders
@@ -506,6 +637,13 @@ msgid "Contribution"
 msgstr "المساهمة"
 
 #. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid ""
+"Copies this plan starting next month: change only what changed. This month "
+"and earlier keep this plan."
+msgstr "ينسخ هذه الخطة بدايةً من الشهر القادم: عدّل فيها ما تغيّر فقط. يبقى هذا الشهر وما قبله على هذه الخطة."
+
+#. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_token_wizard_form
 msgid ""
 "Copy this token into the agent now. It is shown only once:\n"
@@ -520,6 +658,7 @@ msgstr "المندوب"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__account_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__account_id
 msgid "Courier Account"
 msgstr "حساب المندوب"
 
@@ -558,6 +697,18 @@ msgstr "لوحة مؤشرات أداء المناديب"
 #: model:ir.actions.server,name:courier_kpi.cron_compute_current_period_ir_actions_server
 msgid "Courier KPI: compute the current month"
 msgstr "مؤشرات المناديب: حساب الشهر الجاري"
+
+#. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_pay
+#: model:ir.model,name:courier_kpi.model_courier_kpi_pay
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_pay
+msgid "Courier Pay"
+msgstr "مستحقات المناديب"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_pay_plan
+msgid "Courier Pay Plan"
+msgstr "خطة راتب المندوب"
 
 #. module: courier_kpi
 #: model:ir.model,name:courier_kpi.model_courier_kpi_account
@@ -611,10 +762,16 @@ msgstr "أُنشئ"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__create_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__create_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_band__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_tier__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__create_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__create_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__create_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__create_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__create_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__create_uid
 msgid "Created by"
 msgstr "أنشئ بواسطة"
@@ -626,13 +783,29 @@ msgstr "أنشئ بواسطة"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__create_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__create_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_band__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_tier__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__create_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__create_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__create_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__create_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__create_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__create_date
 msgid "Created on"
 msgstr "أنشئ في"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__currency_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_band__currency_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__currency_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_tier__currency_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__currency_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__currency_id
+msgid "Currency"
+msgstr "العملة"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -697,9 +870,29 @@ msgid "Day"
 msgstr "اليوم"
 
 #. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__shortfall_amount
+msgid "Deducted for every order below the target."
+msgstr "يُخصم عن كل طلب ناقص عن التارقت."
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__shortfall_amount
+msgid "Deduction per Missing Order"
+msgstr "الخصم لكل طلب ناقص"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__target
+msgid "Default Target"
+msgstr "الهدف الافتراضي"
+
+#. module: courier_kpi
 #: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_indicator
 msgid "Define how couriers are measured"
 msgstr "حدّد كيف يُقاس أداء المناديب"
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_pay_plan
+msgid "Define how couriers are paid"
+msgstr "حدّد طريقة حساب رواتب المناديب"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -709,9 +902,15 @@ msgstr "المسلّمة"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__orders_delivered
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__orders_delivered
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__orders_delivered
 msgid "Delivered Orders"
 msgstr "الطلبات المسلّمة"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__orders_delivered
+msgid "Delivered order"
+msgstr "طلب مسلَّم"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -719,6 +918,11 @@ msgstr "الطلبات المسلّمة"
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__orders_total
 msgid "Delivered orders"
 msgstr "الطلبات المسلّمة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__orders_target
+msgid "Delivered orders expected in the period. Zero: no target."
+msgstr "الطلبات المسلّمة المطلوبة في الفترة. صفر: بلا تارقت."
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -777,10 +981,16 @@ msgstr "الانضباط"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_dashboard__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_band__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_tier__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_hr_employee__display_name
 msgid "Display Name"
@@ -790,6 +1000,19 @@ msgstr "الاسم المعروض"
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_token_wizard_form
 msgid "Done"
 msgstr "تم"
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_target
+msgid ""
+"Each line changes one KPI's target from its date, for one platform, one\n"
+"               city, or all. Periods that started earlier keep their target, and KPIs\n"
+"               without a change use their default target."
+msgstr "كل سطر يغيّر هدف مؤشر واحد ابتداءً من تاريخه، لمنصة أو مدينة أو للكل. الفترات التي بدأت قبله تبقى على هدفها، والمؤشر الذي لا تغيير له يُقاس بهدفه الافتراضي."
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__tier_mode__progressive
+msgid "Each order at the amount of its bracket"
+msgstr "كل طلب بسعر شريحته"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__early_leave_minutes
@@ -804,8 +1027,15 @@ msgstr "مرات الخروج المبكر"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__early_leave_count
 msgid "Early leave"
 msgstr "خروج مبكر"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__date_from
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__date_from
+msgid "Effective From"
+msgstr "يسري من"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__effective_hours
@@ -816,6 +1046,7 @@ msgstr "الساعات الفعّالة"
 #: model:ir.model,name:courier_kpi.model_hr_employee
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__employee_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__employee_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__employee_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__employee_id
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_search
 msgid "Employee"
@@ -825,6 +1056,17 @@ msgstr "الموظف"
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_account__candidate_ids
 msgid "Employees whose iqama fits the masked number. Pick the right one."
 msgstr "موظفون تطابق إقامتهم الرقم المخفي. اختر الصحيح منهم."
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__platform_id
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_target__platform_id
+msgid "Empty: all platforms."
+msgstr "فارغة: كل المنصات."
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__date_to
+msgid "Empty: until a newer plan replaces it."
+msgstr "فارغ: حتى تحلّ محلها خطة أحدث."
 
 #. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__agent_state__error
@@ -842,6 +1084,34 @@ msgid ""
 "Every night the current month (and the previous one while it is open)\n"
 "               is computed from the daily performance."
 msgstr "كل ليلة يُحسب الشهر الجاري (والسابق ما دام مفتوحاً) من الأداء اليومي."
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_pay
+msgid ""
+"Every night the current month is computed with the pay plan in effect\n"
+"               for each courier's platform and city. A closed period keeps its pay."
+msgstr "كل ليلة يُحسب الشهر الجاري بخطة الراتب السارية لمنصة كل مندوب ومدينته. والفترة المقفلة تحتفظ بمستحقاتها."
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid ""
+"Example: 50 for each attended day, or -20 for each late\n"
+"                                arrival. A negative amount is a deduction."
+msgstr "مثال: 50 لكل يوم حضور، أو ‎-20 لكل تأخير. المبلغ السالب خصم."
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid ""
+"Example: Excellent 300, Poor -200. Paid once per courier, on\n"
+"                                the account with the most orders in the period."
+msgstr "مثال: ممتاز 300، ضعيف ‎-200. يُحسب مرة واحدة لكل مندوب، على حسابه الأكثر طلبات في الفترة."
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid ""
+"Example: from order 1 at 5, from order 301 at 7. Leave the\n"
+"                                brackets empty if orders are not paid per order."
+msgstr "مثال: من الطلب 1 بـ5، ومن الطلب 301 بـ7. اترك الشرائح فارغة إن لم تكن الطلبات تُدفع بالطلب."
 
 #. module: courier_kpi
 #: model:courier.kpi.band,name:courier_kpi.band_excellent
@@ -872,6 +1142,29 @@ msgid ""
 msgstr "الاسم الأول والثاني كما تذكرهما المنصة. تقارير التوصيل تسمّي المندوب هكذا بدون رقمه."
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__fixed_amount
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__fixed_amount
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid "Fixed Salary"
+msgstr "الراتب الثابت"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__fixed_rule
+msgid "Fixed Salary Is Paid"
+msgstr "يُصرف الراتب الثابت"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "Fixed salary: %s"
+msgstr "الراتب الثابت: %s"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__measure
+msgid "For Each"
+msgstr "لكل"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__date_from
@@ -880,9 +1173,19 @@ msgid "From"
 msgstr "من"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_tier__from_order
+msgid "From Order"
+msgstr "من الطلب رقم"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__min_score
 msgid "From Score"
 msgstr "من درجة"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_target_list
+msgid "From the beginning"
+msgstr "من البداية"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -937,10 +1240,16 @@ msgstr "طريقة قراءة صفوف هذه المنصة. صيغة Keeta تف�
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_dashboard__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_band__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_tier__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__id
 #: model:ir.model.fields,field_description:courier_kpi.field_hr_employee__id
 msgid "ID"
@@ -977,6 +1286,16 @@ msgid "In Odoo"
 msgstr "في أودو"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__fixed_rule__days
+msgid "In proportion to attended ÷ scheduled days"
+msgstr "بنسبة أيام الحضور إلى الأيام المجدولة"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__fixed_rule__orders
+msgid "In proportion to orders ÷ target"
+msgstr "بنسبة الطلبات إلى التارقت"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__identity_masked
 msgid "Iqama on Platform"
 msgstr "الإقامة في المنصة"
@@ -989,6 +1308,8 @@ msgstr "تاريخ الانضمام"
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__indicator_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__indicator_id
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_target_search
 msgid "KPI"
 msgstr "المؤشر"
 
@@ -1014,9 +1335,21 @@ msgid "KPI Periods"
 msgstr "فترات المؤشرات"
 
 #. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_target
+msgid "KPI Target Change"
+msgstr "تغيير هدف مؤشر"
+
+#. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_target
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_targets
+msgid "KPI Targets"
+msgstr "أهداف المؤشرات"
+
+#. module: courier_kpi
 #: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_indicator
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__line_ids
 #: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_indicators
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_scorecard_form
 msgid "KPIs"
 msgstr "المؤشرات"
 
@@ -1047,10 +1380,16 @@ msgstr "آخر بيانات وصلت"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__write_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__write_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_band__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_tier__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__write_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__write_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__write_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__write_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__write_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__write_uid
 msgid "Last Updated by"
 msgstr "آخر تحديث بواسطة"
@@ -1062,10 +1401,16 @@ msgstr "آخر تحديث بواسطة"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__write_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__write_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_band__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_tier__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__write_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__write_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__write_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__write_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__write_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__write_date
 msgid "Last Updated on"
 msgstr "آخر تحديث في"
@@ -1105,6 +1450,11 @@ msgid "Late Orders"
 msgstr "الطلبات المتأخرة"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__late_count
+msgid "Late arrival"
+msgstr "تأخير حضور"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Late arrivals"
@@ -1114,6 +1464,16 @@ msgstr "مرات التأخير"
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__late_rate
 msgid "Late arrivals per 100 attended days"
 msgstr "مرات التأخير لكل 100 يوم حضور"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__late_minutes
+msgid "Late minute"
+msgstr "دقيقة تأخير"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__late_orders
+msgid "Late order"
+msgstr "طلب متأخر"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1191,6 +1551,11 @@ msgid "Major delay"
 msgstr "تأخير كبير"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__major_delay_orders
+msgid "Major delay order"
+msgstr "طلب بتأخير كبير"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Major delays"
@@ -1209,6 +1574,7 @@ msgstr "المطابقة بالإقامة"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__metric
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__metric
 msgid "Measure"
 msgstr "المقياس"
 
@@ -1224,14 +1590,35 @@ msgid "Missed Check-ins/outs"
 msgstr "البصمات الناقصة"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__missed_punches
+msgid "Missed check-in/out"
+msgstr "بصمة ناقصة"
+
+#. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__missed_punch_rate
 msgid "Missed punches per 100 attended days"
 msgstr "البصمات الناقصة لكل 100 يوم حضور"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__shortfall_amount
+msgid "Missing Orders Deduction"
+msgstr "خصم الطلبات الناقصة"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "Missing orders: %(n)s × %(rate)s = %(amount)s"
+msgstr "الطلبات الناقصة: %(n)s × %(rate)s = %(amount)s"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__mobile_masked
 msgid "Mobile on Platform"
 msgstr "الجوال في المنصة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__orders_target
+msgid "Monthly Orders Target"
+msgstr "تارقت الطلبات الشهري"
 
 #. module: courier_kpi
 #. odoo-python
@@ -1281,6 +1668,7 @@ msgstr "طلبات التقييم السلبي"
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__negative_feedback_orders
 msgid "Negative feedback"
 msgstr "التقييم السلبي"
 
@@ -1294,6 +1682,16 @@ msgstr "التقييمات السلبية لكل 100 طلب"
 #: code:addons/courier_kpi/models/batch.py:0
 msgid "New"
 msgstr "جديد"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid "New Version from Next Month"
+msgstr "نسخة جديدة من الشهر القادم"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_search
+msgid "No Pay Plan"
+msgstr "بلا خطة راتب"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1358,6 +1756,12 @@ msgstr "لا طلبات في هذه الفترة."
 
 #. module: courier_kpi
 #. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "No pay plan covers this platform and city on %s."
+msgstr "لا توجد خطة راتب تشمل هذه المنصة والمدينة في %s."
+
+#. module: courier_kpi
+#. odoo-python
 #: code:addons/courier_kpi/wizard/import_wizard.py:0
 msgid "No rows were found in the file."
 msgstr "لم يُعثر على صفوف في الملف."
@@ -1377,6 +1781,12 @@ msgstr "غير مربوط"
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_search
 msgid "Not Linked to an Employee"
 msgstr "غير مربوط بموظف"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__note
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid "Notes"
+msgstr "ملاحظات"
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
@@ -1406,16 +1816,47 @@ msgid "On-time delivery %"
 msgstr "نسبة التسليم في الوقت %"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__tier_basis__above
+msgid "Only orders above the target"
+msgstr "الطلبات فوق التارقت فقط"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__fixed_rule__target
+msgid "Only when the orders target is reached"
+msgstr "فقط عند بلوغ تارقت الطلبات"
+
+#. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_period__state__open
 msgid "Open"
 msgstr "مفتوحة"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__tier_ids
+msgid "Order Brackets"
+msgstr "شرائح الطلبات"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__tier_basis
+msgid "Order Brackets Count"
+msgstr "الشرائح تحسب"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_form
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
 msgid "Orders"
 msgstr "الطلبات"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__orders_amount
+msgid "Orders Amount"
+msgstr "مبلغ الطلبات"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__orders_target
+msgid "Orders Target"
+msgstr "تارقت الطلبات"
 
 #. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__orders_per_day
@@ -1444,6 +1885,64 @@ msgid "Orders within 30 min"
 msgstr "طلبات خلال 30 دقيقة"
 
 #. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "Orders: %(n)s counted → %(amount)s"
+msgstr "الطلبات: %(n)s محسوبة ← %(amount)s"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__unit_amount
+msgid "Other Items"
+msgstr "بنود أخرى"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__pay_ids
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_scorecard_form
+msgid "Pay"
+msgstr "المستحقات"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid ""
+"Pay = fixed salary + orders amount - missing orders deduction\n"
+"                        + amounts per unit + band amount. A courier gets the newest plan\n"
+"                        that has started for his platform and city; a plan for one\n"
+"                        platform and city comes before a general one."
+msgstr "المستحقات = الراتب الثابت + مبلغ الطلبات - خصم الطلبات الناقصة + مبالغ الوحدات + مبلغ الشريحة. ويُحسب المندوب بأحدث خطة بدأت لمنصته ومدينته، والخطة الخاصة بمنصة ومدينة تسبق الخطة العامة."
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__plan_id
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_search
+msgid "Pay Plan"
+msgstr "خطة الراتب"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_pay_unit
+msgid "Pay Plan Amount per Unit"
+msgstr "مبلغ وحدة في خطة الراتب"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_pay_band
+msgid "Pay Plan Band Amount"
+msgstr "مبلغ شريحة في خطة الراتب"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_pay_tier
+msgid "Pay Plan Order Bracket"
+msgstr "شريحة طلبات في خطة الراتب"
+
+#. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_pay_plan
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_pay_plans
+msgid "Pay Plans"
+msgstr "خطط الرواتب"
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_pay
+msgid "Pay is computed with the scorecards"
+msgstr "المستحقات تُحسب مع بطاقات الأداء"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "Per day"
@@ -1460,19 +1959,64 @@ msgid "Performance Band"
 msgstr "شريحة الأداء"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__band_ids
+msgid "Performance Band Amounts"
+msgstr "مبالغ شرائح الأداء"
+
+#. module: courier_kpi
 #: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_band
 #: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_bands
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
 msgid "Performance Bands"
 msgstr "شرائح الأداء"
 
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__period_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__period_id
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_search
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_scorecard_search
 msgid "Period"
 msgstr "الفترة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__date_from
+msgid ""
+"Periods starting on or after this date use this plan, until a newer plan for"
+" the same platform and city starts. Earlier periods keep their own plan."
+msgstr "الفترات التي تبدأ في هذا التاريخ أو بعده تُحسب بهذه الخطة، حتى تبدأ خطة أحدث للمنصة والمدينة نفسيهما. والفترات السابقة تبقى على خطتها."
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_target__date_from
+msgid ""
+"Periods starting on or after this date use this target. Empty: from the "
+"beginning."
+msgstr "الفترات التي تبدأ في هذا التاريخ أو بعده تُقاس بهذا الهدف. فارغ: من البداية."
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_band__plan_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_tier__plan_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__plan_id
+msgid "Plan"
+msgstr "الخطة"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid ""
+"Plan %s counts against the orders target: set the monthly orders target."
+msgstr "الخطة %s تحسب على تارقت الطلبات: حدّد تارقت الطلبات الشهري."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid ""
+"Plans %(a)s and %(b)s start on the same day for the same platform and city: "
+"it is not clear which one applies."
+msgstr "الخطتان %(a)s و%(b)s تبدآن في اليوم نفسه للمنصة والمدينة نفسيهما، فلا يُعرف أيّهما تسري."
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1481,10 +2025,15 @@ msgstr "الفترة"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__platform_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__platform_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__platform_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__platform_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__platform_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__platform_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__platform_id
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_search
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_search
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_search
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_target_search
 msgid "Platform"
 msgstr "المنصة"
 
@@ -1509,6 +2058,21 @@ msgstr "ضعيف"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__positive_feedback_orders
 msgid "Positive Feedback Orders"
 msgstr "طلبات التقييم الإيجابي"
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_unit__amount
+msgid "Positive adds to the pay; negative is a deduction."
+msgstr "الموجب يُضاف إلى المستحقات، والسالب خصم."
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__positive_feedback_orders
+msgid "Positive feedback"
+msgstr "تقييم إيجابي"
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_band__amount
+msgid "Positive is a bonus; negative is a deduction."
+msgstr "الموجب مكافأة، والسالب خصم."
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__candidate_ids
@@ -1536,6 +2100,11 @@ msgstr "التسليم قبل الوصول"
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__premark_rate
 msgid "Pre-marked deliveries per 100 orders"
 msgstr "التسليم قبل الوصول لكل 100 طلب"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_unit__measure__premarked_orders
+msgid "Pre-marked delivery"
+msgstr "تسليم قبل الوصول"
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_batch_form
@@ -1651,6 +2220,7 @@ msgid ""
 msgstr "الدرجة = مجموع (الوزن × نسبة التحقيق) ÷ مجموع الأوزان × 100. ونسبة التحقيق = الفعلي ÷ الهدف، أو الهدف ÷ الفعلي حين يكون الأقل أفضل، ولا تتجاوز السقف."
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__scorecard_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__scorecard_id
 msgid "Scorecard"
 msgstr "بطاقة الأداء"
@@ -1722,10 +2292,15 @@ msgid "Store"
 msgstr "المتجر"
 
 #. module: courier_kpi
-#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__target
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__target
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__target
 msgid "Target"
 msgstr "الهدف"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__target_ids
+msgid "Target Changes"
+msgstr "تغييرات الهدف"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1750,6 +2325,12 @@ msgstr "أبلغ وكيل %(platform)s عن خطأ: %(message)s"
 #: code:addons/courier_kpi/wizard/import_wizard.py:0
 msgid "The CSV file encoding is not recognised."
 msgstr "تعذّر التعرف على ترميز ملف CSV."
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_tier__from_order
+msgid ""
+"The bracket runs from this order up to the one before the next bracket."
+msgstr "تمتد الشريحة من هذا الطلب إلى ما قبل بداية الشريحة التالية."
 
 #. module: courier_kpi
 #: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_indicator_cap_positive
@@ -1801,6 +2382,11 @@ msgid "The file is larger than 15 MB."
 msgstr "حجم الملف أكبر من 15 ميغابايت."
 
 #. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_pay_plan_fixed_positive
+msgid "The fixed salary cannot be negative."
+msgstr "الراتب الثابت لا يكون سالباً."
+
+#. module: courier_kpi
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_indicator__cap
 msgid ""
 "The highest achievement one KPI can reach, so that excelling in one measure "
@@ -1815,10 +2401,21 @@ msgid ""
 msgstr "آخر أحرف رمز الوكيل الحالي. الرمز كاملاً يُعرض مرة واحدة عند توليده."
 
 #. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_pay_plan_target_positive
+msgid "The orders target cannot be negative."
+msgstr "تارقت الطلبات لا يكون سالباً."
+
+#. module: courier_kpi
 #. odoo-python
 #: code:addons/courier_kpi/models/scorecard.py:0
 msgid "The period cannot end before it starts."
 msgstr "لا يمكن أن تنتهي الفترة قبل أن تبدأ."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "The plan cannot end before it starts."
+msgstr "لا يمكن أن تنتهي الخطة قبل أن تبدأ."
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_batch_form
@@ -1847,6 +2444,7 @@ msgstr "الحسابات المحددة مربوطة بالفعل."
 
 #. module: courier_kpi
 #: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_indicator_target_positive
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_target_target_positive
 msgid "The target must be greater than zero."
 msgstr "يجب أن يكون الهدف أكبر من صفر."
 
@@ -1869,6 +2467,11 @@ msgid "This Month"
 msgstr "هذا الشهر"
 
 #. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_pay_band_band_uniq
+msgid "This band already has an amount."
+msgstr "لهذه الشريحة مبلغ مسجّل."
+
+#. module: courier_kpi
 #: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_account_ref_uniq
 msgid "This courier ID already exists on this platform."
 msgstr "رقم المندوب هذا موجود في هذه المنصة بالفعل."
@@ -1882,6 +2485,11 @@ msgstr "لحساب المندوب هذا سطر في هذا اليوم بالف�
 #: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_account_employee_uniq
 msgid "This employee is already linked to another account on this platform."
 msgstr "هذا الموظف مربوط بحساب آخر في هذه المنصة بالفعل."
+
+#. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_pay_unit_measure_uniq
+msgid "This item is already priced in the plan."
+msgstr "هذا البند مسعّر في الخطة."
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1925,7 +2533,9 @@ msgid "Token Digest"
 msgstr "بصمة الرمز"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__total
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_list
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_list
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_scorecard_list
 msgid "Total"
 msgstr "الإجمالي"
@@ -1941,9 +2551,24 @@ msgid "Total In-transit Minutes"
 msgstr "إجمالي دقائق الطريق"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__pay_total
+msgid "Total Pay"
+msgstr "إجمالي المستحقات"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__pickup_minutes
 msgid "Total Pickup Minutes"
 msgstr "إجمالي دقائق الاستلام"
+
+#. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_pay_tier_from_uniq
+msgid "Two brackets of the plan start from the same order."
+msgstr "شريحتان في الخطة تبدآن من الطلب نفسه."
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__date_to
+msgid "Until"
+msgstr "حتى"
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
@@ -1997,9 +2622,22 @@ msgid ""
 msgstr "ارفع الملف المصدَّر من بوابة المنصة كما هو. ملفات المناديب تنشئ الحسابات أو تحدّثها وتربطها بالإقامة، والملفات اليومية تضيف أداء يوم واحد لكل مندوب."
 
 #. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_indicator__target
+msgid ""
+"Used when no target change applies. To change the target from a date onward,"
+" or for one platform or city, add a target change: past months keep the "
+"target they were measured by."
+msgstr "يُستعمل إذا لم يسرِ تغيير هدف. لتغيير الهدف ابتداءً من تاريخ، أو لمنصة أو مدينة، أضف تغيير هدف في «أهداف المؤشرات»، فتبقى الأشهر السابقة على الهدف الذي قيست به."
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__valid_order_minutes
 msgid "Valid Order Minutes"
 msgstr "دقائق الطلبات الفعلية"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid "Validity"
+msgstr "مدة السريان"
 
 #. module: courier_kpi
 #: model:res.groups,name:courier_kpi.group_kpi_user
@@ -2030,6 +2668,11 @@ msgid "Working Hours"
 msgstr "ساعات العمل"
 
 #. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_pay_plan_shortfall_positive
+msgid "Write the deduction per missing order as a positive amount."
+msgstr "اكتب الخصم لكل طلب ناقص مبلغاً موجباً."
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "absent"
@@ -2044,6 +2687,11 @@ msgstr "مثال: 2026-12"
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
 msgid "e.g. Keeta"
 msgstr "مثال: Keeta"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid "e.g. Keeta Riyadh"
+msgstr "مثال: Keeta الرياض"
 
 #. module: courier_kpi
 #. odoo-javascript

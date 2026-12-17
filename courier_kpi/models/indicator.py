@@ -8,7 +8,14 @@
 
 والدالة نفسها تحسب بطاقة الشهر وأرقام اللوحة لأي مدى تاريخ: لا
 حسابان يختلفان.
+
+والهدف يتغيّر مع الوقت ويختلف بين المنصات والمدن: الهدف الافتراضي على
+المؤشر، وكل تغييرٍ سطرٌ له تاريخ بداية ونطاق (courier.kpi.target). فتغييرُ
+هدف الشهر القادم لا يمسّ أرقام الشهر الماضي.
 """
+from collections import defaultdict
+from datetime import date
+
 from odoo import api, fields, models
 
 METRICS = [
@@ -28,6 +35,37 @@ METRICS = [
 LOWER_IS_BETTER = {'late_rate', 'missed_punch_rate', 'major_delay_rate',
                    'negative_feedback_rate', 'premark_rate',
                    'avg_delivery_minutes'}
+
+
+def norm_city(city):
+    """«  riyadh » و«Riyadh» مدينةٌ واحدة: المسافات والحالة لا تُفرّق."""
+    return ' '.join((city or '').split()).lower()
+
+
+def effective(records, day, platform_id, city):
+    """السجل الساري يوم `day` لمندوبٍ على تلك المنصة في تلك المدينة.
+
+    الأخصّ نطاقاً أولاً - المنصة والمدينة، ثم المنصة، ثم المدينة، ثم
+    الكل - ثم الأحدث بدايةً. فهدفٌ خاصٌّ بـKeeta الرياض لا يلغيه تغييرٌ
+    عامٌّ أحدث منه؛ من أراد ذلك غيّر السطر الخاص.
+    """
+    city = norm_city(city)
+    best, best_key = None, None
+    for rec in records:
+        if rec.platform_id and rec.platform_id.id != platform_id:
+            continue
+        rec_city = norm_city(rec.city)
+        if rec_city and rec_city != city:
+            continue
+        start = rec.date_from or date.min
+        if start > day:
+            continue
+        if 'date_to' in rec._fields and rec.date_to and rec.date_to < day:
+            continue
+        key = (bool(rec.platform_id), bool(rec_city), start, rec.id)
+        if best_key is None or key > best_key:
+            best, best_key = rec, key
+    return best
 
 
 def _ratio(numerator, denominator, factor=1.0):
@@ -102,7 +140,13 @@ class CourierKpiIndicator(models.Model):
     metric = fields.Selection(METRICS, string='Measure', required=True)
     lower_is_better = fields.Boolean(
         string='Lower Is Better', compute='_compute_lower_is_better')
-    target = fields.Float(string='Target', required=True, default=1.0)
+    target = fields.Float(
+        string='Default Target', required=True, default=1.0,
+        help='Used when no target change applies. To change the target from '
+             'a date onward, or for one platform or city, add a target '
+             'change: past months keep the target they were measured by.')
+    target_ids = fields.One2many(
+        'courier.kpi.target', 'indicator_id', string='Target Changes')
     weight = fields.Float(string='Weight', required=True, default=1.0)
     cap = fields.Float(
         string='Cap %', required=True, default=120.0,
@@ -122,14 +166,30 @@ class CourierKpiIndicator(models.Model):
             rec.lower_is_better = rec.metric in LOWER_IS_BETTER
 
     @api.model
-    def _score(self, agg, indicators=None):
-        """(الدرجة أو None، [(المؤشر، الفعلي، التحقيق%، الوزن، المساهمة)])."""
+    def _targets(self, day, platform_id=False, city='', indicators=None):
+        """{id المؤشر: الهدف} الساري يوم `day` لتلك المنصة والمدينة."""
         indicators = indicators if indicators is not None \
             else self.search([])
+        changes = defaultdict(list)
+        for change in self.env['courier.kpi.target'].sudo().search(
+                [('indicator_id', 'in', indicators.ids)]):
+            changes[change.indicator_id.id].append(change)
+        return {ind.id: (effective(changes[ind.id], day, platform_id, city)
+                         or ind).target
+                for ind in indicators}
+
+    @api.model
+    def _score(self, agg, indicators=None, targets=None):
+        """(الدرجة أو None، [(المؤشر، الفعلي، التحقيق%، الوزن، المساهمة،
+        الهدف)]). targets: {id المؤشر: الهدف}، وإلا الهدف الافتراضي."""
+        indicators = indicators if indicators is not None \
+            else self.search([])
+        targets = targets or {}
         lines, total_weight, total = [], 0.0, 0.0
         for ind in indicators:
+            target = targets.get(ind.id, ind.target)
             value = metric_value(ind.metric, agg)
-            ach = achievement(value, ind.target,
+            ach = achievement(value, target,
                               ind.metric in LOWER_IS_BETTER, ind.cap / 100.0)
             contribution = 0.0
             if ach is not None:
@@ -137,9 +197,35 @@ class CourierKpiIndicator(models.Model):
                 contribution = ind.weight * ach
                 total += contribution
             lines.append((ind, value, None if ach is None else ach * 100,
-                          ind.weight, contribution))
+                          ind.weight, contribution, target))
         score = None if not total_weight else total / total_weight * 100
         return score, lines
+
+
+class CourierKpiTarget(models.Model):
+    """تغيير هدف: من تاريخٍ، لمنصةٍ أو مدينةٍ أو للكل."""
+    _name = 'courier.kpi.target'
+    _description = 'KPI Target Change'
+    _order = 'indicator_id, date_from desc, id desc'
+
+    indicator_id = fields.Many2one(
+        'courier.kpi.indicator', string='KPI', required=True,
+        ondelete='cascade', index=True)
+    metric = fields.Selection(related='indicator_id.metric')
+    date_from = fields.Date(
+        string='Effective From',
+        help='Periods starting on or after this date use this target. '
+             'Empty: from the beginning.')
+    platform_id = fields.Many2one(
+        'courier.kpi.platform', string='Platform', ondelete='cascade',
+        help='Empty: all platforms.')
+    city = fields.Char(
+        string='City',
+        help='As the platform writes it, e.g. Riyadh. Empty: all cities.')
+    target = fields.Float(string='Target', required=True)
+
+    _target_positive = models.Constraint(
+        'CHECK(target > 0)', 'The target must be greater than zero.')
 
 
 class CourierKpiBand(models.Model):

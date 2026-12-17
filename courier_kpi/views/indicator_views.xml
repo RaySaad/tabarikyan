@@ -30,6 +30,50 @@
         </field>
     </record>
 
+    <record id="view_courier_kpi_target_list" model="ir.ui.view">
+        <field name="name">courier.kpi.target.list</field>
+        <field name="model">courier.kpi.target</field>
+        <field name="arch" type="xml">
+            <list editable="bottom">
+                <field name="indicator_id"/>
+                <field name="date_from" placeholder="From the beginning"/>
+                <field name="platform_id" placeholder="All platforms"/>
+                <field name="city" placeholder="All cities"/>
+                <field name="target"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_courier_kpi_target_search" model="ir.ui.view">
+        <field name="name">courier.kpi.target.search</field>
+        <field name="model">courier.kpi.target</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="indicator_id"/>
+                <field name="platform_id"/>
+                <field name="city"/>
+                <group>
+                    <filter name="group_indicator" string="KPI"
+                            context="{'group_by': 'indicator_id'}"/>
+                    <filter name="group_platform" string="Platform"
+                            context="{'group_by': 'platform_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_courier_kpi_target" model="ir.actions.act_window">
+        <field name="name">KPI Targets</field>
+        <field name="res_model">courier.kpi.target</field>
+        <field name="view_mode">list</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Change a target from a date onward</p>
+            <p>Each line changes one KPI's target from its date, for one platform, one
+               city, or all. Periods that started earlier keep their target, and KPIs
+               without a change use their default target.</p>
+        </field>
+    </record>
+
     <record id="view_courier_kpi_band_list" model="ir.ui.view">
         <field name="name">courier.kpi.band.list</field>
         <field name="model">courier.kpi.band</field>

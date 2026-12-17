@@ -89,6 +89,20 @@ class CourierKpiDaily(models.Model):
             rec.active_days = 1.0 if (rec.orders_delivered > 0
                                       or rec.present_days > 0) else 0.0
 
+    @api.model
+    def _main_accounts(self, domain):
+        """{id الموظف: حسابه الرئيسي في المدى} - الأكثر طلباتٍ ثم أيام نشاط.
+        منه تُؤخذ منصة الموظف ومدينته لأهدافه، وعليه مبلغ شريحته."""
+        best = {}
+        for employee, account, orders, active in self._read_group(
+                domain + [('employee_id', '!=', False)],
+                ['employee_id', 'account_id'],
+                ['orders_delivered:sum', 'active_days:sum']):
+            key = (orders, active, -account.id)
+            if employee.id not in best or key > best[employee.id][0]:
+                best[employee.id] = (key, account)
+        return {emp: account for emp, (_key, account) in best.items()}
+
     _account_date_uniq = models.Constraint(
         'unique(account_id, date)',
         'This courier account already has a row for this day.')

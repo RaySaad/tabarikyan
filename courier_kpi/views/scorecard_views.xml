@@ -89,6 +89,9 @@
                 <field name="late_count" optional="show" sum="Total"/>
                 <field name="missed_punches" optional="hide" sum="Total"/>
                 <field name="score" avg="Average"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="pay_total" optional="show"
+                       groups="courier_kpi.group_kpi_manager"/>
                 <field name="band_color" column_invisible="1"/>
                 <field name="band_id" widget="badge"
                        options="{'color_field': 'band_color'}"/>
@@ -127,19 +130,45 @@
                             <field name="missed_punches"/>
                         </group>
                     </group>
-                    <field name="line_ids">
-                        <list>
-                            <field name="indicator_id"/>
-                            <field name="value"/>
-                            <field name="target"/>
-                            <field name="has_value" column_invisible="1"/>
-                            <field name="achievement"
-                                   decoration-success="achievement &gt;= 100"
-                                   decoration-danger="has_value and achievement &lt; 60"/>
-                            <field name="weight"/>
-                            <field name="contribution"/>
-                        </list>
-                    </field>
+                    <notebook>
+                        <page string="KPIs" name="kpis">
+                            <field name="line_ids">
+                                <list>
+                                    <field name="indicator_id"/>
+                                    <field name="value"/>
+                                    <field name="target"/>
+                                    <field name="has_value" column_invisible="1"/>
+                                    <field name="achievement"
+                                           decoration-success="achievement &gt;= 100"
+                                           decoration-danger="has_value and achievement &lt; 60"/>
+                                    <field name="weight"/>
+                                    <field name="contribution"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Pay" name="pay" groups="courier_kpi.group_kpi_manager">
+                            <field name="currency_id" invisible="1"/>
+                            <group>
+                                <field name="pay_total"/>
+                            </group>
+                            <field name="pay_ids">
+                                <list decoration-warning="not plan_id">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="platform_id"/>
+                                    <field name="city"/>
+                                    <field name="plan_id"/>
+                                    <field name="orders_delivered"/>
+                                    <field name="orders_target"/>
+                                    <field name="fixed_amount"/>
+                                    <field name="orders_amount"/>
+                                    <field name="shortfall_amount"/>
+                                    <field name="unit_amount"/>
+                                    <field name="band_amount"/>
+                                    <field name="total"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>

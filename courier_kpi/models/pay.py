@@ -1,0 +1,394 @@
+# -*- coding: utf-8 -*-
+"""خطط الراتب ومستحقات المندوب في كل فترة.
+
+مدير التشغيل يبني الخطة من مكوّناتٍ كلُّها اختيارية - ما لا يُستعمل يبقى
+صفراً:
+
+- راتب ثابت: كاملاً دائماً، أو عند بلوغ تارقت الطلبات، أو بنسبة الطلبات
+  إلى التارقت، أو بنسبة أيام الحضور.
+- شرائح سعر الطلب: على كل الطلبات أو على ما فوق التارقت، وكل طلبٍ بسعر
+  شريحته أو كل الطلبات بسعر أعلى شريحةٍ بلغها.
+- خصمٌ لكل طلبٍ ناقص عن التارقت.
+- مبلغٌ لكل وحدة من أي عدد: يوم حضور، ساعة، تأخير، شكوى... والسالب خصم.
+- مكافأةٌ أو خصمٌ حسب شريحة الأداء.
+
+والخطة لمنصةٍ ومدينة (أو للكل) ولها تاريخ بداية: الراتب يتغيّر من وقتٍ
+لآخر بخطةٍ جديدة تبدأ من شهرها، والأشهر السابقة تبقى على خطتها. والفترة
+المقفلة لا يُعاد حسابها أصلاً.
+"""
+from dateutil.relativedelta import relativedelta
+
+from odoo import api, fields, models, _
+from odoo.exceptions import ValidationError
+
+from .daily import SUM_FIELDS
+from .indicator import effective, norm_city
+
+# الأعداد التي يُسعَّر كلٌّ منها بمبلغٍ للوحدة.
+UNIT_MEASURES = [
+    ('orders_delivered', 'Delivered order'),
+    ('present_days', 'Attended day'),
+    ('worked_hours', 'Attended hour'),
+    ('late_count', 'Late arrival'),
+    ('late_minutes', 'Late minute'),
+    ('early_leave_count', 'Early leave'),
+    ('missed_punches', 'Missed check-in/out'),
+    ('orders_cancelled', 'Cancelled order'),
+    ('late_orders', 'Late order'),
+    ('major_delay_orders', 'Major delay order'),
+    ('premarked_orders', 'Pre-marked delivery'),
+    ('negative_feedback_orders', 'Negative feedback'),
+    ('positive_feedback_orders', 'Positive feedback'),
+    ('complaint_orders', 'Complaint'),
+]
+
+
+def tier_amount(count, tiers, mode):
+    """مبلغ `count` طلباً على الشرائح [(من الطلب رقم، السعر)] مرتّبةً.
+
+    progressive: كل طلبٍ بسعر شريحته (كضريبة الدخل). flat: كل الطلبات
+    بسعر أعلى شريحةٍ بلغها العدد. ما قبل أول شريحةٍ بلا مبلغ.
+    """
+    if count <= 0 or not tiers:
+        return 0.0
+    if mode == 'flat':
+        rate = 0.0
+        for start, price in tiers:
+            if count >= start:
+                rate = price
+        return count * rate
+    total = 0.0
+    for i, (start, price) in enumerate(tiers):
+        end = tiers[i + 1][0] - 1 if i + 1 < len(tiers) else count
+        n = min(count, end) - start + 1
+        if n > 0:
+            total += n * price
+    return total
+
+
+class CourierKpiPayPlan(models.Model):
+    _name = 'courier.kpi.pay.plan'
+    _description = 'Courier Pay Plan'
+    _order = 'date_from desc, id desc'
+
+    name = fields.Char(string='Plan', required=True)
+    active = fields.Boolean(default=True)
+    company_id = fields.Many2one(
+        'res.company', string='Company', required=True, index=True,
+        default=lambda self: self.env.company)
+    currency_id = fields.Many2one(related='company_id.currency_id')
+    platform_id = fields.Many2one(
+        'courier.kpi.platform', string='Platform', ondelete='restrict',
+        help='Empty: all platforms.')
+    city = fields.Char(
+        string='City',
+        help='As the platform writes it, e.g. Riyadh. Empty: all cities.')
+    date_from = fields.Date(
+        string='Effective From', required=True,
+        default=lambda self: fields.Date.context_today(self).replace(day=1),
+        help='Periods starting on or after this date use this plan, until '
+             'a newer plan for the same platform and city starts. Earlier '
+             'periods keep their own plan.')
+    date_to = fields.Date(
+        string='Until', help='Empty: until a newer plan replaces it.')
+
+    orders_target = fields.Integer(
+        string='Monthly Orders Target',
+        help='Delivered orders expected in the period. Zero: no target.')
+    fixed_amount = fields.Monetary(string='Fixed Salary')
+    fixed_rule = fields.Selection(
+        [('always', 'Always in full'),
+         ('target', 'Only when the orders target is reached'),
+         ('orders', 'In proportion to orders ÷ target'),
+         ('days', 'In proportion to attended ÷ scheduled days')],
+        string='Fixed Salary Is Paid', required=True, default='always')
+    shortfall_amount = fields.Monetary(
+        string='Deduction per Missing Order',
+        help='Deducted for every order below the target.')
+    tier_basis = fields.Selection(
+        [('all', 'All delivered orders'),
+         ('above', 'Only orders above the target')],
+        string='Order Brackets Count', required=True, default='all')
+    tier_mode = fields.Selection(
+        [('progressive', 'Each order at the amount of its bracket'),
+         ('flat', 'All orders at the amount of the highest bracket reached')],
+        string='Bracket Pricing', required=True, default='progressive')
+    tier_ids = fields.One2many(
+        'courier.kpi.pay.tier', 'plan_id', string='Order Brackets', copy=True)
+    unit_ids = fields.One2many(
+        'courier.kpi.pay.unit', 'plan_id', string='Amounts per Unit',
+        copy=True)
+    band_ids = fields.One2many(
+        'courier.kpi.pay.band', 'plan_id', string='Performance Band Amounts',
+        copy=True)
+    note = fields.Text(string='Notes')
+
+    _fixed_positive = models.Constraint(
+        'CHECK(fixed_amount >= 0)', 'The fixed salary cannot be negative.')
+    _shortfall_positive = models.Constraint(
+        'CHECK(shortfall_amount >= 0)',
+        'Write the deduction per missing order as a positive amount.')
+    _target_positive = models.Constraint(
+        'CHECK(orders_target >= 0)', 'The orders target cannot be negative.')
+
+    @api.constrains('date_from', 'date_to', 'orders_target', 'fixed_rule',
+                    'tier_basis', 'platform_id', 'city', 'company_id',
+                    'active')
+    def _check_plan(self):
+        for plan in self:
+            if plan.date_to and plan.date_to < plan.date_from:
+                raise ValidationError(
+                    _('The plan cannot end before it starts.'))
+            if not plan.orders_target and (
+                    plan.fixed_rule in ('target', 'orders')
+                    or plan.tier_basis == 'above'):
+                raise ValidationError(_(
+                    'Plan %s counts against the orders target: set the '
+                    'monthly orders target.', plan.name))
+            if not plan.active:
+                continue
+            twins = self.search([
+                ('id', '!=', plan.id),
+                ('company_id', '=', plan.company_id.id),
+                ('platform_id', '=', plan.platform_id.id),
+                ('date_from', '=', plan.date_from),
+            ]).filtered(lambda p: norm_city(p.city) == norm_city(plan.city))
+            if twins:
+                raise ValidationError(_(
+                    'Plans %(a)s and %(b)s start on the same day for the '
+                    'same platform and city: it is not clear which one '
+                    'applies.', a=plan.name, b=twins[0].name))
+
+    def action_new_version(self):
+        """نسخةٌ تبدأ أول الشهر القادم: يُعدَّل فيها ما تغيّر وحده."""
+        self.ensure_one()
+        start = fields.Date.context_today(self).replace(day=1) \
+            + relativedelta(months=1)
+        if start <= self.date_from:
+            start = self.date_from + relativedelta(months=1)
+        plan = self.copy({'date_from': start, 'date_to': False,
+                          'name': self.name})
+        return {
+            'type': 'ir.actions.act_window',
+            'res_model': self._name,
+            'res_id': plan.id,
+            'view_mode': 'form',
+            'target': 'current',
+        }
+
+    def _pay(self, agg, band=None):
+        """المستحقات من مجاميع الفترة: {المكوّن: المبلغ} والتفصيل نصّاً."""
+        self.ensure_one()
+        get = lambda key: agg.get(key) or 0.0
+        orders = int(get('orders_delivered'))
+        target = self.orders_target
+        lines = []
+
+        fixed = self.fixed_amount
+        if fixed and self.fixed_rule == 'target':
+            fixed = fixed if orders >= target else 0.0
+        elif fixed and self.fixed_rule == 'orders':
+            fixed = fixed * min(1.0, orders / target)
+        elif fixed and self.fixed_rule == 'days' and get('required_days'):
+            fixed = fixed * min(1.0, get('present_days')
+                                / get('required_days'))
+        if self.fixed_amount:
+            lines.append(_('Fixed salary: %s', self._money(fixed)))
+
+        counted = max(0, orders - target) if self.tier_basis == 'above' \
+            else orders
+        tiers = [(t.from_order, t.amount)
+                 for t in self.tier_ids.sorted('from_order')]
+        orders_amount = tier_amount(counted, tiers, self.tier_mode)
+        if tiers:
+            lines.append(_('Orders: %(n)s counted → %(amount)s',
+                           n=counted, amount=self._money(orders_amount)))
+
+        shortfall = 0.0
+        if target and self.shortfall_amount and orders < target:
+            shortfall = -(target - orders) * self.shortfall_amount
+            lines.append(_('Missing orders: %(n)s × %(rate)s = %(amount)s',
+                           n=target - orders,
+                           rate=self._money(self.shortfall_amount),
+                           amount=self._money(shortfall)))
+
+        units = 0.0
+        labels = dict(self.env['courier.kpi.pay.unit']._fields['measure']
+                      ._description_selection(self.env))
+        for unit in self.unit_ids:
+            count = get(unit.measure)
+            if not count:
+                continue
+            amount = count * unit.amount
+            units += amount
+            lines.append(_('%(what)s: %(n)s × %(rate)s = %(amount)s',
+                           what=labels.get(unit.measure, unit.measure),
+                           n=round(count, 2), rate=self._money(unit.amount),
+                           amount=self._money(amount)))
+
+        band_amount = 0.0
+        if band:
+            line = self.band_ids.filtered(lambda b: b.band_id == band)[:1]
+            band_amount = line.amount
+            if line:
+                lines.append(_('%(band)s band: %(amount)s', band=band.name,
+                               amount=self._money(band_amount)))
+
+        return {
+            'fixed_amount': fixed,
+            'orders_amount': orders_amount,
+            'shortfall_amount': shortfall,
+            'unit_amount': units,
+            'band_amount': band_amount,
+            'total': fixed + orders_amount + shortfall + units + band_amount,
+            'details': '\n'.join(lines),
+        }
+
+    def _money(self, amount):
+        return '{:,.2f}'.format(amount)
+
+    @api.model
+    def _for(self, company, day, platform_id, city, plans=None):
+        plans = plans if plans is not None else self.search(
+            [('company_id', '=', company.id)])
+        return effective(plans, day, platform_id, city) or self.browse()
+
+
+class CourierKpiPayTier(models.Model):
+    _name = 'courier.kpi.pay.tier'
+    _description = 'Pay Plan Order Bracket'
+    _order = 'from_order, id'
+
+    plan_id = fields.Many2one(
+        'courier.kpi.pay.plan', required=True, ondelete='cascade',
+        index=True)
+    currency_id = fields.Many2one(related='plan_id.currency_id')
+    from_order = fields.Integer(
+        string='From Order', required=True, default=1,
+        help='The bracket runs from this order up to the one before the '
+             'next bracket.')
+    amount = fields.Monetary(string='Amount per Order', required=True)
+
+    _from_positive = models.Constraint(
+        'CHECK(from_order >= 1)', 'A bracket starts from order 1 or later.')
+    _from_uniq = models.Constraint(
+        'unique(plan_id, from_order)',
+        'Two brackets of the plan start from the same order.')
+
+
+class CourierKpiPayUnit(models.Model):
+    _name = 'courier.kpi.pay.unit'
+    _description = 'Pay Plan Amount per Unit'
+    _order = 'id'
+
+    plan_id = fields.Many2one(
+        'courier.kpi.pay.plan', required=True, ondelete='cascade',
+        index=True)
+    currency_id = fields.Many2one(related='plan_id.currency_id')
+    measure = fields.Selection(UNIT_MEASURES, string='For Each',
+                               required=True)
+    amount = fields.Monetary(
+        string='Amount', required=True,
+        help='Positive adds to the pay; negative is a deduction.')
+
+    _measure_uniq = models.Constraint(
+        'unique(plan_id, measure)', 'This item is already priced in the plan.')
+
+
+class CourierKpiPayBand(models.Model):
+    _name = 'courier.kpi.pay.band'
+    _description = 'Pay Plan Band Amount'
+    _order = 'id'
+
+    plan_id = fields.Many2one(
+        'courier.kpi.pay.plan', required=True, ondelete='cascade',
+        index=True)
+    currency_id = fields.Many2one(related='plan_id.currency_id')
+    band_id = fields.Many2one('courier.kpi.band', string='Band',
+                              required=True, ondelete='cascade')
+    amount = fields.Monetary(
+        string='Amount', required=True,
+        help='Positive is a bonus; negative is a deduction.')
+
+    _band_uniq = models.Constraint(
+        'unique(plan_id, band_id)', 'This band already has an amount.')
+
+
+class CourierKpiPay(models.Model):
+    """مستحقات حساب مندوبٍ في فترة. مكافأة الشريحة مرةً واحدة للموظف:
+    على حسابه الأكثر طلباتٍ في الفترة."""
+    _name = 'courier.kpi.pay'
+    _description = 'Courier Pay'
+    _order = 'period_id desc, employee_id, id'
+
+    period_id = fields.Many2one(
+        'courier.kpi.period', string='Period', required=True,
+        ondelete='cascade', index=True)
+    scorecard_id = fields.Many2one(
+        'courier.kpi.scorecard', string='Scorecard', required=True,
+        ondelete='cascade', index=True)
+    employee_id = fields.Many2one(
+        'hr.employee', string='Employee', required=True, index=True,
+        ondelete='cascade')
+    account_id = fields.Many2one(
+        'courier.kpi.account', string='Courier Account', ondelete='set null')
+    platform_id = fields.Many2one('courier.kpi.platform', string='Platform')
+    city = fields.Char(string='City')
+    company_id = fields.Many2one(
+        related='period_id.company_id', store=True, string='Company')
+    currency_id = fields.Many2one(related='company_id.currency_id')
+    plan_id = fields.Many2one(
+        'courier.kpi.pay.plan', string='Pay Plan', ondelete='set null')
+    orders_delivered = fields.Integer(string='Delivered Orders')
+    present_days = fields.Float(string='Attended Days')
+    orders_target = fields.Integer(string='Orders Target')
+    fixed_amount = fields.Monetary(string='Fixed Salary')
+    orders_amount = fields.Monetary(string='Orders Amount')
+    shortfall_amount = fields.Monetary(string='Missing Orders Deduction')
+    unit_amount = fields.Monetary(string='Other Items')
+    band_id = fields.Many2one('courier.kpi.band', string='Band')
+    band_amount = fields.Monetary(string='Band Amount')
+    total = fields.Monetary(string='Total')
+    details = fields.Text(string='Calculation')
+
+    @api.model
+    def _build(self, period, cards, Daily, main):
+        """سطور المستحقات لبطاقات الفترة من أيامها، حساباً حساباً.
+        main: {id الموظف: حسابه الرئيسي} - عليه وحده مبلغ الشريحة."""
+        Plan = self.env['courier.kpi.pay.plan'].sudo()
+        plans = Plan.search([('company_id', '=', period.company_id.id)])
+        by_employee = {card.employee_id.id: card for card in cards}
+        rows = Daily._read_group(
+            [('company_id', '=', period.company_id.id),
+             ('date', '>=', period.date_from),
+             ('date', '<=', period.date_to),
+             ('employee_id', 'in', list(by_employee))],
+            ['employee_id', 'account_id'],
+            ['%s:sum' % f for f in SUM_FIELDS])
+        vals_list = []
+        for employee, account, *sums in rows:
+            agg = dict(zip(SUM_FIELDS, sums))
+            card = by_employee[employee.id]
+            band = card.band_id if main.get(employee.id) == account                 else self.env['courier.kpi.band']
+            plan = Plan._for(period.company_id, period.date_from,
+                             account.platform_id.id, account.city, plans)
+            vals = {
+                'period_id': period.id,
+                'scorecard_id': card.id,
+                'employee_id': employee.id,
+                'account_id': account.id,
+                'platform_id': account.platform_id.id,
+                'city': account.city,
+                'plan_id': plan.id,
+                'orders_delivered': int(agg['orders_delivered']),
+                'present_days': agg['present_days'],
+                'orders_target': plan.orders_target,
+                'band_id': band.id,
+            }
+            if plan:
+                vals.update(plan._pay(agg, band))
+            else:
+                vals['details'] = _('No pay plan covers this platform and '
+                                    'city on %s.', period.date_from)
+            vals_list.append(vals)
+        return self.sudo().create(vals_list)

@@ -21,6 +21,10 @@
     <menuitem id="menu_courier_kpi_periods" name="KPI Periods"
               parent="menu_courier_kpi_performance"
               action="action_courier_kpi_period" sequence="3"/>
+    <menuitem id="menu_courier_kpi_pay" name="Courier Pay"
+              parent="menu_courier_kpi_performance"
+              action="action_courier_kpi_pay" sequence="4"
+              groups="courier_kpi.group_kpi_manager"/>
 
     <menuitem id="menu_courier_kpi_couriers" name="Couriers"
               parent="menu_courier_kpi_root" sequence="3"/>
@@ -51,7 +55,13 @@
     <menuitem id="menu_courier_kpi_indicators" name="KPIs"
               parent="menu_courier_kpi_config"
               action="action_courier_kpi_indicator" sequence="2"/>
+    <menuitem id="menu_courier_kpi_targets" name="KPI Targets"
+              parent="menu_courier_kpi_config"
+              action="action_courier_kpi_target" sequence="3"/>
     <menuitem id="menu_courier_kpi_bands" name="Performance Bands"
               parent="menu_courier_kpi_config"
-              action="action_courier_kpi_band" sequence="3"/>
+              action="action_courier_kpi_band" sequence="4"/>
+    <menuitem id="menu_courier_kpi_pay_plans" name="Pay Plans"
+              parent="menu_courier_kpi_config"
+              action="action_courier_kpi_pay_plan" sequence="5"/>
 </odoo>

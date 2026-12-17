@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- ========================== خطط الراتب ========================== -->
+    <record id="view_courier_kpi_pay_plan_list" model="ir.ui.view">
+        <field name="name">courier.kpi.pay.plan.list</field>
+        <field name="model">courier.kpi.pay.plan</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="not active">
+                <field name="name"/>
+                <field name="platform_id" placeholder="All platforms"/>
+                <field name="city"/>
+                <field name="date_from"/>
+                <field name="date_to" optional="show"/>
+                <field name="orders_target"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="fixed_amount"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="active" column_invisible="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_courier_kpi_pay_plan_form" model="ir.ui.view">
+        <field name="name">courier.kpi.pay.plan.form</field>
+        <field name="model">courier.kpi.pay.plan</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_new_version" type="object"
+                            string="New Version from Next Month"
+                            help="Copies this plan starting next month: change only what changed. This month and earlier keep this plan."/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <field name="currency_id" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="e.g. Keeta Riyadh"/></h1>
+                    </div>
+                    <group>
+                        <group string="Applies To">
+                            <field name="platform_id" placeholder="All platforms"/>
+                            <field name="city" placeholder="All cities"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Validity">
+                            <field name="date_from"/>
+                            <field name="date_to"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Orders" name="orders">
+                            <group>
+                                <group>
+                                    <field name="orders_target"/>
+                                    <field name="shortfall_amount"
+                                           invisible="not orders_target"/>
+                                </group>
+                                <group>
+                                    <field name="tier_basis" widget="radio"/>
+                                    <field name="tier_mode" widget="radio"/>
+                                </group>
+                            </group>
+                            <field name="tier_ids">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="from_order"/>
+                                    <field name="amount"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">
+                                Example: from order 1 at 5, from order 301 at 7. Leave the
+                                brackets empty if orders are not paid per order.
+                            </p>
+                        </page>
+                        <page string="Fixed Salary" name="fixed">
+                            <group>
+                                <group>
+                                    <field name="fixed_amount"/>
+                                    <field name="fixed_rule" widget="radio"
+                                           invisible="not fixed_amount"/>
+                                </group>
+                            </group>
+                        </page>
+                        <page string="Amounts per Unit" name="units">
+                            <field name="unit_ids">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="measure"/>
+                                    <field name="amount"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">
+                                Example: 50 for each attended day, or -20 for each late
+                                arrival. A negative amount is a deduction.
+                            </p>
+                        </page>
+                        <page string="Performance Bands" name="bands">
+                            <field name="band_ids">
+                                <list editable="bottom">
+                                    <field name="currency_id" column_invisible="1"/>
+                                    <field name="band_id"/>
+                                    <field name="amount"/>
+                                </list>
+                            </field>
+                            <p class="text-muted">
+                                Example: Excellent 300, Poor -200. Paid once per courier, on
+                                the account with the most orders in the period.
+                            </p>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="note"/>
+                        </page>
+                    </notebook>
+                    <div class="alert alert-info mb-0" role="status">
+                        Pay = fixed salary + orders amount - missing orders deduction
+                        + amounts per unit + band amount. A courier gets the newest plan
+                        that has started for his platform and city; a plan for one
+                        platform and city comes before a general one.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_courier_kpi_pay_plan_search" model="ir.ui.view">
+        <field name="name">courier.kpi.pay.plan.search</field>
+        <field name="model">courier.kpi.pay.plan</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="platform_id"/>
+                <field name="city"/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_platform" string="Platform"
+                            context="{'group_by': 'platform_id'}"/>
+                    <filter name="group_city" string="City"
+                            context="{'group_by': 'city'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_courier_kpi_pay_plan" model="ir.actions.act_window">
+        <field name="name">Pay Plans</field>
+        <field name="res_model">courier.kpi.pay.plan</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Define how couriers are paid</p>
+            <p>A plan per platform and city, with the date it starts. When pay
+               changes, start a new version from next month: past months keep
+               their plan.</p>
+        </field>
+    </record>
+
+    <!-- ========================== المستحقات ========================== -->
+    <record id="view_courier_kpi_pay_list" model="ir.ui.view">
+        <field name="name">courier.kpi.pay.list</field>
+        <field name="model">courier.kpi.pay</field>
+        <field name="arch" type="xml">
+            <list create="0" edit="0" delete="0" decoration-warning="not plan_id">
+                <field name="period_id"/>
+                <field name="employee_id"/>
+                <field name="platform_id" optional="show"/>
+                <field name="city" optional="show"/>
+                <field name="plan_id"/>
+                <field name="currency_id" column_invisible="1"/>
+                <field name="orders_delivered" sum="Total"/>
+                <field name="orders_target" optional="show"/>
+                <field name="present_days" optional="hide" sum="Total"/>
+                <field name="fixed_amount" sum="Total"/>
+                <field name="orders_amount" sum="Total"/>
+                <field name="shortfall_amount" sum="Total"/>
+                <field name="unit_amount" sum="Total"/>
+                <field name="band_id" optional="show"/>
+                <field name="band_amount" sum="Total"/>
+                <field name="total" sum="Total"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_courier_kpi_pay_form" model="ir.ui.view">
+        <field name="name">courier.kpi.pay.form</field>
+        <field name="model">courier.kpi.pay</field>
+        <field name="arch" type="xml">
+            <form create="0" edit="0" delete="0">
+                <sheet>
+                    <field name="currency_id" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="employee_id"/></h1>
+                        <h3><field name="total"/></h3>
+                    </div>
+                    <group>
+                        <group>
+                            <field name="period_id"/>
+                            <field name="account_id"/>
+                            <field name="platform_id"/>
+                            <field name="city"/>
+                            <field name="plan_id"/>
+                        </group>
+                        <group>
+                            <field name="orders_delivered"/>
+                            <field name="orders_target"/>
+                            <field name="present_days"/>
+                            <field name="fixed_amount"/>
+                            <field name="orders_amount"/>
+                            <field name="shortfall_amount"/>
+                            <field name="unit_amount"/>
+                            <field name="band_id"/>
+                            <field name="band_amount"/>
+                        </group>
+                    </group>
+                    <separator string="Calculation"/>
+                    <field name="details" nolabel="1"/>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_courier_kpi_pay_search" model="ir.ui.view">
+        <field name="name">courier.kpi.pay.search</field>
+        <field name="model">courier.kpi.pay</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="employee_id"/>
+                <field name="period_id"/>
+                <field name="plan_id"/>
+                <field name="platform_id"/>
+                <field name="city"/>
+                <filter name="no_plan" string="No Pay Plan" domain="[('plan_id', '=', False)]"/>
+                <group>
+                    <filter name="group_period" string="Period"
+                            context="{'group_by': 'period_id'}"/>
+                    <filter name="group_plan" string="Pay Plan"
+                            context="{'group_by': 'plan_id'}"/>
+                    <filter name="group_city" string="City"
+                            context="{'group_by': 'city'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_courier_kpi_pay" model="ir.actions.act_window">
+        <field name="name">Courier Pay</field>
+        <field name="res_model">courier.kpi.pay</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_group_period': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Pay is computed with the scorecards</p>
+            <p>Every night the current month is computed with the pay plan in effect
+               for each courier's platform and city. A closed period keeps its pay.</p>
+        </field>
+    </record>
+</odoo>

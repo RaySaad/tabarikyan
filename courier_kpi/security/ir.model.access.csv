@@ -18,3 +18,10 @@ access_kpi_scorecard_line_manager,courier.kpi.scorecard.line.manager,model_couri
 access_kpi_batch_manager,courier.kpi.batch.manager,model_courier_kpi_batch,courier_kpi.group_kpi_manager,1,1,1,1
 access_kpi_token_wizard_manager,courier.kpi.token.wizard.manager,model_courier_kpi_token_wizard,courier_kpi.group_kpi_manager,1,1,1,1
 access_kpi_import_wizard_manager,courier.kpi.import.wizard.manager,model_courier_kpi_import_wizard,courier_kpi.group_kpi_manager,1,1,1,1
+access_kpi_target_user,courier.kpi.target.user,model_courier_kpi_target,courier_kpi.group_kpi_user,1,0,0,0
+access_kpi_target_manager,courier.kpi.target.manager,model_courier_kpi_target,courier_kpi.group_kpi_manager,1,1,1,1
+access_kpi_pay_plan_manager,courier.kpi.pay.plan.manager,model_courier_kpi_pay_plan,courier_kpi.group_kpi_manager,1,1,1,1
+access_kpi_pay_tier_manager,courier.kpi.pay.tier.manager,model_courier_kpi_pay_tier,courier_kpi.group_kpi_manager,1,1,1,1
+access_kpi_pay_unit_manager,courier.kpi.pay.unit.manager,model_courier_kpi_pay_unit,courier_kpi.group_kpi_manager,1,1,1,1
+access_kpi_pay_band_manager,courier.kpi.pay.band.manager,model_courier_kpi_pay_band,courier_kpi.group_kpi_manager,1,1,1,1
+access_kpi_pay_manager,courier.kpi.pay.manager,model_courier_kpi_pay,courier_kpi.group_kpi_manager,1,0,0,0
