@@ -46,6 +46,8 @@ class TestDashboardUi(HttpCase):
                 await wait('.o_kpi_chart svg .o_kpi_bar');
                 await wait('.o_kpi_chart svg .o_kpi_line');
                 await wait('.o_kpi_row');
+                await wait('.o_kpi_podium_row');
+                await wait('.o_kpi_delta');
                 // رقمٌ موجب لا قيمةٌ بعينها: «هذا الشهر» يُحسب بتاريخ
                 // المتصفح، وقرب منتصف الليل يختلف عن تاريخ الخادم.
                 const tiles = document.querySelectorAll('.o_kpi_tile_value');
@@ -53,7 +55,7 @@ class TestDashboardUi(HttpCase):
                 if (!(orders > 0)) {
                     throw new Error('orders tile shows ' + tiles[1].textContent);
                 }
-                if (!document.querySelector('.alert-warning button')) {
+                if (!document.querySelector('.o_kpi_notice_warn button')) {
                     throw new Error('the unlinked accounts alert is missing');
                 }
                 console.log('test successful');

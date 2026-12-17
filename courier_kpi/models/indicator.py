@@ -34,7 +34,10 @@ def metric_value(metric, agg):
     if metric == 'orders_total':
         return get('orders_delivered')
     if metric == 'orders_per_day':
-        return _ratio(get('orders_delivered'), get('present_days'))
+        # أيام الحضور إن وُجدت، وإلا أيام النشاط: منصةٌ بلا حضور لا تُحرم
+        # من مؤشر الإنتاجية.
+        return _ratio(get('orders_delivered'),
+                      get('present_days') or get('active_days'))
     if metric == 'presence_rate':
         return _ratio(get('present_days'), get('required_days'), 100)
     if metric == 'hours_rate':

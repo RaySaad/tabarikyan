@@ -16,17 +16,28 @@ function presetRange(preset) {
     const today = new Date();
     const y = today.getFullYear();
     const m = today.getMonth();
+    const d = today.getDate();
     switch (preset) {
+        case "today":
+            return [iso(today), iso(today)];
+        case "last_7":
+            return [iso(new Date(y, m, d - 6)), iso(today)];
         case "last_month":
             return [iso(new Date(y, m - 1, 1)), iso(new Date(y, m, 0))];
-        case "last_7":
-            return [iso(new Date(y, m, today.getDate() - 6)), iso(today)];
-        case "last_30":
-            return [iso(new Date(y, m, today.getDate() - 29)), iso(today)];
         default:
             return [iso(new Date(y, m, 1)), iso(today)];
     }
 }
+
+const SORTERS = {
+    rank: (c) => (c.rank === null ? Infinity : c.rank),
+    name: (c) => c.name.toLowerCase(),
+    orders: (c) => c.orders,
+    orders_per_day: (c) => c.orders_per_day ?? -1,
+    hours_rate: (c) => c.hours_rate ?? -1,
+    late_count: (c) => c.late_count,
+    score: (c) => c.score ?? -1,
+};
 
 export class CourierKpiDashboard extends Component {
     static template = "courier_kpi.Dashboard";
@@ -45,13 +56,16 @@ export class CourierKpiDashboard extends Component {
             data: null,
             loading: false,
             error: "",
+            search: "",
+            sortKey: "rank",
+            sortAsc: true,
         });
         this.presets = [
+            ["today", _t("Today")],
+            ["last_7", _t("7 days")],
             ["this_month", _t("This month")],
             ["last_month", _t("Last month")],
-            ["last_7", _t("Last 7 days")],
-            ["last_30", _t("Last 30 days")],
-            ["custom", _t("Custom range")],
+            ["custom", _t("Custom")],
         ];
         onWillStart(() => this.load());
     }
@@ -72,10 +86,11 @@ export class CourierKpiDashboard extends Component {
         }
     }
 
-    onPreset(ev) {
-        this.state.preset = ev.target.value;
-        if (this.state.preset !== "custom") {
-            [this.state.dateFrom, this.state.dateTo] = presetRange(this.state.preset);
+    // ------------------------------------------------------------ المرشّحات
+    setPreset(preset) {
+        this.state.preset = preset;
+        if (preset !== "custom") {
+            [this.state.dateFrom, this.state.dateTo] = presetRange(preset);
             this.load();
         }
     }
@@ -92,6 +107,17 @@ export class CourierKpiDashboard extends Component {
         this.load();
     }
 
+    get rangeLabel() {
+        if (!this.state.data) {
+            return "";
+        }
+        const fmt = (s) =>
+            new Date(s + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+        const { date_from, date_to } = this.state.data;
+        return date_from === date_to ? fmt(date_from) : `${fmt(date_from)} – ${fmt(date_to)}`;
+    }
+
+    // ------------------------------------------------------------ التنسيق
     fmt(value, unit = "") {
         if (value === null || value === undefined) {
             return "—";
@@ -99,6 +125,59 @@ export class CourierKpiDashboard extends Component {
         return Number(value).toLocaleString("en-US", { maximumFractionDigits: 1 }) + unit;
     }
 
+    /** التغيّر عن الفترة السابقة: نسبةٌ للأعداد، ونقاطٌ للنسب المئوية.
+     *  lowerIsBetter يقلب اللون لا السهم: التأخير الأقلّ تحسّن. */
+    delta(key, { points = false, lowerIsBetter = false } = {}) {
+        const data = this.state.data;
+        if (!data || !data.previous) {
+            return null;
+        }
+        const now = data.totals[key];
+        const before = data.previous[key];
+        if (now === null || now === undefined || before === null || before === undefined) {
+            return null;
+        }
+        let change;
+        let text;
+        if (points) {
+            change = now - before;
+            text = `${Math.abs(change).toFixed(1)} ${_t("pts")}`;
+        } else {
+            if (!before) {
+                return now ? { cls: lowerIsBetter ? "o_down_bad" : "o_up_good", arrow: "▲", text: _t("new") } : null;
+            }
+            change = ((now - before) / before) * 100;
+            text = `${Math.abs(change).toFixed(0)}%`;
+        }
+        if (Math.abs(change) < 0.05) {
+            return { cls: "o_flat", arrow: "•", text: _t("no change") };
+        }
+        const up = change > 0;
+        const good = lowerIsBetter ? !up : up;
+        return { cls: good ? "o_up_good" : "o_down_bad", arrow: up ? "▲" : "▼", text };
+    }
+
+    get tiles() {
+        const t = this.state.data.totals;
+        return [
+            { key: "couriers", icon: "fa-users", label: _t("Active couriers"), value: this.fmt(t.couriers),
+              note: _t("%(n)s platform accounts", { n: this.fmt(t.accounts) }), delta: this.delta("couriers") },
+            { key: "orders", icon: "fa-cubes", label: _t("Delivered orders"), value: this.fmt(t.orders),
+              note: _t("%(n)s active days", { n: this.fmt(t.active_days) }), delta: this.delta("orders") },
+            { key: "orders_per_day", icon: "fa-tachometer", label: _t("Orders per day"), value: this.fmt(t.orders_per_day),
+              note: _t("per courier"), delta: this.delta("orders_per_day") },
+            { key: "hours_rate", icon: "fa-clock-o", label: _t("Attended hours"), value: this.fmt(t.hours_rate, "%"),
+              note: t.hours_rate === null ? _t("No attendance data yet") : _t("Attended days %(p)s", { p: this.fmt(t.presence_rate, "%") }),
+              delta: this.delta("hours_rate", { points: true }) },
+            { key: "late_count", icon: "fa-hourglass-half", label: _t("Late arrivals"), value: this.fmt(t.late_count),
+              note: _t("%(n)s missed check-ins/outs", { n: this.fmt(t.missed_punches) }),
+              delta: this.delta("late_count", { lowerIsBetter: true }) },
+            { key: "avg_score", icon: "fa-trophy", label: _t("Average score"), value: this.fmt(t.avg_score),
+              note: _t("100 = on target"), delta: this.delta("avg_score", { points: true }), link: true },
+        ];
+    }
+
+    // ------------------------------------------------------------ الرسوم
     get ordersPoints() {
         return (this.state.data ? this.state.data.series : []).map((p) => ({
             label: p.date.slice(8),
@@ -120,8 +199,109 @@ export class CourierKpiDashboard extends Component {
         return Math.max(100, Math.ceil(Math.max(0, ...values) / 10) * 10);
     }
 
-    /** جملةٌ كاملة بحوافظ مسمّاة: الجملة المقطّعة لا تُترجم، فالعربية
-     * تُقدّم وتُؤخّر. */
+    get ordersSummary() {
+        const series = this.state.data ? this.state.data.series : [];
+        const active = series.filter((p) => p.orders > 0);
+        if (!active.length) {
+            return null;
+        }
+        const best = active.reduce((a, b) => (b.orders > a.orders ? b : a));
+        const avg = active.reduce((s, p) => s + p.orders, 0) / active.length;
+        return { best: best.orders, bestDay: best.date, avg };
+    }
+
+    // جملٌ كاملة بحوافظ مسمّاة: العربية تُقدّم وتُؤخّر، والمقطّعة لا تُترجم.
+    get ordersSummaryText() {
+        const s = this.ordersSummary;
+        return _t("Best day %(best)s (%(day)s) · Average active day %(avg)s", {
+            best: this.fmt(s.best),
+            day: s.bestDay,
+            avg: this.fmt(s.avg),
+        });
+    }
+
+    podiumMeta(row) {
+        return _t("%(orders)s orders · %(per)s per day", {
+            orders: this.fmt(row.orders),
+            per: this.fmt(row.orders_per_day),
+        });
+    }
+
+    platformOrders(p) {
+        return _t("%(n)s orders", { n: this.fmt(p.orders) });
+    }
+
+    platformMeta(p) {
+        if (p.hours_rate === null) {
+            return _t("%(n)s accounts", { n: this.fmt(p.couriers) });
+        }
+        return _t("%(n)s accounts · Attended hours %(h)s", {
+            n: this.fmt(p.couriers),
+            h: this.fmt(p.hours_rate, "%"),
+        });
+    }
+
+    get bandsSub() {
+        return _t("%(n)s scored", { n: this.bandTotal });
+    }
+
+    get couriersSub() {
+        return _t("%(n)s couriers · click a courier to open his days", {
+            n: this.state.data.couriers.length,
+        });
+    }
+
+    // ------------------------------------------------------------ المناديب
+    get podium() {
+        return (this.state.data ? this.state.data.couriers : []).filter((c) => c.rank !== null).slice(0, 5);
+    }
+
+    get couriers() {
+        const all = this.state.data ? this.state.data.couriers : [];
+        const term = this.state.search.trim().toLowerCase();
+        const rows = term ? all.filter((c) => c.name.toLowerCase().includes(term)) : all.slice();
+        const key = SORTERS[this.state.sortKey];
+        const dir = this.state.sortAsc ? 1 : -1;
+        return rows.sort((a, b) => (key(a) > key(b) ? dir : key(a) < key(b) ? -dir : 0));
+    }
+
+    sortBy(key) {
+        if (this.state.sortKey === key) {
+            this.state.sortAsc = !this.state.sortAsc;
+        } else {
+            this.state.sortKey = key;
+            // الترتيب والاسم تصاعدياً بطبعهما، والأرقام الأعلى أولاً.
+            this.state.sortAsc = key === "rank" || key === "name" || key === "late_count";
+        }
+    }
+
+    sortIcon(key) {
+        if (this.state.sortKey !== key) {
+            return "fa-sort o_kpi_sort_idle";
+        }
+        return this.state.sortAsc ? "fa-sort-asc" : "fa-sort-desc";
+    }
+
+    initials(name) {
+        const parts = (name || "?").trim().split(/\s+/);
+        return ((parts[0] || "")[0] || "?") + ((parts[1] || "")[0] || "");
+    }
+
+    scoreWidth(score) {
+        return Math.max(0, Math.min(100, score || 0));
+    }
+
+    get bandTotal() {
+        const bands = this.state.data ? this.state.data.bands : [];
+        return bands.reduce((sum, b) => sum + b.count, 0);
+    }
+
+    bandShare(band) {
+        return this.bandTotal ? (band.count / this.bandTotal) * 100 : 0;
+    }
+
+    // ------------------------------------------------------------ التنبيهات
+    /** جملةٌ كاملة بحوافظ مسمّاة: الجملة المقطّعة لا تُترجم. */
     get linkMessage() {
         const totals = this.state.data.totals;
         const count = totals.review_count + totals.unlinked_count;
@@ -156,15 +336,7 @@ export class CourierKpiDashboard extends Component {
         return _t("The %(platform)s agent has not reported yet.", { platform: alert.platform });
     }
 
-    get bandTotal() {
-        const bands = this.state.data ? this.state.data.bands : [];
-        return bands.reduce((sum, b) => sum + b.count, 0);
-    }
-
-    bandShare(band) {
-        return this.bandTotal ? (band.count / this.bandTotal) * 100 : 0;
-    }
-
+    // ------------------------------------------------------------ التنقّل
     /** النقرة على مندوب تفتح أيامه في المدى نفسه - من الرقم إلى مصدره. */
     openEmployee(row) {
         const domain = [
@@ -188,6 +360,12 @@ export class CourierKpiDashboard extends Component {
         });
     }
 
+    onTile(tile) {
+        if (tile.link) {
+            this.openScorecards();
+        }
+    }
+
     openToLink() {
         this.action.doAction("courier_kpi.action_courier_kpi_account_to_link");
     }
@@ -195,6 +373,7 @@ export class CourierKpiDashboard extends Component {
     openScorecards() {
         this.action.doAction("courier_kpi.action_courier_kpi_scorecard");
     }
+
 }
 
 registry.category("actions").add("courier_kpi.dashboard", CourierKpiDashboard);

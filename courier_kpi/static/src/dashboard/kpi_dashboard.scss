@@ -1,28 +1,214 @@
-// لونٌ واحد للسلسلة، والباقي من ألوان النص والحدود في الواجهة نفسها:
-// فيتبع الوضع الداكن بلا قلبٍ آلي، ولا يُلبس النصُّ لونَ السلسلة.
+// لوحة مؤشرات المناديب: سلسلةٌ واحدة بلونٍ واحد، والباقي من ألوان الواجهة
+// (--bs-*) فيتبع الوضع الداكن. ألوان الشرائح والمنصات من لوحة أودو نفسها
+// ($o-colors) - هي التي يختارها المستخدم في الإعدادات.
 $o-kpi-series: #3b7dd8;
+$o-kpi-radius: 12px;
+
+@for $i from 1 through length($o-colors) {
+    .o_kpi_c_#{$i - 1} {
+        background-color: nth($o-colors, $i) !important;
+    }
+}
 
 .o_courier_kpi_dashboard {
-    background-color: var(--bs-tertiary-bg, #f5f6f8);
+    background-color: var(--bs-tertiary-bg, #f4f6f9);
 
-    .o_kpi_tile,
-    .o_kpi_card {
+    .o_kpi_page {
+        width: 100%;
+        max-width: 1600px;
+        margin: 0 auto;
+        padding: 20px 24px 40px;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    // ------------------------------------------------------------ الرأس
+    .o_kpi_head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-end;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .o_kpi_title h1 {
+        font-size: 1.6rem;
+        font-weight: 700;
+        margin: 0;
+    }
+
+    .o_kpi_subtitle {
+        color: var(--bs-secondary-color, #6b7280);
+        margin-top: 2px;
+    }
+
+    .o_kpi_filters {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .o_kpi_segment {
+        display: inline-flex;
         background-color: var(--bs-body-bg, #fff);
         border: 1px solid var(--bs-border-color, #e5e7eb);
-        border-radius: 8px;
-        padding: 12px 16px;
+        border-radius: 10px;
+        padding: 3px;
+
+        button {
+            border: 0;
+            background: transparent;
+            padding: 4px 12px;
+            border-radius: 7px;
+            color: var(--bs-secondary-color, #6b7280);
+            font-size: 0.85rem;
+            white-space: nowrap;
+
+            &:hover {
+                color: var(--bs-body-color, #111827);
+            }
+
+            &.active {
+                background-color: $o-kpi-series;
+                color: #fff;
+                font-weight: 600;
+            }
+        }
+    }
+
+    .o_kpi_date,
+    .o_kpi_platform {
+        width: auto;
+        min-width: 140px;
+        border-radius: 10px;
+    }
+
+    .o_kpi_refresh {
+        border-radius: 10px;
+        border: 1px solid var(--bs-border-color, #e5e7eb);
+    }
+
+    // ------------------------------------------------------------ التنبيهات
+    .o_kpi_notice {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border-radius: $o-kpi-radius;
+        padding: 10px 14px;
+        font-size: 0.92rem;
+
+        &.o_kpi_notice_warn {
+            background-color: #fff6e0;
+            color: #7a5200;
+            border: 1px solid #f3dfa6;
+        }
+
+        &.o_kpi_notice_bad {
+            background-color: #fdecec;
+            color: #9b1c1c;
+            border: 1px solid #f5c7c7;
+        }
+
+        .o_kpi_notice_btn {
+            margin-inline-start: auto;
+            background-color: #f0b429;
+            color: #3d2a00;
+            font-weight: 600;
+            border-radius: 8px;
+        }
+    }
+
+    // ------------------------------------------------------------ البطاقات
+    .o_kpi_card,
+    .o_kpi_tile {
+        background-color: var(--bs-body-bg, #fff);
+        border: 1px solid var(--bs-border-color, #e8ebf0);
+        border-radius: $o-kpi-radius;
+        box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+    }
+
+    .o_kpi_card {
+        padding: 16px 18px;
+        min-width: 0;
+    }
+
+    .o_kpi_card_head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
+
+    .o_kpi_card_title {
+        font-weight: 700;
+        font-size: 1rem;
+    }
+
+    .o_kpi_card_sub {
+        color: var(--bs-secondary-color, #6b7280);
+        font-size: 0.82rem;
+        margin-top: 2px;
+    }
+
+    .o_kpi_empty {
+        min-height: 170px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        color: var(--bs-secondary-color, #6b7280);
+        text-align: center;
+
+        .fa {
+            font-size: 1.8rem;
+            opacity: 0.45;
+        }
+    }
+
+    // ------------------------------------------------------------ المربعات
+    .o_kpi_tiles {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 14px;
     }
 
     .o_kpi_tile {
-        height: 100%;
+        padding: 14px 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        transition: box-shadow 0.15s, border-color 0.15s;
 
         &.o_kpi_tile_link {
             cursor: pointer;
 
             &:hover {
                 border-color: $o-kpi-series;
+                box-shadow: 0 4px 14px rgba(59, 125, 216, 0.15);
             }
         }
+    }
+
+    .o_kpi_tile_top {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .o_kpi_tile_icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background-color: rgba(59, 125, 216, 0.12);
+        color: $o-kpi-series;
+        flex: none;
     }
 
     .o_kpi_tile_label {
@@ -31,64 +217,327 @@ $o-kpi-series: #3b7dd8;
     }
 
     .o_kpi_tile_value {
-        font-size: 1.75rem;
+        font-size: 1.9rem;
         font-weight: 700;
-        line-height: 1.2;
-        margin: 4px 0 2px;
+        line-height: 1.1;
         font-variant-numeric: tabular-nums;
+    }
+
+    .o_kpi_tile_foot {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.78rem;
     }
 
     .o_kpi_tile_note {
         color: var(--bs-secondary-color, #6b7280);
+    }
+
+    .o_kpi_delta {
+        border-radius: 999px;
+        padding: 1px 8px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        direction: ltr;
+
+        &.o_up_good {
+            background-color: #e3f6ea;
+            color: #17663a;
+        }
+
+        &.o_down_bad {
+            background-color: #fdecec;
+            color: #a12020;
+        }
+
+        &.o_flat {
+            background-color: var(--bs-secondary-bg, #eef0f3);
+            color: var(--bs-secondary-color, #6b7280);
+        }
+    }
+
+    // ------------------------------------------------------------ الصفوف
+    .o_kpi_row2 {
+        display: grid;
+        grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+        gap: 16px;
+    }
+
+    .o_kpi_row3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    @media (max-width: 1100px) {
+        .o_kpi_row2,
+        .o_kpi_row3 {
+            grid-template-columns: minmax(0, 1fr);
+        }
+    }
+
+    // ------------------------------------------------------------ الصدارة
+    .o_kpi_podium_row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 8px;
+        border-radius: 10px;
+        cursor: pointer;
+
+        &:hover {
+            background-color: var(--bs-secondary-bg, #f3f5f8);
+        }
+
+        & + .o_kpi_podium_row {
+            border-top: 1px solid var(--bs-border-color, #eef0f3);
+        }
+    }
+
+    .o_kpi_podium_main {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .o_kpi_podium_name {
+        font-weight: 600;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .o_kpi_podium_meta {
+        color: var(--bs-secondary-color, #6b7280);
+        font-size: 0.8rem;
+    }
+
+    .o_kpi_podium_score {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 2px;
+        font-size: 1.1rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .o_kpi_gold {
+        color: #d4a017;
+    }
+
+    .o_kpi_medal {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.8rem;
+        font-weight: 700;
+        background-color: var(--bs-secondary-bg, #eef0f3);
+        color: var(--bs-secondary-color, #4b5563);
+        flex: none;
+
+        &.o_kpi_medal_1 {
+            background-color: #fbe7a1;
+            color: #6b4e00;
+        }
+
+        &.o_kpi_medal_2 {
+            background-color: #e3e7ec;
+            color: #3f4852;
+        }
+
+        &.o_kpi_medal_3 {
+            background-color: #f3d3b5;
+            color: #6b3b10;
+        }
+    }
+
+    .o_kpi_avatar {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background-color: rgba(59, 125, 216, 0.12);
+        color: $o-kpi-series;
+        font-weight: 700;
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        flex: none;
+    }
+
+    .o_kpi_band_chip {
+        font-size: 0.72rem;
+        white-space: nowrap;
+    }
+
+    // ------------------------------------------------------------ الشرائح
+    .o_kpi_stack {
+        display: flex;
+        gap: 2px;
+        height: 14px;
+        border-radius: 7px;
+        overflow: hidden;
+        margin-bottom: 12px;
+    }
+
+    .o_kpi_stack_seg {
+        height: 100%;
+    }
+
+    .o_kpi_legend_row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 0;
+
+        & + .o_kpi_legend_row {
+            border-top: 1px solid var(--bs-border-color, #eef0f3);
+        }
+    }
+
+    .o_kpi_legend_dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        flex: none;
+    }
+
+    .o_kpi_legend_name {
+        flex: 1;
+    }
+
+    .o_kpi_legend_hint {
+        color: var(--bs-secondary-color, #6b7280);
         font-size: 0.78rem;
     }
 
-    .o_kpi_card_title {
-        font-weight: 600;
-        margin-bottom: 8px;
+    .o_kpi_legend_count {
+        min-width: 2em;
+        text-align: end;
+        font-variant-numeric: tabular-nums;
+    }
+
+    // ------------------------------------------------------------ المنصات
+    .o_kpi_platform_row {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        padding: 8px 0;
+
+        & + .o_kpi_platform_row {
+            border-top: 1px solid var(--bs-border-color, #eef0f3);
+        }
+    }
+
+    .o_kpi_platform_badge {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        font-weight: 700;
+        text-transform: uppercase;
+        flex: none;
+    }
+
+    .o_kpi_platform_main {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .o_kpi_platform_meta {
+        color: var(--bs-secondary-color, #6b7280);
+        font-size: 0.8rem;
+    }
+
+    .o_kpi_bar_track {
+        height: 6px;
+        border-radius: 3px;
+        background-color: var(--bs-secondary-bg, #eef0f3);
+        overflow: hidden;
+        margin: 6px 0 4px;
+    }
+
+    .o_kpi_bar_fill {
+        height: 100%;
+        border-radius: 3px;
+        background-color: $o-kpi-series;
+    }
+
+    // ------------------------------------------------------------ الجدول
+    .o_kpi_search {
+        position: relative;
+        min-width: 220px;
+
+        .fa {
+            position: absolute;
+            inset-inline-start: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--bs-secondary-color, #9ca3af);
+        }
+
+        input {
+            padding-inline-start: 30px;
+            border-radius: 10px;
+        }
+    }
+
+    .o_kpi_table {
+        thead th {
+            color: var(--bs-secondary-color, #6b7280);
+            font-weight: 600;
+            font-size: 0.8rem;
+            border-bottom-width: 1px;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        td {
+            font-variant-numeric: tabular-nums;
+            border-color: var(--bs-border-color, #eef0f3);
+        }
+
+        .o_kpi_sort_idle {
+            opacity: 0.3;
+        }
     }
 
     .o_kpi_row {
         cursor: pointer;
+
+        &:hover td {
+            background-color: var(--bs-secondary-bg, #f6f8fb);
+        }
     }
 
-    td,
-    th {
-        font-variant-numeric: tabular-nums;
+    .o_kpi_score_cell {
+        min-width: 230px;
     }
 
-    // ----------------------------- الشرائح -----------------------------
-    .o_kpi_band_row {
+    .o_kpi_score {
         display: flex;
         align-items: center;
-        gap: 10px;
-        margin: 10px 0;
-    }
+        gap: 8px;
 
-    .o_kpi_band_name {
-        min-width: 130px;
-        justify-content: center;
-    }
+        b {
+            min-width: 2.6em;
+            text-align: end;
+        }
 
-    .o_kpi_band_track {
-        flex: 1;
-        height: 10px;
-        border-radius: 5px;
-        background-color: var(--bs-secondary-bg, #eef0f3);
-        overflow: hidden;
-    }
-
-    .o_kpi_band_fill {
-        height: 100%;
-        border-radius: 5px;
-        background-color: $o-kpi-series;
-    }
-
-    .o_kpi_band_count {
-        min-width: 2.5em;
-        text-align: end;
-        font-weight: 600;
-        font-variant-numeric: tabular-nums;
+        .o_kpi_bar_track {
+            flex: 1;
+            margin: 0;
+            min-width: 70px;
+        }
     }
 }
 
@@ -155,9 +604,9 @@ $o-kpi-series: #3b7dd8;
         white-space: nowrap;
         background-color: var(--bs-body-bg, #fff);
         border: 1px solid var(--bs-border-color, #e5e7eb);
-        border-radius: 6px;
-        padding: 4px 8px;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+        border-radius: 8px;
+        padding: 4px 10px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
         font-variant-numeric: tabular-nums;
 
         &.o_kpi_tip_flip {

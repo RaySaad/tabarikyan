@@ -34,17 +34,20 @@ export class KpiChart extends Component {
         kind: { type: String, optional: true },
         unit: { type: String, optional: true },
         fixedMax: { type: Number, optional: true },
+        // عرض لوحة الرسم بنقاطه: بطاقةٌ ضيقة تأخذ عرضاً أصغر فيبقى النص
+        // مقروءاً بعد التصغير بدل أن يتقلّص معها.
+        width: { type: Number, optional: true },
     };
 
     setup() {
         this.state = useState({ hover: -1 });
-        this.W = W;
+        this.W = this.props.width || W;
         this.H = H;
         this.PAD = PAD;
     }
 
     get plotW() {
-        return W - PAD.left - PAD.right;
+        return this.W - PAD.left - PAD.right;
     }
 
     get plotH() {
@@ -76,7 +79,7 @@ export class KpiChart extends Component {
     }
 
     get labelEvery() {
-        return Math.max(1, Math.ceil(this.props.points.length / 12));
+        return Math.max(1, Math.ceil(this.props.points.length / (this.W < 600 ? 7 : 12)));
     }
 
     format(value) {
@@ -138,11 +141,11 @@ export class KpiChart extends Component {
         return {
             tip: p.tip || p.label,
             value: this.format(value),
-            left: (this.x(i) / W) * 100,
+            left: (this.x(i) / this.W) * 100,
             top: value === null ? PAD.top : this.y(value),
             cx: this.x(i),
             cy: value === null ? null : this.y(value),
-            flip: this.x(i) > W * 0.7,
+            flip: this.x(i) > this.W * 0.7,
         };
     }
 

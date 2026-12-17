@@ -109,6 +109,28 @@ class TestScorecard(KpiCase):
         self.assertEqual(top['name'], 'Marwan',
                          'المتابع بلا صلاحية موارد بشرية يرى الاسم')
 
+    def test_orders_without_attendance_still_score_productivity(self):
+        """ملف لوحة التوصيل يعطي الطلبات بلا حضور: الإنتاجية تُقاس بأيام
+        النشاط، والمؤشرات التي لا مقام لها تُستبعد ولا تُحسب صفراً."""
+        self._daily([{'riderId': 421155, 'Total Delivery Orders': 30}], DAY1)
+        self._daily([{'riderId': 421155, 'Total Delivery Orders': 10}], DAY2)
+        self.period.action_compute()
+        card = self.period.scorecard_ids
+        self.assertTrue(card.has_score)
+        # 40 طلباً في يومي نشاط = 20/يوم = الهدف تماماً → 100
+        self.assertAlmostEqual(card.score, 100.0, 1)
+        measured = card.line_ids.filtered('has_value')
+        self.assertEqual(measured.indicator_id.metric, 'orders_per_day')
+
+    def test_the_dashboard_compares_with_the_previous_period(self):
+        self._daily([_day(421155, 10)], DAY1 - dt.timedelta(days=1))
+        self._daily([_day(421155, 15)], DAY1)
+        data = self.env['courier.kpi.dashboard'].get_data(
+            DAY1.isoformat(), DAY1.isoformat())
+        self.assertEqual(data['totals']['orders'], 15)
+        self.assertEqual(data['previous']['orders'], 10)
+        self.assertEqual(data['couriers'][0]['rank'], 1)
+
     def test_the_cron_creates_and_computes_the_current_month(self):
         self.env['courier.kpi.period']._cron_compute_current()
         today = dt.date.today()

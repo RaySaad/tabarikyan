@@ -5,14 +5,14 @@
 وغيرها قد يعطي الطلبات وحدها. والمؤشر الذي لا مقام له عند مندوبٍ
 (ساعات مطلوبة صفر مثلاً) يُستبعد من درجته ولا يُحسب صفراً عليه.
 """
-from odoo import fields, models
+from odoo import api, fields, models
 
 # ما يُجمع من السطر اليومي إلى بطاقة الفترة واللوحة - مصدرٌ واحد للاثنين.
 SUM_FIELDS = (
     'orders_delivered', 'orders_cancelled', 'required_days', 'present_days',
     'required_hours', 'worked_hours', 'effective_hours', 'leave_count',
     'leave_hours', 'late_count', 'late_minutes', 'early_leave_count',
-    'early_leave_minutes', 'missed_punches',
+    'early_leave_minutes', 'missed_punches', 'active_days',
 )
 
 
@@ -53,6 +53,16 @@ class CourierKpiDaily(models.Model):
     early_leave_count = fields.Integer(string='Early Leaves')
     early_leave_minutes = fields.Float(string='Early Leave Duration')
     missed_punches = fields.Integer(string='Missed Check-ins/outs')
+    # يومُ نشاط: حضر أو سلّم طلبات. منصةٌ تعطي الطلبات بلا حضور (ملف لوحة
+    # التوصيل مثلاً) تبقى إنتاجيتها مقيسة - بالطلبات لكل يوم نشاط.
+    active_days = fields.Float(
+        string='Active Days', compute='_compute_active_days', store=True)
+
+    @api.depends('orders_delivered', 'present_days')
+    def _compute_active_days(self):
+        for rec in self:
+            rec.active_days = 1.0 if (rec.orders_delivered > 0
+                                      or rec.present_days > 0) else 0.0
 
     _account_date_uniq = models.Constraint(
         'unique(account_id, date)',
