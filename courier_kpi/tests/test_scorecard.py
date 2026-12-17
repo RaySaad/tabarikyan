@@ -64,7 +64,7 @@ class TestScorecard(KpiCase):
                                             + 15 * 100 / 95 + 10 * 1.2
                                             + 10 * 1.2) / 100 * 100, 1)
         self.assertEqual(best.band_id, self.env.ref('courier_kpi.band_excellent'))
-        self.assertEqual(len(best.line_ids), 5)
+        self.assertEqual(len(best.line_ids), len(self.env['courier.kpi.indicator'].search([])))
 
     def test_rows_of_an_unlinked_account_wait_and_join_when_linked(self):
         stranger = self.env['courier.kpi.account'].create({

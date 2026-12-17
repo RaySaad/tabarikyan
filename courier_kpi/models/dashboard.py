@@ -81,6 +81,7 @@ class CourierKpiDashboard(models.AbstractModel):
                                    or totals['present_days']),
             'attendance': self._attendance_day(end, platform_id),
             'agent_alerts': self.env['courier.kpi.platform']._agent_alerts(),
+            'sync': self._sync_state(),
             'platform_options': [
                 {'id': p.id, 'name': p.name}
                 for p in self.env['courier.kpi.platform'].search([])],
@@ -128,6 +129,9 @@ class CourierKpiDashboard(models.AbstractModel):
                 'orders_per_day': _per(card['orders_delivered'], days),
                 'hours_rate': _pct(card['worked_hours'],
                                    card['required_hours']),
+                'ontime_rate': _pct(card['orders_pushed']
+                                    - card['late_orders'],
+                                    card['orders_pushed']),
                 'late_count': card['late_count'],
                 'missed_punches': card['missed_punches'],
             })
@@ -204,6 +208,19 @@ class CourierKpiDashboard(models.AbstractModel):
                 'min_score': band.min_score,
                 'count': sum(1 for c in scored if c['band'] == band.name),
             } for band in bands.sorted('min_score', reverse=True)],
+        }
+
+    def _sync_state(self):
+        """آخر بيانات وصلت، وهل ينتظر طلبُ تحديث - لرأس اللوحة."""
+        platforms = self.env['courier.kpi.platform'].sudo().search(
+            [('company_id', 'in', self.env.companies.ids)])
+        seen = [p.last_sync_at for p in platforms if p.last_sync_at]
+        last = max(seen) if seen else False
+        return {
+            'last': fields.Datetime.context_timestamp(self, last).strftime(
+                '%Y-%m-%d %H:%M') if last else False,
+            'pending': any(p.sync_requested_at for p in platforms),
+            'has_agent': any(p.token_hint for p in platforms),
         }
 
     def _attendance_day(self, day, platform_id):

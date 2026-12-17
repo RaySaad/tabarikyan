@@ -143,13 +143,37 @@ class CourierKpiBatch(models.Model):
         account.write({k: v for k, v in vals.items() if k != 'external_ref'})
         return is_new, account
 
+    def _account_by_name(self, name):
+        """لوحة التوصيل تسمّي المندوب ولا ترقّمه: «MARWAN HASAN». يُطابَق
+        باسمه الكامل في المنصة، ثم باسمه المختصر. والملتبس يُرفض ولا يُخمَّن."""
+        key = adapters.name_key(name)
+        accounts = self.env['courier.kpi.account'].sudo().search(
+            [('platform_id', '=', self.platform_id.id)])
+        for field in ('full_name', 'name'):
+            found = accounts.filtered(
+                lambda a: adapters.name_key(a[field]) == key)
+            if len(found) == 1:
+                return found
+            if len(found) > 1:
+                raise ValueError(_('More than one courier is named "%s" on '
+                                   'this platform.') % name)
+        raise ValueError(_('No courier named "%s" on this platform yet - '
+                           'import the couriers first.') % name)
+
     def _process_daily(self, row):
         ref, name, day, vals = adapters.daily_values(row, self.date)
-        _new_account, account = self._account(ref, name)
+        if ref:
+            _new_account, account = self._account(ref, name)
+        else:
+            account = self._account_by_name(name)
         Daily = self.env['courier.kpi.daily'].sudo()
         line = Daily.search([('account_id', '=', account.id),
                              ('date', '=', day)], limit=1)
         vals['batch_id'] = self.id
+        # طلبات لوحة التوصيل أدقُّ من عدّاد الحضور: إن وصلت لليوم فلا يكتب
+        # فوقها صفُّ حضورٍ لاحق.
+        if line and line.orders_pushed and 'orders_pushed' not in vals:
+            vals.pop('orders_delivered', None)
         if line:
             line.write(vals)
             return False, account

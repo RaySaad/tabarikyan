@@ -68,6 +68,10 @@ class CourierKpiAccount(models.Model):
         help='The courier number on the platform. Daily data is matched by it.')
     staff_code = fields.Char(string='Staff Code')
     name = fields.Char(string='Name on Platform')
+    full_name = fields.Char(
+        string='Full Name on Platform',
+        help='First and second name as the platform reports them. Delivery '
+             'reports name the courier this way, without his number.')
     login = fields.Char(string='Platform Login')
     identity_masked = fields.Char(
         string='Iqama on Platform',

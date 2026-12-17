@@ -15,6 +15,12 @@
                 <field name="attendance_status" optional="show"/>
                 <field name="orders_delivered" sum="Total"/>
                 <field name="orders_cancelled" optional="hide" sum="Total"/>
+                <field name="orders_pushed" optional="hide" sum="Total"/>
+                <field name="late_orders" optional="show" sum="Total"/>
+                <field name="major_delay_orders" optional="hide" sum="Total"/>
+                <field name="premarked_orders" optional="hide" sum="Total"/>
+                <field name="negative_feedback_orders" optional="hide" sum="Total"/>
+                <field name="orders_30min" optional="hide" sum="Total"/>
                 <field name="required_days" optional="hide" sum="Total"/>
                 <field name="present_days" sum="Total"/>
                 <field name="required_hours" optional="show" sum="Total"/>
@@ -45,8 +51,24 @@
                             <field name="batch_id" readonly="1"/>
                         </group>
                         <group string="Orders">
+                            <field name="orders_pushed"/>
                             <field name="orders_delivered"/>
                             <field name="orders_cancelled"/>
+                            <field name="late_orders"/>
+                            <field name="major_delay_orders"/>
+                            <field name="premarked_orders"/>
+                        </group>
+                        <group string="Delivery Quality">
+                            <field name="orders_15min"/>
+                            <field name="orders_20min"/>
+                            <field name="orders_30min"/>
+                            <field name="negative_feedback_orders"/>
+                            <field name="positive_feedback_orders"/>
+                            <field name="complaint_orders"/>
+                            <field name="delivery_minutes"/>
+                            <field name="pickup_minutes"/>
+                            <field name="transit_minutes"/>
+                            <field name="valid_order_minutes"/>
                         </group>
                         <group string="Attendance">
                             <field name="shift"/>

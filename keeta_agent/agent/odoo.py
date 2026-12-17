@@ -18,14 +18,22 @@ class OdooClient:
         return bool(self.url.startswith(('http://', 'https://'))
                     and self.token)
 
+    async def poll(self):
+        """هل طُلب تحديثٌ من زر أودو؟"""
+        data = await self._post('/courier_kpi/agent/poll', {})
+        return bool(data.get('sync'))
+
     async def send(self, payload):
+        return await self._post('/courier_kpi/ingest', payload)
+
+    async def _post(self, path, payload):
         if not self.ready:
             raise OdooError('Odoo URL or agent token is not set')
         headers = {'Authorization': 'Bearer %s' % self.token,
                    'Content-Type': 'application/json'}
         try:
             async with aiohttp.ClientSession(timeout=self.timeout) as session:
-                async with session.post(self.url + '/courier_kpi/ingest',
+                async with session.post(self.url + path,
                                         json=payload, headers=headers,
                                         allow_redirects=False) as resp:
                     text = await resp.text()

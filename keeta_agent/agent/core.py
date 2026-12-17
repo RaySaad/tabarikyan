@@ -33,6 +33,7 @@ class Agent:
             'last_summary': None,
         }
         self._task = None
+        self._poll_task = None
         self._next = time.time() + 20   # مهلةٌ لتسجيل الدخول بعد التشغيل
 
     # ------------------------------------------------------------------ السجل
@@ -49,10 +50,12 @@ class Agent:
         await self.browser.start()
         self.log('browser started - %s' % self.browser.view_url)
         self._task = asyncio.create_task(self._loop())
+        self._poll_task = asyncio.create_task(self._poll_loop())
 
     async def stop(self):
-        if self._task:
-            self._task.cancel()
+        for task in (self._task, self._poll_task):
+            if task:
+                task.cancel()
         await self.browser.stop()
 
     def schedule_now(self):
@@ -75,6 +78,23 @@ class Agent:
             except Exception as exc:   # الحلقة لا تموت بخطأٍ واحد
                 self.log('unexpected error: %s' % exc, 'error')
             await asyncio.sleep(2)
+
+    async def _poll_loop(self, every=60):
+        """كل دقيقة: هل ضُغط «تحديث الآن» في أودو؟ - ولو كانت المزامنة موقوفة،
+        فالطلب الصريح من أودو يُلبّى."""
+        while True:
+            await asyncio.sleep(every)
+            odoo = self.odoo()
+            if not odoo.ready or self.lock.locked():
+                continue
+            try:
+                if await odoo.poll():
+                    self.log('update requested from Odoo')
+                    asyncio.create_task(self.run_cycle())
+            except OdooError:
+                pass   # الدورة العادية تسجّل أخطاء أودو، فلا تكرار كل دقيقة
+            except asyncio.CancelledError:
+                raise
 
     def default_days(self):
         today = riyadh_today()

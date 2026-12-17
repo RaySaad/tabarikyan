@@ -45,7 +45,7 @@ STAFF_KEYS = {
 
 DAILY_KEYS = {
     'external_ref': ('riderid', 'courierid', 'externalref'),
-    'name': ('ridername', 'name', 'couriername'),
+    'name': ('ridername', 'name', 'couriername', 'courier'),
     'date': ('date', 'attendancedate', 'statdate', 'day'),
     'orders_delivered': ('totaldeliveryorders', 'deliveryordercount',
                          'finishordercount', 'ordersdelivered',
@@ -70,10 +70,60 @@ DAILY_KEYS = {
     'early_leave_minutes': ('earlyleaveduration', 'earlyleaveminutes'),
     'missed_punches': ('missedcheckinsandcheckouts', 'misscardcount',
                        'missedpunches'),
+    # لوحة التوصيل: عنوان العمود في ملف Download، ثم رمز الحقل في الـAPI.
+    'orders_pushed': ('pushtodeliveryorders', 'transportpushordernum',
+                      'orderspushed'),
+    'late_orders': ('vendordeliverylateorders',
+                    'transportsuppliertimeoutordernum', 'lateorders'),
+    'major_delay_orders': ('vendormajordelayedorders',
+                           'transportsupplierserioustimeoutordernum',
+                           'majordelayorders'),
+    'premarked_orders': ('vendorpremarkedasdeliveredorders',
+                         'transportsupplierillegalpointfinishnum',
+                         'premarkedorders'),
+    'negative_feedback_orders': (
+        'vendordeliverynegativefeedbackorders',
+        'transportsupplierdeliverybadcommentordernum',
+        'negativefeedbackorders'),
+    'positive_feedback_orders': (
+        'vendordeliverypositivefeedbackorders',
+        'transportsupplierdeliverygoodcommentordernum',
+        'positivefeedbackorders'),
+    'complaint_orders': ('vendordeliverycomplaints',
+                         'transportsupplierdeliverycasenum',
+                         'complaintorders'),
+    'orders_30min': ('30mindeliveryorders', 'fasttransportend30minordernum',
+                     'orders30min'),
+    'valid_order_minutes': ('totalvalidordertime',
+                            'onlinedeliverytotalinterval',
+                            'validorderminutes'),
+}
+
+# النسب والمتوسطات في لوحة التوصيل ← تُحوَّل أعداداً ومجاميع (× الطلبات).
+DELIVERY_RATES = {
+    'orders_15min': ('15mindeliveryrate', 'fast15mindeliveryorderratio'),
+    'orders_20min': ('20mindeliveryrate', 'fast20mindeliveryorderratio'),
+}
+DELIVERY_AVERAGES = {
+    'delivery_minutes': ('avgdeliverydurationperorder',
+                         'orderavgtransportroadinterval'),
+    'pickup_minutes': ('avgpickupdurationperorder',
+                       'orderavgridertakeinterval'),
+    'transit_minutes': ('avgintransitdurationperorder',
+                        'orderavgridertransportinterval'),
 }
 
 INTEGER_FIELDS = {'orders_delivered', 'orders_cancelled', 'leave_count',
-                  'late_count', 'early_leave_count', 'missed_punches'}
+                  'late_count', 'early_leave_count', 'missed_punches',
+                  'orders_pushed', 'late_orders', 'major_delay_orders',
+                  'premarked_orders', 'negative_feedback_orders',
+                  'positive_feedback_orders', 'complaint_orders',
+                  'orders_15min', 'orders_20min', 'orders_30min'}
+
+
+def name_key(name):
+    """اسمٌ للمطابقة: حروفٌ صغيرة ومسافةٌ واحدة - «MARWAN  HASAN» = «marwan hasan»."""
+    return re.sub(r'\s+', ' ', str(name or '')).strip().lower()
 
 
 def _pick(row, aliases):
@@ -145,9 +195,11 @@ def staff_values(raw):
     out['external_ref'] = _ref(out['external_ref'])
     if not out['external_ref']:
         raise ValueError('Row without a courier ID')
-    if not out['name'] and (row.get('firstname') or row.get('secondname')):
-        out['name'] = ' '.join(filter(None, (row.get('firstname'),
-                                             row.get('secondname'))))
+    full = ' '.join(filter(None, (_ref(row.get('firstname')),
+                                  _ref(row.get('secondname')))))
+    if not out['name'] and full:
+        out['name'] = full
+    out['full_name'] = full or False
     status = out.pop('status')
     # Keeta: dutyStatus 1 على رأس العمل. والملف المصدَّر يكتب Employed.
     if status is None:
@@ -284,18 +336,32 @@ def daily_values(raw, default_date=None, today=None):
     """صف أداء ← (رقم المندوب، اسمه، التاريخ، قيم courier.kpi.daily)."""
     row = {norm_key(k): v for k, v in (raw or {}).items()}
     ref = _ref(_pick(row, DAILY_KEYS['external_ref']))
-    if not ref:
-        raise ValueError('Row without a courier ID')
+    name = _ref(_pick(row, DAILY_KEYS['name'])) or False
+    if not ref and not name:
+        raise ValueError('Row without a courier ID or name')
     day = to_date(_pick(row, DAILY_KEYS['date'])) or default_date
     if not day:
         raise ValueError('Row without a date')
+    # ما لا يحمله الصف لا يُكتب: صفُّ حضورٍ بلا طلباتٍ لا يمحو طلباتٍ
+    # وصلت من لوحة التوصيل لليوم نفسه، والعكس.
     vals = {}
     for field, aliases in DAILY_KEYS.items():
         if field in ('external_ref', 'name', 'date'):
             continue
-        number = to_number(_pick(row, aliases))
+        raw_value = _pick(row, aliases)
+        if raw_value is None:
+            continue
+        number = to_number(raw_value)
         vals[field] = int(round(number)) if field in INTEGER_FIELDS \
             else number
+    delivered = vals.get('orders_delivered') or 0
+    for field, aliases in DELIVERY_RATES.items():
+        rate = _pick(row, aliases)
+        if rate is not None and field not in vals:
+            vals[field] = int(round(to_number(rate) * delivered))
+    for field, aliases in DELIVERY_AVERAGES.items():
+        average = _pick(row, aliases)
+        if average is not None:
+            vals[field] = round(to_number(average) * delivered, 2)
     vals = keeta_attendance(row, day, vals, today)
-    name = _ref(_pick(row, DAILY_KEYS['name'])) or False
     return ref, name, day, vals

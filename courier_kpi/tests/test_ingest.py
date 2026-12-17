@@ -70,6 +70,21 @@ class TestIngest(HttpCase):
         self.assertEqual(self._post({'kind': 'status', 'state': 'odd'})
                          .status_code, 400)
 
+    def test_the_update_button_reaches_the_agent_once(self):
+        """زر «تحديث الآن»: الوكيل يجده في سؤاله التالي، ثم يُستهلك."""
+        poll = lambda: self.url_open(
+            '/courier_kpi/agent/poll', data='{}',
+            headers={'Content-Type': 'application/json',
+                     'Authorization': 'Bearer %s' % self.token}).json()
+        self.assertFalse(poll()['sync'])
+        self.env['courier.kpi.platform'].action_request_sync_all()
+        self.assertTrue(self.keeta.sync_requested_at)
+        self.assertTrue(poll()['sync'])
+        self.assertFalse(poll()['sync'], 'الطلب يُلبّى مرةً واحدة')
+        self.assertEqual(self.url_open(
+            '/courier_kpi/agent/poll', data='{}',
+            headers={'Authorization': 'Bearer nope'}).status_code, 401)
+
     def test_a_malformed_body_is_refused(self):
         self.assertEqual(self._post({'kind': 'orders', 'rows': []})
                          .status_code, 400)

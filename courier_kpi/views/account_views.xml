@@ -57,6 +57,7 @@
                             <field name="platform_id"/>
                             <field name="external_ref"/>
                             <field name="staff_code"/>
+                            <field name="full_name"/>
                             <field name="login"/>
                             <field name="identity_masked"/>
                             <field name="mobile_masked"/>

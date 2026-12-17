@@ -86,7 +86,15 @@ def portal_app(state):
     return app
 
 
-def odoo_app(received):
+def odoo_app(received, flags=None):
+    flags = flags if flags is not None else {}
+
+    async def poll(request):
+        if request.headers.get('Authorization') != 'Bearer ' + TOKEN:
+            return web.json_response({'ok': False}, status=401)
+        wanted = flags.pop('sync', False)
+        return web.json_response({'ok': True, 'sync': wanted})
+
     async def ingest(request):
         if request.headers.get('Authorization') != 'Bearer ' + TOKEN:
             return web.json_response({'ok': False, 'error': 'invalid token'},
@@ -96,7 +104,8 @@ def odoo_app(received):
         return web.json_response({'ok': True, 'created': 0, 'updated': 0,
                                   'errors': 0, 'state': 'done'})
     app = web.Application()
-    app.add_routes([web.post('/courier_kpi/ingest', ingest)])
+    app.add_routes([web.post('/courier_kpi/ingest', ingest),
+                    web.post('/courier_kpi/agent/poll', poll)])
     return app
 
 
@@ -112,8 +121,9 @@ async def serve(app):
 async def main():
     state = {'logged_out': False, 'limits': [], 'attendance': []}
     received = []
+    flags = {}
     portal_runner, portal = await serve(portal_app(state))
-    odoo_runner, odoo = await serve(odoo_app(received))
+    odoo_runner, odoo = await serve(odoo_app(received, flags))
     data_dir = Path(tempfile.mkdtemp())
     config = Config(data_dir)
     config.update({'odoo_url': odoo, 'token': TOKEN, 'paused': True,
@@ -155,6 +165,18 @@ async def main():
         await agent.run_cycle([day])
         assert agent.state['odoo'] == 'error'
         config.update({'token': TOKEN})
+
+        # ---------------------------------------------------- زر أودو
+        received.clear()
+        flags['sync'] = True
+        poller = asyncio.create_task(agent._poll_loop(every=0.2))
+        for _ in range(150):
+            await asyncio.sleep(0.2)
+            if any(p['kind'] == 'status' for p in received):
+                break
+        poller.cancel()
+        assert any(p['kind'] == 'staff' for p in received),             'طلب التحديث من أودو يُطلق مزامنةً فورية'
+        assert 'sync' not in flags
 
         # ---------------------------------------------------- الواجهة
         web_runner, ui = await serve(AgentWeb(agent).app())

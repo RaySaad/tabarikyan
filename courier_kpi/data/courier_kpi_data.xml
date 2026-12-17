@@ -56,6 +56,37 @@
             <field name="weight">10</field>
         </record>
 
+        <!-- مؤشرات التوصيل: تُحسب حين تصل بيانات لوحة التوصيل، ولا تُحسب
+             على من لا بيانات له (لا مقام). -->
+        <record id="indicator_ontime" model="courier.kpi.indicator">
+            <field name="name">On-time Delivery</field>
+            <field name="sequence">6</field>
+            <field name="metric">ontime_rate</field>
+            <field name="target">95</field>
+            <field name="weight">20</field>
+        </record>
+        <record id="indicator_fast30" model="courier.kpi.indicator">
+            <field name="name">Delivery Speed</field>
+            <field name="sequence">7</field>
+            <field name="metric">fast30_rate</field>
+            <field name="target">90</field>
+            <field name="weight">10</field>
+        </record>
+        <record id="indicator_negative" model="courier.kpi.indicator">
+            <field name="name">Customer Feedback</field>
+            <field name="sequence">8</field>
+            <field name="metric">negative_feedback_rate</field>
+            <field name="target">2</field>
+            <field name="weight">5</field>
+        </record>
+        <record id="indicator_premark" model="courier.kpi.indicator">
+            <field name="name">Honest Delivery</field>
+            <field name="sequence">9</field>
+            <field name="metric">premark_rate</field>
+            <field name="target">1</field>
+            <field name="weight">5</field>
+        </record>
+
         <record id="band_excellent" model="courier.kpi.band">
             <field name="name">Excellent</field>
             <field name="min_score">90</field>

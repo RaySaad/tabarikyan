@@ -32,6 +32,20 @@ def _reply(data, status=200):
 
 class CourierKpiIngest(http.Controller):
 
+    @http.route('/courier_kpi/agent/poll', type='http', auth='none',
+                methods=['POST'], csrf=False, save_session=False,
+                readonly=False)
+    def agent_poll(self, **kwargs):
+        """الوكيل يسأل كل دقيقة: هل طُلب تحديثٌ من زر أودو؟"""
+        header = request.httprequest.headers.get('Authorization') or ''
+        token = header[7:].strip() if header.lower().startswith('bearer ') \
+            else ''
+        platform = request.env['courier.kpi.platform'].sudo()._from_token(
+            token)
+        if not platform:
+            return _reply({'ok': False, 'error': 'invalid token'}, 401)
+        return _reply({'ok': True, 'sync': platform._agent_poll()})
+
     @http.route('/courier_kpi/ingest', type='http', auth='none',
                 methods=['POST'], csrf=False, save_session=False,
                 readonly=False)

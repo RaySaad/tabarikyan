@@ -85,6 +85,30 @@ $o-kpi-radius: 12px;
         border-radius: 10px;
     }
 
+    .o_kpi_update {
+        border-radius: 10px;
+        background-color: $o-kpi-series;
+        color: #fff;
+        font-weight: 600;
+
+        &:hover {
+            color: #fff;
+            filter: brightness(1.05);
+        }
+
+        &:disabled {
+            opacity: 0.6;
+        }
+    }
+
+    .o_kpi_pending {
+        color: #7a5200;
+        background-color: #fff3d6;
+        border-radius: 999px;
+        padding: 1px 10px;
+        font-size: 0.8rem;
+    }
+
     .o_kpi_refresh {
         border-radius: 10px;
         border: 1px solid var(--bs-border-color, #e5e7eb);

@@ -16,7 +16,7 @@ DEFAULTS = {
     'odoo_url': '',
     'token': '',
     'portal_url': 'https://courier-keemart.mykeeta.com/courier/ehr/list.html',
-    'interval_minutes': 30,
+    'interval_minutes': 120,   # كل ساعتين، وزرُّ أودو للتحديث الفوري
     'days_back': 1,           # اليوم + أمس: أمسُ يكتمل في البوابة متأخراً
     'paused': False,
     'password_hash': '',

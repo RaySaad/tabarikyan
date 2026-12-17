@@ -18,8 +18,16 @@ METRICS = [
     ('hours_rate', 'Attended hours %'),
     ('late_rate', 'Late arrivals per 100 attended days'),
     ('missed_punch_rate', 'Missed punches per 100 attended days'),
+    ('ontime_rate', 'On-time delivery %'),
+    ('major_delay_rate', 'Major delays per 100 orders'),
+    ('negative_feedback_rate', 'Negative feedback per 100 orders'),
+    ('premark_rate', 'Pre-marked deliveries per 100 orders'),
+    ('fast30_rate', 'Delivered within 30 min %'),
+    ('avg_delivery_minutes', 'Average delivery minutes'),
 ]
-LOWER_IS_BETTER = {'late_rate', 'missed_punch_rate'}
+LOWER_IS_BETTER = {'late_rate', 'missed_punch_rate', 'major_delay_rate',
+                   'negative_feedback_rate', 'premark_rate',
+                   'avg_delivery_minutes'}
 
 
 def _ratio(numerator, denominator, factor=1.0):
@@ -46,6 +54,29 @@ def metric_value(metric, agg):
         return _ratio(get('late_count'), get('present_days'), 100)
     if metric == 'missed_punch_rate':
         return _ratio(get('missed_punches'), get('present_days'), 100)
+    # مؤشرات التوصيل: على الطلبات المسندة أو المسلّمة كما تحسبها المنصة
+    # (نسبة الوقت = غير المتأخر ÷ المسند).
+    if metric == 'ontime_rate':
+        pushed = get('orders_pushed')
+        return _ratio(pushed - get('late_orders'), pushed, 100)
+    if metric == 'major_delay_rate':
+        return _ratio(get('major_delay_orders'), get('orders_pushed'), 100)
+    if metric == 'negative_feedback_rate':
+        return _ratio(get('negative_feedback_orders'),
+                      get('orders_delivered') if get('orders_pushed') else 0,
+                      100)
+    if metric == 'premark_rate':
+        return _ratio(get('premarked_orders'),
+                      get('orders_delivered') if get('orders_pushed') else 0,
+                      100)
+    if metric == 'fast30_rate':
+        return _ratio(get('orders_30min'),
+                      get('orders_delivered') if get('orders_pushed') else 0,
+                      100)
+    if metric == 'avg_delivery_minutes':
+        return _ratio(get('delivery_minutes'),
+                      get('orders_delivered') if get('delivery_minutes')
+                      else 0)
     return None
 
 

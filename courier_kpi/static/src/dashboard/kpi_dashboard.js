@@ -34,6 +34,7 @@ const SORTERS = {
     name: (c) => c.name.toLowerCase(),
     orders: (c) => c.orders,
     orders_per_day: (c) => c.orders_per_day ?? -1,
+    ontime_rate: (c) => c.ontime_rate ?? -1,
     hours_rate: (c) => c.hours_rate ?? -1,
     late_count: (c) => c.late_count,
     score: (c) => c.score ?? -1,
@@ -47,6 +48,7 @@ export class CourierKpiDashboard extends Component {
     setup() {
         this.orm = useService("orm");
         this.action = useService("action");
+        this.notification = useService("notification");
         const [dateFrom, dateTo] = presetRange("this_month");
         this.state = useState({
             preset: "this_month",
@@ -115,6 +117,28 @@ export class CourierKpiDashboard extends Component {
             new Date(s + "T00:00:00").toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
         const { date_from, date_to } = this.state.data;
         return date_from === date_to ? fmt(date_from) : `${fmt(date_from)} – ${fmt(date_to)}`;
+    }
+
+    // ------------------------------------------------------------ التحديث
+    get lastSyncText() {
+        return _t("Last data received %(when)s", { when: this.state.data.sync.last });
+    }
+
+    get pendingText() {
+        return _t("Update requested - waiting for the agent");
+    }
+
+    /** الزر يطلب ولا ينتظر: الوكيل يسأل كل دقيقة، فتُعاد قراءة الأرقام
+     *  بعد دقيقتين تلقائياً. */
+    async requestSync() {
+        await this.orm.call("courier.kpi.platform", "action_request_sync_all", []);
+        this.notification.add(
+            _t("Update requested. The agent picks it up within a minute and the numbers follow shortly after."),
+            { type: "info" }
+        );
+        await this.load();
+        clearTimeout(this.syncTimer);
+        this.syncTimer = setTimeout(() => this.load(), 120000);
     }
 
     // ------------------------------------------------------------ التنسيق

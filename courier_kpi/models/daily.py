@@ -13,6 +13,10 @@ SUM_FIELDS = (
     'required_hours', 'worked_hours', 'effective_hours', 'leave_count',
     'leave_hours', 'late_count', 'late_minutes', 'early_leave_count',
     'early_leave_minutes', 'missed_punches', 'active_days',
+    'orders_pushed', 'late_orders', 'major_delay_orders', 'premarked_orders',
+    'negative_feedback_orders', 'positive_feedback_orders', 'complaint_orders',
+    'orders_15min', 'orders_20min', 'orders_30min', 'valid_order_minutes',
+    'delivery_minutes', 'pickup_minutes', 'transit_minutes',
 )
 
 
@@ -53,6 +57,22 @@ class CourierKpiDaily(models.Model):
     early_leave_count = fields.Integer(string='Early Leaves')
     early_leave_minutes = fields.Float(string='Early Leave Minutes')
     missed_punches = fields.Integer(string='Missed Check-ins/outs')
+    # مؤشرات التوصيل (لوحة التوصيل في البوابة). تُحفظ أعداداً ومجاميع لا
+    # نسباً ومتوسطات: نسبةُ يومين لا تُجمع، أما عدداهما فيُجمعان ثم يُقسمان.
+    orders_pushed = fields.Integer(string='Pushed Orders')
+    late_orders = fields.Integer(string='Late Orders')
+    major_delay_orders = fields.Integer(string='Major Delay Orders')
+    premarked_orders = fields.Integer(string='Pre-marked Delivered Orders')
+    negative_feedback_orders = fields.Integer(string='Negative Feedback Orders')
+    positive_feedback_orders = fields.Integer(string='Positive Feedback Orders')
+    complaint_orders = fields.Integer(string='Complaint Orders')
+    orders_15min = fields.Integer(string='Orders within 15 min')
+    orders_20min = fields.Integer(string='Orders within 20 min')
+    orders_30min = fields.Integer(string='Orders within 30 min')
+    valid_order_minutes = fields.Float(string='Valid Order Minutes')
+    delivery_minutes = fields.Float(string='Total Delivery Minutes')
+    pickup_minutes = fields.Float(string='Total Pickup Minutes')
+    transit_minutes = fields.Float(string='Total In-transit Minutes')
     # البصمة نفسها، لا مجاميعها وحدها: «متى دخل» سؤالُ المشرف كل صباح.
     check_in = fields.Datetime(string='Check-in')
     check_out = fields.Datetime(string='Check-out')

@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 10:41+0000\n"
-"PO-Revision-Date: 2026-12-17 10:41+0000\n"
+"POT-Creation-Date: 2026-12-17 12:50+0000\n"
+"PO-Revision-Date: 2026-12-17 12:50+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -309,6 +309,11 @@ msgid "Average"
 msgstr "المتوسط"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__avg_delivery_minutes
+msgid "Average delivery minutes"
+msgstr "متوسط دقائق التوصيل"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Average score"
@@ -437,6 +442,11 @@ msgstr "الشركة"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "Compared with the previous period of the same length"
 msgstr "مقارنةً بالفترة السابقة المساوية لها في الطول"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__complaint_orders
+msgid "Complaint Orders"
+msgstr "طلبات الشكاوى"
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_period_form
@@ -589,6 +599,11 @@ msgid "Custom"
 msgstr "مخصص"
 
 #. module: courier_kpi
+#: model:courier.kpi.indicator,name:courier_kpi.indicator_negative
+msgid "Customer Feedback"
+msgstr "تقييم العملاء"
+
+#. module: courier_kpi
 #: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_daily
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__daily_ids
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__kind__daily
@@ -664,6 +679,11 @@ msgid "Delivered orders per day"
 msgstr "الطلبات المسلّمة لكل يوم"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__fast30_rate
+msgid "Delivered within 30 min %"
+msgstr "نسبة التسليم خلال 30 دقيقة %"
+
+#. module: courier_kpi
 #: model:ir.model,name:courier_kpi.model_courier_kpi_platform
 msgid "Delivery Platform"
 msgstr "منصة التوصيل"
@@ -673,6 +693,16 @@ msgstr "منصة التوصيل"
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_hr_employee_form_courier_kpi
 msgid "Delivery Platforms"
 msgstr "منصات التوصيل"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_form
+msgid "Delivery Quality"
+msgstr "جودة التوصيل"
+
+#. module: courier_kpi
+#: model:courier.kpi.indicator,name:courier_kpi.indicator_fast30
+msgid "Delivery Speed"
+msgstr "سرعة التوصيل"
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_form
@@ -775,6 +805,13 @@ msgid "File Name"
 msgstr "اسم الملف"
 
 #. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_account__full_name
+msgid ""
+"First and second name as the platform reports them. Delivery reports name "
+"the courier this way, without his number."
+msgstr "الاسم الأول والثاني كما تذكرهما المنصة. تقارير التوصيل تسمّي المندوب هكذا بدون رقمه."
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__date_from
@@ -786,6 +823,11 @@ msgstr "من"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__min_score
 msgid "From Score"
 msgstr "من درجة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__full_name
+msgid "Full Name on Platform"
+msgstr "الاسم الكامل في المنصة"
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
@@ -801,6 +843,11 @@ msgstr "أعمدة عامة"
 #: model:courier.kpi.band,name:courier_kpi.band_good
 msgid "Good"
 msgstr "جيد"
+
+#. module: courier_kpi
+#: model:courier.kpi.indicator,name:courier_kpi.indicator_premark
+msgid "Honest Delivery"
+msgstr "التسليم الصادق"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -960,6 +1007,12 @@ msgstr "آخر تحديث في"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Last data received %(when)s"
+msgstr "آخر بيانات وصلت %(when)s"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Last month"
 msgstr "الشهر الماضي"
 
@@ -979,6 +1032,11 @@ msgstr "مرات التأخير"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__late_minutes
 msgid "Late Minutes"
 msgstr "دقائق التأخير"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__late_orders
+msgid "Late Orders"
+msgstr "الطلبات المتأخرة"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1056,6 +1114,16 @@ msgid "Lower Is Better"
 msgstr "الأقل أفضل"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__major_delay_orders
+msgid "Major Delay Orders"
+msgstr "طلبات التأخير الكبير"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__major_delay_rate
+msgid "Major delays per 100 orders"
+msgstr "التأخير الكبير لكل 100 طلب"
+
+#. module: courier_kpi
 #: model:ir.actions.server,name:courier_kpi.action_server_courier_kpi_account_match
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
 msgid "Match by Iqama"
@@ -1086,6 +1154,12 @@ msgstr "البصمات الناقصة لكل 100 يوم حضور"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__mobile_masked
 msgid "Mobile on Platform"
 msgstr "الجوال في المنصة"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/batch.py:0
+msgid "More than one courier is named \"%s\" on this platform."
+msgstr "أكثر من مندوب باسم \"%s\" في هذه المنصة."
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
@@ -1121,6 +1195,16 @@ msgid "Needs Review"
 msgstr "تحتاج مراجعة"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__negative_feedback_orders
+msgid "Negative Feedback Orders"
+msgstr "طلبات التقييم السلبي"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__negative_feedback_rate
+msgid "Negative feedback per 100 orders"
+msgstr "التقييمات السلبية لكل 100 طلب"
+
+#. module: courier_kpi
 #. odoo-python
 #: code:addons/courier_kpi/models/batch.py:0
 msgid "New"
@@ -1148,6 +1232,12 @@ msgstr "بلا انصراف"
 #: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_account
 msgid "No courier accounts yet"
 msgstr "لا توجد حسابات مناديب بعد"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/batch.py:0
+msgid "No courier named \"%s\" on this platform yet - import the couriers first."
+msgstr "لا يوجد مندوب باسم \"%s\" في هذه المنصة بعد - استورد المناديب أولاً."
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1203,6 +1293,22 @@ msgid "On the Platform"
 msgstr "في المنصة"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "On time"
+msgstr "في الوقت"
+
+#. module: courier_kpi
+#: model:courier.kpi.indicator,name:courier_kpi.indicator_ontime
+msgid "On-time Delivery"
+msgstr "التسليم في الوقت"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__ontime_rate
+msgid "On-time delivery %"
+msgstr "نسبة التسليم في الوقت %"
+
+#. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_period__state__open
 msgid "Open"
 msgstr "مفتوحة"
@@ -1224,6 +1330,21 @@ msgstr "الطلبات لكل يوم حضور"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Orders per day"
 msgstr "الطلبات في اليوم"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__orders_15min
+msgid "Orders within 15 min"
+msgstr "طلبات خلال 15 دقيقة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__orders_20min
+msgid "Orders within 20 min"
+msgstr "طلبات خلال 20 دقيقة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__orders_30min
+msgid "Orders within 30 min"
+msgstr "طلبات خلال 30 دقيقة"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1288,9 +1409,24 @@ msgid "Poor"
 msgstr "ضعيف"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__positive_feedback_orders
+msgid "Positive Feedback Orders"
+msgstr "طلبات التقييم الإيجابي"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__candidate_ids
 msgid "Possible Employees"
 msgstr "الموظفون المحتملون"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__premarked_orders
+msgid "Pre-marked Delivered Orders"
+msgstr "طلبات سُلّمت قبل الوصول"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__premark_rate
+msgid "Pre-marked deliveries per 100 orders"
+msgstr "التسليم قبل الوصول لكل 100 طلب"
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_batch_form
@@ -1316,6 +1452,11 @@ msgstr "الإنتاجية"
 #: model:courier.kpi.indicator,name:courier_kpi.indicator_late
 msgid "Punctuality"
 msgstr "الالتزام بالمواعيد"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__orders_pushed
+msgid "Pushed Orders"
+msgstr "الطلبات المسندة"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1673,6 +1814,53 @@ msgid "Total"
 msgstr "الإجمالي"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__delivery_minutes
+msgid "Total Delivery Minutes"
+msgstr "إجمالي دقائق التوصيل"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__transit_minutes
+msgid "Total In-transit Minutes"
+msgstr "إجمالي دقائق الطريق"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__pickup_minutes
+msgid "Total Pickup Minutes"
+msgstr "إجمالي دقائق الاستلام"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
+msgid "Update Now"
+msgstr "تحديث الآن"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__sync_requested_at
+msgid "Update Requested"
+msgstr "طُلب تحديث"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Update now"
+msgstr "تحديث الآن"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Update requested - waiting for the agent"
+msgstr "طُلب تحديث - بانتظار الوكيل"
+
+#. module: courier_kpi
+#. odoo-javascript
+#. odoo-python
+#: code:addons/courier_kpi/models/platform.py:0
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid ""
+"Update requested. The agent picks it up within a minute and the numbers "
+"follow shortly after."
+msgstr "طُلب التحديث. يلتقطه الوكيل خلال دقيقة، وتصل الأرقام بعدها بقليل."
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__updated_count
 msgid "Updated"
 msgstr "حُدّث"
@@ -1690,6 +1878,11 @@ msgid ""
 "                    Couriers files create or update accounts and link them by iqama;\n"
 "                    daily files add the performance of one day per courier."
 msgstr "ارفع الملف المصدَّر من بوابة المنصة كما هو. ملفات المناديب تنشئ الحسابات أو تحدّثها وتربطها بالإقامة، والملفات اليومية تضيف أداء يوم واحد لكل مندوب."
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__valid_order_minutes
+msgid "Valid Order Minutes"
+msgstr "دقائق الطلبات الفعلية"
 
 #. module: courier_kpi
 #: model:res.groups,name:courier_kpi.group_kpi_user

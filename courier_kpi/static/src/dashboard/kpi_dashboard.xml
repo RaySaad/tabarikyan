@@ -10,6 +10,15 @@
                         <div class="o_kpi_subtitle">
                             <i class="fa fa-calendar-o me-1" aria-hidden="true"/>
                             <t t-esc="rangeLabel"/>
+                            <t t-if="state.data and state.data.sync.last">
+                                <span class="mx-2">·</span>
+                                <i class="fa fa-cloud-download me-1" aria-hidden="true"/>
+                                <t t-esc="lastSyncText"/>
+                            </t>
+                            <span t-if="state.data and state.data.sync.pending" class="o_kpi_pending ms-2">
+                                <i class="fa fa-circle-o-notch fa-spin me-1" aria-hidden="true"/>
+                                <t t-esc="pendingText"/>
+                            </span>
                         </div>
                     </div>
                     <div class="o_kpi_filters">
@@ -37,6 +46,10 @@
                                 </t>
                             </t>
                         </select>
+                        <button t-if="state.data and state.data.sync.has_agent" class="btn btn-sm o_kpi_update"
+                                t-on-click="() => this.requestSync()" t-att-disabled="state.data.sync.pending">
+                            <i class="fa fa-cloud-download me-1" aria-hidden="true"/>Update now
+                        </button>
                         <button class="btn btn-light btn-sm o_kpi_refresh" t-on-click="() => this.load()" title="Refresh">
                             <i t-attf-class="fa fa-refresh #{state.loading ? 'fa-spin' : ''}"/>
                         </button>
@@ -277,13 +290,14 @@
                             <table class="table align-middle mb-0 o_kpi_table">
                                 <thead>
                                     <tr>
-                                        <t t-foreach="['rank', 'name', 'orders', 'orders_per_day', 'hours_rate', 'late_count', 'score']"
+                                        <t t-foreach="['rank', 'name', 'orders', 'orders_per_day', 'ontime_rate', 'hours_rate', 'late_count', 'score']"
                                            t-as="col" t-key="col">
                                             <th t-attf-class="o_kpi_th #{col === 'name' ? '' : 'text-center'}" t-on-click="() => this.sortBy(col)">
                                                 <t t-if="col === 'rank'">Rank</t>
                                                 <t t-elif="col === 'name'">Courier</t>
                                                 <t t-elif="col === 'orders'">Orders</t>
                                                 <t t-elif="col === 'orders_per_day'">Per day</t>
+                                                <t t-elif="col === 'ontime_rate'">On time</t>
                                                 <t t-elif="col === 'hours_rate'">Hours</t>
                                                 <t t-elif="col === 'late_count'">Late</t>
                                                 <t t-else="">Score</t>
@@ -294,7 +308,7 @@
                                 </thead>
                                 <tbody>
                                     <tr t-if="!couriers.length">
-                                        <td colspan="7" class="text-center text-muted py-4">No linked couriers with data in this period.</td>
+                                        <td colspan="8" class="text-center text-muted py-4">No linked couriers with data in this period.</td>
                                     </tr>
                                     <tr t-foreach="couriers" t-as="row" t-key="row.employee_id"
                                         class="o_kpi_row" t-on-click="() => this.openEmployee(row)">
@@ -313,6 +327,7 @@
                                         </td>
                                         <td class="text-center fw-semibold" t-esc="fmt(row.orders)"/>
                                         <td class="text-center" t-esc="fmt(row.orders_per_day)"/>
+                                        <td class="text-center" t-esc="fmt(row.ontime_rate, '%')"/>
                                         <td class="text-center" t-esc="fmt(row.hours_rate, '%')"/>
                                         <td class="text-center" t-esc="fmt(row.late_count)"/>
                                         <td class="o_kpi_score_cell">

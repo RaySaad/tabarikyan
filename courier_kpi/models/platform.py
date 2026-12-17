@@ -60,6 +60,10 @@ class CourierKpiPlatform(models.Model):
                                 copy=False)
     agent_seen_at = fields.Datetime(string='Agent Last Seen', readonly=True,
                                     copy=False)
+    # أودو لا يصل إلى الوكيل - الوكيل خلف شبكةٍ لا تُفتح من الإنترنت - فالزر
+    # يسجّل طلباً، والوكيل يسأل عنه كل دقيقة ويسحب فور وجوده.
+    sync_requested_at = fields.Datetime(string='Update Requested',
+                                        readonly=True, copy=False)
     account_ids = fields.One2many(
         'courier.kpi.account', 'platform_id', string='Courier Accounts')
     account_count = fields.Integer(compute='_compute_counts')
@@ -110,6 +114,36 @@ class CourierKpiPlatform(models.Model):
         action['domain'] = [('platform_id', '=', self.id)]
         action['context'] = {'default_platform_id': self.id}
         return action
+
+    def action_request_sync(self):
+        """يُطلب من الوكيل تحديثٌ فوري. sudo: المتابع يطلب ولا يعدّل المنصة."""
+        platforms = self.filtered('token_hint') or self.search(
+            [('token_hint', '!=', False)])
+        platforms.sudo().write({'sync_requested_at': fields.Datetime.now()})
+        return {
+            'type': 'ir.actions.client',
+            'tag': 'display_notification',
+            'params': {
+                'type': 'info',
+                'message': _('Update requested. The agent picks it up within '
+                             'a minute and the numbers follow shortly after.'),
+            },
+        }
+
+    @api.model
+    def action_request_sync_all(self):
+        return self.browse().action_request_sync()
+
+    def _agent_poll(self):
+        """سؤال الوكيل: هل طُلب تحديث؟ - يُستهلك الطلب لحظة تسليمه."""
+        self.ensure_one()
+        platform = self.sudo()
+        wanted = bool(platform.sync_requested_at)
+        values = {'agent_seen_at': fields.Datetime.now()}
+        if wanted:
+            values['sync_requested_at'] = False
+        platform.write(values)
+        return wanted
 
     def _agent_report(self, state, message=False):
         self.sudo().write({
