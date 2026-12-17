@@ -17,6 +17,7 @@ SUM_FIELDS = (
     'negative_feedback_orders', 'positive_feedback_orders', 'complaint_orders',
     'orders_15min', 'orders_20min', 'orders_30min', 'valid_order_minutes',
     'delivery_minutes', 'pickup_minutes', 'transit_minutes',
+    'absent_days',
 )
 
 
@@ -82,6 +83,41 @@ class CourierKpiDaily(models.Model):
     # التوصيل مثلاً) تبقى إنتاجيتها مقيسة - بالطلبات لكل يوم نشاط.
     active_days = fields.Float(
         string='Active Days', compute='_compute_active_days', store=True)
+
+    # غيابٌ بلا إذن: يومٌ مجدول لم يحضره ولا إجازة فيه. النظام لا يعرف إذن
+    # المشرف، فيُعدّ آلياً ويُعفي المشرفُ ما كان بإذنه قبل إقفال الشهر.
+    absence_excused = fields.Boolean(
+        string='Absence Excused',
+        help='The supervisor approved this absence: it is not counted as an '
+             'unexcused absence.')
+    absent_days = fields.Float(
+        string='Unexcused Absence', compute='_compute_absent_days',
+        store=True)
+
+    @api.depends('required_days', 'present_days', 'leave_count',
+                 'leave_hours', 'absence_excused')
+    def _compute_absent_days(self):
+        for rec in self:
+            rec.absent_days = 1.0 if (
+                rec.required_days > 0 and not rec.present_days
+                and not rec.leave_count and not rec.leave_hours
+                and not rec.absence_excused) else 0.0
+
+    def write(self, vals):
+        result = super().write(vals)
+        if 'absence_excused' in vals and self:
+            # إعفاءُ غيابٍ يغيّر المستحقات: تُعاد الفترات المفتوحة الآن.
+            self.env['courier.kpi.period'].sudo().search(
+                [('state', '=', 'open')]).action_compute()
+        return result
+
+    def action_excuse_absence(self):
+        self.filtered('absent_days').write({'absence_excused': True})
+        return True
+
+    def action_unexcuse_absence(self):
+        self.filtered('absence_excused').write({'absence_excused': False})
+        return True
 
     @api.depends('orders_delivered', 'present_days')
     def _compute_active_days(self):

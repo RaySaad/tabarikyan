@@ -57,21 +57,38 @@
                                     <field name="shortfall_amount"
                                            invisible="not orders_target"/>
                                 </group>
-                                <group>
-                                    <field name="tier_basis" widget="radio"/>
-                                    <field name="tier_mode" widget="radio"/>
-                                </group>
+                            </group>
+                            <separator string="Order Brackets"/>
+                            <group>
+                                <field name="tier_mode" widget="radio"/>
                             </group>
                             <field name="tier_ids">
                                 <list editable="bottom">
                                     <field name="currency_id" column_invisible="1"/>
+                                    <field name="when" column_invisible="1"/>
                                     <field name="from_order"/>
                                     <field name="amount"/>
                                 </list>
                             </field>
+                            <div invisible="not orders_target">
+                                <separator string="Order Brackets Below Target"/>
+                                <group>
+                                    <field name="missed_tier_mode" widget="radio"/>
+                                </group>
+                                <field name="missed_tier_ids">
+                                    <list editable="bottom">
+                                        <field name="currency_id" column_invisible="1"/>
+                                        <field name="when" column_invisible="1"/>
+                                        <field name="from_order"/>
+                                        <field name="amount"/>
+                                    </list>
+                                </field>
+                            </div>
                             <p class="text-muted">
-                                Example: from order 1 at 5, from order 301 at 7. Leave the
-                                brackets empty if orders are not paid per order.
+                                Brackets use the order numbers themselves: from order 651 at 4,
+                                from order 701 at 4.5. Orders before the first bracket are not
+                                paid per order. Leave the brackets below target empty to use the
+                                same brackets in both cases.
                             </p>
                         </page>
                         <page string="Fixed Salary" name="fixed">
@@ -82,6 +99,22 @@
                                            invisible="not fixed_amount"/>
                                 </group>
                             </group>
+                        </page>
+                        <page string="Quality Condition" name="quality">
+                            <group>
+                                <group>
+                                    <field name="quality_metric"/>
+                                    <field name="quality_min"
+                                           invisible="not quality_metric"/>
+                                    <field name="quality_amount"
+                                           invisible="not quality_metric"/>
+                                </group>
+                            </group>
+                            <p class="text-muted">
+                                Example: on-time delivery below 90% pays 1.50 per delivered
+                                order instead of the fixed salary and order brackets.
+                                Deductions per unit still apply.
+                            </p>
                         </page>
                         <page string="Amounts per Unit" name="units">
                             <field name="unit_ids">
@@ -115,7 +148,9 @@
                     </notebook>
                     <div class="alert alert-info mb-0" role="status">
                         Pay = fixed salary + orders amount - missing orders deduction
-                        + amounts per unit + band amount. A courier gets the newest plan
+                        + amounts per unit + band amount. Below the quality minimum, the
+                        fixed salary, brackets and missing orders deduction become an amount
+                        per delivered order. A courier gets the newest plan
                         that has started for his platform and city; a plan for one
                         platform and city comes before a general one.
                     </div>
@@ -160,7 +195,7 @@
         <field name="name">courier.kpi.pay.list</field>
         <field name="model">courier.kpi.pay</field>
         <field name="arch" type="xml">
-            <list create="0" edit="0" delete="0" decoration-warning="not plan_id">
+            <list create="0" edit="0" delete="0" decoration-warning="not plan_id" decoration-danger="quality_failed">
                 <field name="period_id"/>
                 <field name="employee_id"/>
                 <field name="platform_id" optional="show"/>
@@ -176,6 +211,7 @@
                 <field name="unit_amount" sum="Total"/>
                 <field name="band_id" optional="show"/>
                 <field name="band_amount" sum="Total"/>
+                <field name="quality_failed" optional="show"/>
                 <field name="total" sum="Total"/>
             </list>
         </field>
@@ -210,6 +246,8 @@
                             <field name="unit_amount"/>
                             <field name="band_id"/>
                             <field name="band_amount"/>
+                            <field name="quality_value"/>
+                            <field name="quality_failed"/>
                         </group>
                     </group>
                     <separator string="Calculation"/>
@@ -230,6 +268,8 @@
                 <field name="platform_id"/>
                 <field name="city"/>
                 <filter name="no_plan" string="No Pay Plan" domain="[('plan_id', '=', False)]"/>
+                <filter name="quality_failed" string="Below Quality Minimum"
+                        domain="[('quality_failed', '=', True)]"/>
                 <group>
                     <filter name="group_period" string="Period"
                             context="{'group_by': 'period_id'}"/>

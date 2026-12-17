@@ -6,8 +6,10 @@
 
 - راتب ثابت: كاملاً دائماً، أو عند بلوغ تارقت الطلبات، أو بنسبة الطلبات
   إلى التارقت، أو بنسبة أيام الحضور.
-- شرائح سعر الطلب: على كل الطلبات أو على ما فوق التارقت، وكل طلبٍ بسعر
-  شريحته أو كل الطلبات بسعر أعلى شريحةٍ بلغها.
+- شرائح سعر الطلب بأرقام الطلبات: جدولٌ عند بلوغ التارقت وجدولٌ دونه،
+  وكلٌّ منهما: كل طلبٍ بسعر شريحته، أو كل الطلبات بسعر الشريحة التي بلغها.
+- شرط جودة: دون حدٍّ أدنى (التسليم في الوقت 90% مثلاً) يُحسب المندوب
+  بمبلغٍ لكل طلبٍ بدل الثابت والشرائح، وتبقى الخصومات.
 - خصمٌ لكل طلبٍ ناقص عن التارقت.
 - مبلغٌ لكل وحدة من أي عدد: يوم حضور، ساعة، تأخير، شكوى... والسالب خصم.
 - مكافأةٌ أو خصمٌ حسب شريحة الأداء.
@@ -22,7 +24,7 @@ from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 
 from .daily import SUM_FIELDS
-from .indicator import effective, norm_city
+from .indicator import METRICS, effective, metric_value, norm_city
 
 # الأعداد التي يُسعَّر كلٌّ منها بمبلغٍ للوحدة.
 UNIT_MEASURES = [
@@ -40,7 +42,16 @@ UNIT_MEASURES = [
     ('negative_feedback_orders', 'Negative feedback'),
     ('positive_feedback_orders', 'Positive feedback'),
     ('complaint_orders', 'Complaint'),
+    ('absent_days', 'Unexcused absent day'),
 ]
+TIER_MODES = [
+    ('progressive', 'Each order at the amount of its bracket'),
+    ('flat', 'All orders at the amount of the bracket reached'),
+]
+# مؤشراتٌ نسبتُها أعلى أفضل: تصلح شرطَ جودةٍ بحدٍّ أدنى.
+QUALITY_METRICS = [(key, label) for key, label in METRICS
+                   if key in ('ontime_rate', 'fast30_rate', 'presence_rate',
+                              'hours_rate')]
 
 
 def tier_amount(count, tiers, mode):
@@ -106,16 +117,33 @@ class CourierKpiPayPlan(models.Model):
     shortfall_amount = fields.Monetary(
         string='Deduction per Missing Order',
         help='Deducted for every order below the target.')
-    tier_basis = fields.Selection(
-        [('all', 'All delivered orders'),
-         ('above', 'Only orders above the target')],
-        string='Order Brackets Count', required=True, default='all')
     tier_mode = fields.Selection(
-        [('progressive', 'Each order at the amount of its bracket'),
-         ('flat', 'All orders at the amount of the highest bracket reached')],
-        string='Bracket Pricing', required=True, default='progressive')
+        TIER_MODES, string='Bracket Pricing', required=True,
+        default='progressive')
     tier_ids = fields.One2many(
-        'courier.kpi.pay.tier', 'plan_id', string='Order Brackets', copy=True)
+        'courier.kpi.pay.tier', 'plan_id', string='Order Brackets',
+        domain=[('when', '=', 'reached')], context={'default_when': 'reached'},
+        copy=True,
+        help='Used when the orders target is reached, or always if the plan '
+             'has no target.')
+    missed_tier_mode = fields.Selection(
+        TIER_MODES, string='Bracket Pricing Below Target', required=True,
+        default='flat')
+    missed_tier_ids = fields.One2many(
+        'courier.kpi.pay.tier', 'plan_id',
+        string='Order Brackets Below Target',
+        domain=[('when', '=', 'missed')], context={'default_when': 'missed'},
+        copy=True,
+        help='Used instead of the order brackets when the orders target is '
+             'missed. Empty: the order brackets apply in both cases.')
+    quality_metric = fields.Selection(
+        QUALITY_METRICS, string='Quality Condition',
+        help='If the courier falls below the minimum, his fixed salary and '
+             'order brackets are replaced by an amount per delivered order. '
+             'Amounts per unit and band amounts still apply.')
+    quality_min = fields.Float(string='Minimum %')
+    quality_amount = fields.Monetary(
+        string='Amount per Order Below the Minimum')
     unit_ids = fields.One2many(
         'courier.kpi.pay.unit', 'plan_id', string='Amounts per Unit',
         copy=True)
@@ -133,7 +161,7 @@ class CourierKpiPayPlan(models.Model):
         'CHECK(orders_target >= 0)', 'The orders target cannot be negative.')
 
     @api.constrains('date_from', 'date_to', 'orders_target', 'fixed_rule',
-                    'tier_basis', 'platform_id', 'city', 'company_id',
+                    'missed_tier_ids', 'platform_id', 'city', 'company_id',
                     'active')
     def _check_plan(self):
         for plan in self:
@@ -142,7 +170,7 @@ class CourierKpiPayPlan(models.Model):
                     _('The plan cannot end before it starts.'))
             if not plan.orders_target and (
                     plan.fixed_rule in ('target', 'orders')
-                    or plan.tier_basis == 'above'):
+                    or plan.missed_tier_ids):
                 raise ValidationError(_(
                     'Plan %s counts against the orders target: set the '
                     'monthly orders target.', plan.name))
@@ -183,11 +211,12 @@ class CourierKpiPayPlan(models.Model):
         get = lambda key: agg.get(key) or 0.0
         orders = int(get('orders_delivered'))
         target = self.orders_target
+        reached = not target or orders >= target
         lines = []
 
         fixed = self.fixed_amount
         if fixed and self.fixed_rule == 'target':
-            fixed = fixed if orders >= target else 0.0
+            fixed = fixed if reached else 0.0
         elif fixed and self.fixed_rule == 'orders':
             fixed = fixed * min(1.0, orders / target)
         elif fixed and self.fixed_rule == 'days' and get('required_days'):
@@ -196,14 +225,17 @@ class CourierKpiPayPlan(models.Model):
         if self.fixed_amount:
             lines.append(_('Fixed salary: %s', self._money(fixed)))
 
-        counted = max(0, orders - target) if self.tier_basis == 'above' \
-            else orders
+        # الشرائح بأرقام الطلبات نفسها (651، 701...): ما قبل أول شريحةٍ بلا
+        # مبلغ. وجدول «دون التارقت» يحلّ محلّ الأول إن وُجد وفات التارقت.
+        brackets, mode = self.tier_ids, self.tier_mode
+        if not reached and self.missed_tier_ids:
+            brackets, mode = self.missed_tier_ids, self.missed_tier_mode
         tiers = [(t.from_order, t.amount)
-                 for t in self.tier_ids.sorted('from_order')]
-        orders_amount = tier_amount(counted, tiers, self.tier_mode)
+                 for t in brackets.sorted('from_order')]
+        orders_amount = tier_amount(orders, tiers, mode)
         if tiers:
-            lines.append(_('Orders: %(n)s counted → %(amount)s',
-                           n=counted, amount=self._money(orders_amount)))
+            lines.append(_('Orders: %(n)s → %(amount)s', n=orders,
+                           amount=self._money(orders_amount)))
 
         shortfall = 0.0
         if target and self.shortfall_amount and orders < target:
@@ -212,6 +244,27 @@ class CourierKpiPayPlan(models.Model):
                            n=target - orders,
                            rate=self._money(self.shortfall_amount),
                            amount=self._money(shortfall)))
+
+        # شرط الجودة: دون الحد يُستبدل الثابت والشرائح بمبلغٍ لكل طلب،
+        # وتبقى الخصومات بعده. بلا بياناتٍ للمؤشر لا يُطبَّق - ويُذكر.
+        quality_value, quality_failed = None, False
+        if self.quality_metric:
+            label = dict(self._fields['quality_metric']._description_selection(
+                self.env)).get(self.quality_metric)
+            quality_value = metric_value(self.quality_metric, agg)
+            if quality_value is None:
+                lines.append(_('%s: no data, the condition was not applied.',
+                               label))
+            elif quality_value < self.quality_min:
+                quality_failed = True
+                fixed, shortfall = 0.0, 0.0
+                orders_amount = orders * self.quality_amount
+                lines = [_('%(what)s %(value)s below %(min)s: %(n)s × '
+                           '%(rate)s = %(amount)s', what=label,
+                           value=round(quality_value, 1),
+                           min=round(self.quality_min, 1), n=orders,
+                           rate=self._money(self.quality_amount),
+                           amount=self._money(orders_amount))]
 
         units = 0.0
         labels = dict(self.env['courier.kpi.pay.unit']._fields['measure']
@@ -241,6 +294,8 @@ class CourierKpiPayPlan(models.Model):
             'shortfall_amount': shortfall,
             'unit_amount': units,
             'band_amount': band_amount,
+            'quality_value': quality_value or 0.0,
+            'quality_failed': quality_failed,
             'total': fixed + orders_amount + shortfall + units + band_amount,
             'details': '\n'.join(lines),
         }
@@ -264,6 +319,9 @@ class CourierKpiPayTier(models.Model):
         'courier.kpi.pay.plan', required=True, ondelete='cascade',
         index=True)
     currency_id = fields.Many2one(related='plan_id.currency_id')
+    when = fields.Selection(
+        [('reached', 'Target reached'), ('missed', 'Target missed')],
+        string='Applies When', required=True, default='reached')
     from_order = fields.Integer(
         string='From Order', required=True, default=1,
         help='The bracket runs from this order up to the one before the '
@@ -273,7 +331,7 @@ class CourierKpiPayTier(models.Model):
     _from_positive = models.Constraint(
         'CHECK(from_order >= 1)', 'A bracket starts from order 1 or later.')
     _from_uniq = models.Constraint(
-        'unique(plan_id, from_order)',
+        'unique(plan_id, when, from_order)',
         'Two brackets of the plan start from the same order.')
 
 
@@ -349,6 +407,8 @@ class CourierKpiPay(models.Model):
     unit_amount = fields.Monetary(string='Other Items')
     band_id = fields.Many2one('courier.kpi.band', string='Band')
     band_amount = fields.Monetary(string='Band Amount')
+    quality_value = fields.Float(string='Quality %', digits=(16, 1))
+    quality_failed = fields.Boolean(string='Below Quality Minimum')
     total = fields.Monetary(string='Total')
     details = fields.Text(string='Calculation')
 

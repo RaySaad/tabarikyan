@@ -40,6 +40,9 @@ class TestPay(KpiCase):
         cls.feb = Period.create({'name': '2031-02', 'date_from': FEB,
                                  'date_to': dt.date(2031, 2, 28)})
         cls.Plan = cls.env['courier.kpi.pay.plan']
+        # خطط القاعدة الحقيقية (كيمارت مثلاً) لا تختلط بخطط الاختبار.
+        cls.Plan.with_context(kpi_no_recompute=True).search([]).write(
+            {'active': False})
         # خطة عامة قديمة، وخطة خاصة بـKeeta الرياض.
         cls.general = cls.Plan.create({
             'name': 'General', 'date_from': dt.date(2030, 1, 1),
@@ -49,8 +52,7 @@ class TestPay(KpiCase):
             'platform_id': cls.keeta.id, 'city': ' riyadh ',
             'orders_target': 40, 'fixed_amount': 2000,
             'fixed_rule': 'target', 'shortfall_amount': 5,
-            'tier_basis': 'above',
-            'tier_ids': [(0, 0, {'from_order': 1, 'amount': 10})],
+            'tier_ids': [(0, 0, {'from_order': 41, 'amount': 10})],
             'unit_ids': [(0, 0, {'measure': 'late_count', 'amount': -20})],
             'band_ids': [(0, 0, {
                 'band_id': cls.env.ref('courier_kpi.band_excellent').id,
@@ -179,3 +181,95 @@ class TestPay(KpiCase):
             self.env['courier.kpi.pay'].with_user(viewer).search([])
         with self.assertRaises(AccessError):
             self.Plan.with_user(viewer).search([])
+
+
+@tagged('post_install', '-at_install')
+class TestKeemartPolicy(KpiCase):
+    """هيكل رواتب كيمارت كما أرسله التشغيل، وبالأمثلة التي أكّدها المستخدم:
+    675 طلباً ← 2,400، و575 ← 1,437.50."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.env['courier.kpi.pay.plan'].with_context(
+            kpi_no_recompute=True).search([]).write({'active': False})
+        cls.plan = cls.env['courier.kpi.pay.plan'].create({
+            'name': 'Keemart', 'date_from': dt.date(2030, 1, 1),
+            'platform_id': cls.keeta.id,
+            'orders_target': 650, 'fixed_amount': 2300,
+            'fixed_rule': 'target', 'tier_mode': 'progressive',
+            'tier_ids': [(0, 0, {'from_order': n, 'amount': a})
+                         for n, a in ((651, 4), (701, 4.5), (801, 5))],
+            'missed_tier_mode': 'flat',
+            'missed_tier_ids': [(0, 0, {'from_order': n, 'amount': a})
+                                for n, a in ((1, 1), (501, 2), (551, 2.5),
+                                             (601, 3))],
+            'quality_metric': 'ontime_rate', 'quality_min': 90,
+            'quality_amount': 1.5,
+            'unit_ids': [(0, 0, {'measure': 'late_count', 'amount': -100}),
+                         (0, 0, {'measure': 'absent_days', 'amount': -300})],
+        })
+
+    def _total(self, orders, ontime=None, **extra):
+        agg = dict(orders_delivered=orders, **extra)
+        if ontime is not None:
+            agg.update(orders_pushed=100, late_orders=100 - ontime)
+        return self.plan._pay(agg)['total']
+
+    def test_with_target_each_order_at_its_bracket(self):
+        self.assertEqual(self._total(650), 2300)
+        self.assertEqual(self._total(675), 2400)
+        # مجاميع الجدول عند نهاية كل شريحة.
+        self.assertEqual(self._total(700), 2500)
+        self.assertEqual(self._total(800), 2950)
+        self.assertEqual(self._total(900), 3450)
+
+    def test_below_target_all_orders_at_the_bracket_reached(self):
+        self.assertEqual(self._total(300), 300)
+        self.assertEqual(self._total(500), 500)
+        self.assertEqual(self._total(550), 1100)
+        self.assertEqual(self._total(575), 1437.5)
+        self.assertEqual(self._total(649), 1947)
+
+    def test_on_time_below_90_pays_per_order_then_deductions(self):
+        self.assertEqual(self._total(700, ontime=95), 2500)
+        pay = self.plan._pay({'orders_delivered': 700, 'orders_pushed': 100,
+                              'late_orders': 15, 'late_count': 2})
+        self.assertTrue(pay['quality_failed'])
+        self.assertEqual(pay['orders_amount'], 1050)
+        self.assertEqual(pay['fixed_amount'], 0)
+        self.assertEqual(pay['total'], 1050 - 200)
+        self.assertFalse(self.plan._pay({'orders_delivered': 700})
+                         ['quality_failed'], 'بلا بيانات توصيل لا يُطبَّق')
+
+    def test_unexcused_absence_is_deducted_until_excused(self):
+        employee = self._employee('Marwan', '2612345606')
+        self._staff([KEETA_STAFF])
+        absent = {'riderId': 421155, 'Required Attendance Days': 1,
+                  'Actual Attendance Days': 0,
+                  'Required Attendance Duration (hours)': 12,
+                  'Actual Attendance Duration (hours)': 0}
+        self._daily([dict(absent, **{'Total Delivery Orders': 660,
+                                     'Actual Attendance Days': 1,
+                                     'Actual Attendance Duration (hours)': 12})],
+                    JAN)
+        self._daily([absent], dt.date(2031, 1, 2))
+        self._daily([absent], dt.date(2031, 1, 3))
+        period = self.env['courier.kpi.period'].create({
+            'name': '2031-01', 'date_from': JAN,
+            'date_to': dt.date(2031, 1, 31)})
+        period.action_compute()
+
+        def total():
+            return period.scorecard_ids.filtered(
+                lambda c: c.employee_id == employee).pay_ids.total
+
+        # 660 طلباً: 2,300 + 10 × 4، ويوما غيابٍ بلا إذن × 300.
+        self.assertEqual(total(), 2340 - 600)
+        day = self.env['courier.kpi.daily'].search(
+            [('employee_id', '=', employee.id),
+             ('date', '=', dt.date(2031, 1, 2))])
+        self.assertEqual(day.absent_days, 1)
+        day.action_excuse_absence()
+        self.assertEqual(day.absent_days, 0)
+        self.assertEqual(total(), 2340 - 300, 'الإعفاء يعيد الحساب فوراً')

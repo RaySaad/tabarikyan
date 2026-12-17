@@ -5,6 +5,11 @@
         <field name="model">courier.kpi.daily</field>
         <field name="arch" type="xml">
             <list>
+                <header>
+                    <button name="action_excuse_absence" type="object"
+                            string="Excuse Absence"
+                            groups="courier_kpi.group_kpi_manager"/>
+                </header>
                 <field name="date"/>
                 <field name="platform_id"/>
                 <field name="account_id"/>
@@ -31,6 +36,14 @@
                 <field name="early_leave_count" optional="hide" sum="Total"/>
                 <field name="leave_count" optional="hide" sum="Total"/>
                 <field name="missed_punches" sum="Total"/>
+                <field name="absent_days" optional="show" sum="Total"/>
+                <field name="absence_excused" optional="show"/>
+                <button name="action_excuse_absence" type="object" icon="fa-check"
+                        string="Excuse Absence" invisible="not absent_days"
+                        groups="courier_kpi.group_kpi_manager"/>
+                <button name="action_unexcuse_absence" type="object" icon="fa-undo"
+                        string="Cancel Excuse" invisible="not absence_excused"
+                        groups="courier_kpi.group_kpi_manager"/>
                 <field name="company_id" groups="base.group_multi_company" optional="hide"/>
             </list>
         </field>
@@ -82,6 +95,9 @@
                             <field name="effective_hours"/>
                             <field name="leave_count"/>
                             <field name="leave_hours"/>
+                            <field name="absent_days"/>
+                            <field name="absence_excused"
+                                   groups="courier_kpi.group_kpi_manager"/>
                         </group>
                         <group string="Discipline">
                             <field name="late_count"/>
@@ -135,6 +151,10 @@
                 <separator/>
                 <filter name="not_linked" string="Not Linked to an Employee"
                         domain="[('employee_id', '=', False)]"/>
+                <filter name="unexcused_absence" string="Unexcused Absences"
+                        domain="[('absent_days', '&gt;', 0)]"/>
+                <filter name="excused_absence" string="Excused Absences"
+                        domain="[('absence_excused', '=', True)]"/>
                 <group>
                     <filter name="group_employee" string="Employee"
                             context="{'group_by': 'employee_id'}"/>
