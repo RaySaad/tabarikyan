@@ -164,10 +164,15 @@ class CourierKpiAccount(models.Model):
                     ('employee_id', '!=', False),
                     ('id', '!=', acc.id),
                 ]).employee_id
-                candidates = Employee.search(
-                    self._iqama_domain(Employee, pattern)
-                    + [('company_id', 'in', [acc.company_id.id, False])]
-                ) - taken
+                # كل الشركات: الإقامة لشخصٍ واحد أينما سُجّل ملفه. حصرُها
+                # في شركة المنصة أبقى مناديبَ ملفاتُهم في شركةٍ شقيقة بلا
+                # ربطٍ وإقامتُهم صحيحة. وشركةُ المنصة تُفضَّل عند التعدّد.
+                candidates = Employee.with_context(active_test=True).search(
+                    self._iqama_domain(Employee, pattern)) - taken
+            if len(candidates) > 1:
+                same = candidates.filtered(
+                    lambda e: e.company_id == acc.company_id)
+                candidates = same or candidates
             if len(candidates) > 1 and acc.mobile_masked:
                 narrowed = candidates.filtered(lambda e: any(
                     mobile_matches(acc.mobile_masked, phone)

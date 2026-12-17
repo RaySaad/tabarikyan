@@ -27,6 +27,16 @@ class TestMatching(KpiCase):
         self.assertEqual(account.employee_id, hisham)
         self.assertEqual(account.link_state, 'auto')
 
+    def test_an_employee_of_a_sister_company_links(self):
+        """ملف الموظف في شركةٍ غير شركة المنصة: الإقامة تكفي."""
+        sister = self.env['res.company'].create({'name': 'Sister Co'})
+        marwan = self.Employee.create({
+            'name': 'مروان|2612679106', 'company_id': sister.id})
+        self._staff([KEETA_STAFF])
+        account = self.env['courier.kpi.account'].search(
+            [('external_ref', '=', '421155')])
+        self.assertEqual(account.employee_id, marwan)
+
     def test_the_mobile_settles_two_iqamas_with_the_same_mask(self):
         self._employee('Ali', '2611111106', '0551111190')
         marwan = self._employee('Marwan', '2622222206', '0571234590')

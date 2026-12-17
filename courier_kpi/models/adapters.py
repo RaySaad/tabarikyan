@@ -192,7 +192,18 @@ def clean_text(value):
 _ARABIC_DIGITS = str.maketrans('٠١٢٣٤٥٦٧٨٩', '0123456789')
 
 
-def portal_datetime(value):
+_TIME_FORMATS = (
+    # الإنجليزية في البوابة: «17 Dec 2026 at 13:10:29» (رأيناها في تاريخ
+    # التسجيل)، والعربية: «17/12/2026، 1:10:29 م».
+    '%d %b %Y %H:%M:%S', '%d %b %Y %H:%M', '%d %B %Y %H:%M:%S',
+    '%d %b %Y %I:%M:%S %p', '%b %d %Y %I:%M:%S %p', '%b %d %Y %H:%M:%S',
+    '%d/%m/%Y %I:%M:%S %p', '%d/%m/%Y %I:%M %p', '%d/%m/%Y %H:%M:%S',
+    '%d/%m/%Y %H:%M', '%m/%d/%Y %I:%M:%S %p', '%m/%d/%Y %H:%M:%S',
+    '%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M', '%Y/%m/%d %H:%M:%S',
+)
+
+
+def portal_datetime(value, near=None):
     """«17/12/2026، 12:56:08 م» أو «17/12/2026, 12:56:08 PM» بتوقيت الرياض
     ← datetime بتوقيت UTC بلا منطقة، كما يخزّن أودو. الفارغ None."""
     if value in (None, ''):
@@ -207,22 +218,27 @@ def portal_datetime(value):
     if marker:
         suffix = ' ' + _AMPM[marker.group(1).lower()]
         text = text[:marker.start()].strip()
-    text = text.replace(',', '') + suffix
-    for fmt in ('%d/%m/%Y %I:%M:%S %p', '%d/%m/%Y %I:%M %p',
-                '%d/%m/%Y %H:%M:%S', '%d/%m/%Y %H:%M',
-                '%Y-%m-%d %H:%M:%S', '%Y-%m-%d %H:%M'):
+    text = re.sub(r'\s+at\s+', ' ', text.replace(',', ' '), flags=re.I)
+    text = re.sub(r'\s+', ' ', text).strip() + suffix
+    # 05/12 يوم وشهر أم شهر ويوم؟ اليوم المطلوب يحسم: يُؤخذ أقرب قراءةٍ
+    # إليه (الوردية الليلية تعبر منتصف الليل، فيومٌ قبله أو بعده مقبول).
+    readings = []
+    for fmt in _TIME_FORMATS:
         try:
-            local = dt.datetime.strptime(text, fmt)
+            readings.append(dt.datetime.strptime(text, fmt))
         except ValueError:
             continue
-        return RIYADH.localize(local).astimezone(pytz.utc).replace(
-            tzinfo=None)
-    raise ValueError('Unreadable time: %s' % str(value)[:40])
+    if not readings:
+        raise ValueError('Unreadable time: %s' % str(value)[:40])
+    local = readings[0]
+    if near:
+        local = min(readings, key=lambda r: abs((r.date() - near).days))
+    return RIYADH.localize(local).astimezone(pytz.utc).replace(tzinfo=None)
 
 
-def _safe_time(value):
+def _safe_time(value, near=None):
     try:
-        return portal_datetime(value)
+        return portal_datetime(value, near)
     except ValueError:
         return None
 
@@ -241,8 +257,8 @@ def keeta_attendance(row, day, vals, today=None):
     # وقتٌ لا يُقرأ لا يُسقط الصف: الحضور نفسه يبقى معلوماً من وجود
     # البصمة، ويُترك الوقت فارغاً - خيرٌ من يومٍ كامل يضيع.
     started = bool(clean_text(row.get('startworktime')))
-    check_in = _safe_time(row.get('startworktime'))
-    check_out = _safe_time(row.get('endworktime'))
+    check_in = _safe_time(row.get('startworktime'), day)
+    check_out = _safe_time(row.get('endworktime'), day)
     late_hours = to_number(row.get('arrivelateduration'))
     early_hours = to_number(row.get('leaveearlyduration'))
     today = today or dt.datetime.now(RIYADH).date()

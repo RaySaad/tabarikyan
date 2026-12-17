@@ -112,6 +112,14 @@ class TestAdapters(TransactionCase):
     def test_portal_times_in_english_too(self):
         self.assertEqual(adapters.portal_datetime('17/12/2026, 9:30:17 AM'),
                          dt.datetime(2026, 12, 17, 6, 30, 17))
+        # البوابة بالإنجليزية - وهي لغة متصفح الوكيل: «17 Dec 2026 at 13:10:29»
+        self.assertEqual(adapters.portal_datetime('17 Dec 2026 at 13:10:29'),
+                         dt.datetime(2026, 12, 17, 10, 10, 29))
+        # 12/05 يومٌ أم شهر؟ اليوم المطلوب يحسم.
+        self.assertEqual(
+            adapters.portal_datetime('12/05/2026, 1:10:29 PM',
+                                     near=dt.date(2026, 12, 5)),
+            dt.datetime(2026, 12, 5, 10, 10, 29))
         self.assertIsNone(adapters.portal_datetime(''))
 
     def test_a_row_without_courier_or_date_is_refused(self):
