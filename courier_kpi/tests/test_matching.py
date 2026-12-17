@@ -17,6 +17,16 @@ class TestMatching(KpiCase):
         self.assertEqual(account.employee_id, marwan)
         self.assertEqual(account.link_state, 'auto')
 
+    def test_an_iqama_written_only_in_the_name_still_links(self):
+        """صيغة السداد البنكي «الاسم|الإقامة» ورقم الهوية فارغ."""
+        hisham = self.Employee.create({'name': 'هشام عبده|2615642309'})
+        self.Employee.create({'name': 'آخر|2715642309'})
+        self._staff([dict(KEETA_STAFF, identityId='26******09')])
+        account = self.env['courier.kpi.account'].search(
+            [('external_ref', '=', '421155')])
+        self.assertEqual(account.employee_id, hisham)
+        self.assertEqual(account.link_state, 'auto')
+
     def test_the_mobile_settles_two_iqamas_with_the_same_mask(self):
         self._employee('Ali', '2611111106', '0551111190')
         marwan = self._employee('Marwan', '2622222206', '0571234590')

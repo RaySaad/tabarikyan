@@ -135,6 +135,20 @@ class CourierKpiAccount(models.Model):
         self.write({'employee_id': False})
         return True
 
+    @api.model
+    def _iqama_domain(self, Employee, pattern):
+        """أين تُكتب الإقامة عندنا: رقم الهوية أولاً، ثم آخرُ الاسم.
+
+        طلباتُ الاستقدام في السداد البنكي تُنشئ الموظف باسمٍ صيغته
+        «الاسم|الإقامة» - وموظفٌ أُدخل يدوياً قد يحمل الإقامة في اسمه
+        وحده ورقمُ هويته فارغ. والرمز السعودي للموظف (l10n_sa) إن وُجد.
+        """
+        clauses = [('identification_id', '=like', pattern),
+                   ('name', '=like', '%|' + pattern)]
+        if 'l10n_sa_employee_code' in Employee._fields:
+            clauses.append(('l10n_sa_employee_code', '=like', pattern))
+        return ['|'] * (len(clauses) - 1) + clauses
+
     def _match_employee(self):
         # sudo للبحث وحده: رقم الإقامة محصورٌ بمجموعة الموارد البشرية، ومن
         # يربط المناديب ليس بالضرورة منها - والنتيجة ربطٌ لا كشفُ رقم.
@@ -150,10 +164,10 @@ class CourierKpiAccount(models.Model):
                     ('employee_id', '!=', False),
                     ('id', '!=', acc.id),
                 ]).employee_id
-                candidates = Employee.search([
-                    ('identification_id', '=like', pattern),
-                    ('company_id', 'in', [acc.company_id.id, False]),
-                ]) - taken
+                candidates = Employee.search(
+                    self._iqama_domain(Employee, pattern)
+                    + [('company_id', 'in', [acc.company_id.id, False])]
+                ) - taken
             if len(candidates) > 1 and acc.mobile_masked:
                 narrowed = candidates.filtered(lambda e: any(
                     mobile_matches(acc.mobile_masked, phone)
