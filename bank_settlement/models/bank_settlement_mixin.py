@@ -1459,7 +1459,8 @@ class BankSettlementMixin(models.AbstractModel):
             ))
         # سجل معفى (المحاسب صفّر ضريبته): يُبنى بالإجمالي بلا ضريبة
         # كما كان - فلا تُفرض ضريبة على رسوم حكومية معفاة.
-        taxes = self._get_settlement_taxes() if self.tax_amount else             self.env['account.tax']
+        taxes = (self._get_settlement_taxes() if self.tax_amount
+                 else self.env['account.tax'])
         vals = {
             'move_type': 'in_invoice',
             'partner_id': vendor.id,

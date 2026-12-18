@@ -1,4 +1,7 @@
 # -*- coding: utf-8 -*-
+from datetime import date
+
+from odoo import fields
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 
@@ -251,6 +254,94 @@ class TestAdvanceDisbursement(TransactionCase):
         self.assertTrue(advance.is_prepaid, 'افتراض الاختبار سقط')
         with self.assertRaises(UserError):
             advance.action_disburse(500.0)
+
+
+    # ==================================================================
+    # تاريخ التحويل - كان يُكتب على سطر الدفعة ولا يُكتب على السلفة
+    # ==================================================================
+    def test_the_transfer_date_lands_on_the_advance_not_only_the_line(self):
+        """العمودُ الفارغ في قائمة السلف.
+
+        انتقل الحقلُ من البطاقة إلى المعالج، فكُتب على سطر الدفعة
+        وحدَه - وبقي على السلفة فارغاً أبداً: لا شاشةَ تملؤه ولا كود.
+        """
+        advance = self._approved_advance(1000.0)
+        moved_on = date(2026, 11, 28)
+
+        self.env['bank.settlement.advance.disbursement.wizard'].create({
+            'advance_id': advance.id, 'mode': 'full',
+            'amount': 1000.0, 'date': moved_on,
+            'journal_id': self.journal.id,
+            'linked_account_id': self.dues_account.id,
+            'advance_reason_id': advance.advance_reason_id.id,
+        }).action_confirm()
+
+        self.assertEqual(advance.transfer_date, moved_on)
+
+    def test_the_first_entry_is_dated_by_the_transfer_not_by_today(self):
+        """وهذا أثقلُ من العمود.
+
+        `_get_settlement_move_vals` تقرأ `transfer_date` لتاريخ القيد.
+        وكان فارغاً دائماً، فالدفعةُ الأولى - وهي الوحيدةُ في معظم
+        السلف - تُرحَّل بتاريخ اليوم: حوالةٌ تمّت في نوفمبر يقع قيدُها
+        في ديسمبر، والتاريخُ الذي أدخله المحاسبُ في المعالج يُهمَل.
+        """
+        advance = self._approved_advance(1000.0)
+        moved_on = date(2026, 11, 28)
+
+        self.env['bank.settlement.advance.disbursement.wizard'].create({
+            'advance_id': advance.id, 'mode': 'full',
+            'amount': 1000.0, 'date': moved_on,
+            'journal_id': self.journal.id,
+            'linked_account_id': self.dues_account.id,
+            'advance_reason_id': advance.advance_reason_id.id,
+        }).action_confirm()
+
+        self.assertEqual(advance.move_id.date, moved_on)
+        self.assertEqual(advance.disbursement_ids.date, moved_on,
+                         'سطرُ الدفعة والقيد يجب أن يتفقا')
+
+    def test_each_instalment_entry_carries_its_own_date(self):
+        """والدفعةُ الثانيةُ كانت صحيحةً أصلاً - نُثبّتها لئلا تنكسر
+        مع إصلاح الأولى."""
+        advance = self._approved_advance(1000.0)
+        first, second = date(2026, 11, 10), date(2026, 12, 5)
+
+        for amount, when in ((400.0, first), (600.0, second)):
+            self.env['bank.settlement.advance.disbursement.wizard'].create({
+                'advance_id': advance.id, 'mode': 'partial',
+                'amount': amount, 'date': when,
+                'journal_id': self.journal.id,
+                'linked_account_id': self.dues_account.id,
+                'advance_reason_id': advance.advance_reason_id.id,
+            }).action_confirm()
+
+        payments = advance.disbursement_ids.sorted('id')
+        self.assertEqual(payments[0].move_id.date, first)
+        self.assertEqual(payments[1].move_id.date, second)
+        # والبطاقةُ تحمل تاريخَ آخر دفعة - كما تحمل دفترَها.
+        self.assertEqual(advance.transfer_date, second)
+
+    def test_a_prepaid_advance_stamps_its_transfer_date(self):
+        """المسارُ الجماعيُّ للدفعة المقدَّمة لا يأخذ تاريخاً من أحد،
+        فكان الحقلُ يبقى فارغاً ويبدأ جدولُ الاستهلاك من اليوم ضمناً."""
+        advance = self.env['bank.settlement.advance'].create({
+            'employee_id': self.employee.id,
+            'advance_reason_id': self.reason.id,
+            'amount': 1200.0,
+            'payment_method': 'stc_pay', 'stc_number': '0501234567',
+            'is_prepaid': True, 'prepaid_days': 30,
+        })
+        advance.action_submit_review()
+        advance.action_pm_approve()
+        advance.action_confirm()
+        advance.write({'journal_id': self.journal.id,
+                       'linked_account_id': self.dues_account.id})
+        advance.action_done()
+
+        self.assertEqual(advance.state, 'paid')
+        self.assertEqual(advance.transfer_date,
+                         fields.Date.context_today(advance))
 
 
 @tagged('post_install', '-at_install')

@@ -136,6 +136,16 @@ class BankSettlementAdvance(models.Model):
         # حاجة لمسار ثانٍ - والبطاقة تعرض دفتر آخر دفعة، بينما الحقيقة
         # الكاملة محفوظة على سطر كل دفعة.
         bank_vals = {}
+        # **التاريخ قبل القيد.** لمّا انتقل "تاريخ التحويل" من بطاقة
+        # السلفة إلى معالج الصرف، كُتب على سطر الدفعة ولم يُكتب على
+        # السلفة - فبقي حقلاً يتيماً: يُقرأ في أربعة مواضع ولا يكتبه
+        # سطرٌ واحد. وأثقلُ ما نتج عنه ليس العمود الفارغ في القائمة:
+        # `_get_settlement_move_vals` تقرأ `transfer_date` لتاريخ
+        # القيد، فكانت الدفعة الأولى - وهي الوحيدة في معظم السلف -
+        # تُرحَّل بتاريخ اليوم لا بتاريخ الحوالة، فيقع قيدُ حوالةٍ تمّت
+        # في نوفمبر في ديسمبر، ويُتجاهل ما أدخله المحاسب في المعالج.
+        if date != self.transfer_date:
+            bank_vals['transfer_date'] = date
         if journal and journal != self.journal_id:
             bank_vals['journal_id'] = journal.id
         if account and account != self.linked_account_id:
@@ -560,6 +570,15 @@ class BankSettlementAdvance(models.Model):
             )
             if rec.is_prepaid:
                 # الدفعة المقدمة تحتفظ بمسارها الأصلي كاملاً.
+                # والتاريخ يُختم قبل القيد كما في `_disburse`: هذا
+                # المسار لا يأخذ تاريخاً من أحد، فكان الحقل يبقى
+                # فارغاً ويبدأ جدولُ الاستهلاك من اليوم ضمناً. وختمُه
+                # صراحةً لا يُغيّر الجدول - يُظهر التاريخ في القائمة
+                # ويجعل الضمنيّ مكتوباً. (وتأريخُ صرفٍ مقدَّمٍ بيوم
+                # مضى ما زال غير ممكن - نقصُ ميزةٍ لا عيبُ كود.)
+                if not rec.transfer_date:
+                    rec._write_state(
+                        {'transfer_date': fields.Date.context_today(rec)})
                 rec._ensure_settlement_move_posted()
                 rec._write_state({'state': 'paid'})
                 rec._save_iban_to_employee()
