@@ -12,7 +12,7 @@
 
 **ولا تُمسّ القيودُ المحاسبية.** القيدُ المُرحَّلُ لا يُصحَّح بـSQL،
 وما رُحِّل بتاريخٍ خطأ يُعالَج قراراً محاسبياً لا هجرةً صامتة -
-فيُحصى هنا ويُسجَّل ليُرى.
+ويُسمّيه تقريرُ 19.0.1.47.0 واحداً واحداً.
 """
 import logging
 
@@ -39,23 +39,7 @@ def migrate(cr, version):
     """)
     filled = cr.rowcount
 
-    # والقيودُ التي رُحِّلت بتاريخٍ غير تاريخ حوالتها: تُحصى ولا تُمسّ.
-    cr.execute("""
-        SELECT count(*)
-          FROM bank_settlement_advance_disbursement d
-          JOIN account_move m ON m.id = d.move_id
-         WHERE d.state = 'posted'
-           AND m.state = 'posted'
-           AND m.date <> d.date
-    """)
-    mismatched = cr.fetchone()[0]
-
     if filled:
         _logger.warning(
             'السداد البنكي: مُلئ "تاريخ التحويل" في %d سلفة من سطور '
             'دفعاتها.', filled)
-    if mismatched:
-        _logger.warning(
-            'السداد البنكي: %d قيدَ صرفٍ مُرحَّلٍ تاريخُه يخالف تاريخ '
-            'حوالته - لم تُمسّ. راجعها مع المحاسب: ما بقي داخل شهره '
-            'يُترك، وما عبر شهراً يُعكَس ويُعاد.', mismatched)
