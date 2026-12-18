@@ -1108,6 +1108,61 @@ class BankSettlementMixin(models.AbstractModel):
                 rec._unpost_settlement_move()
             rec._write_state({'state': chosen, 'returned_for_correction': True})
 
+    # ما الذي يحتاج تصحيحاً ← إلى أين يرجع السجل.
+    #
+    # كان المعالج يسأل "إلى أي مرحلة تُرجعه؟" - وهو سؤالٌ عن آلية
+    # النظام لا عن العمل. والمحاسبُ يعرف ما الخطأ ولا يعرف أيَّ مرحلةٍ
+    # تُقابله، فيختار بالحدس: يُسقط اعتماداتٍ بلا داعٍ، أو يُبقي ما كان
+    # يجب إسقاطه فيُعدَّل المبلغُ بلا أن يراه المدير.
+    #
+    # فصار يُسأل عمّا يعرفه، والنظامُ يُترجم. ومعه تصير سياسةُ إعادة
+    # الاعتماد **مفروضةً لا متَّبَعة**: من يحتاج تعديل المبلغ لا يملك
+    # أن يبقى حيث اعتمادُ المدير قائم.
+    CORRECTION_SCOPES = [
+        ('bank', 'بيانات التحويل (التاريخ/البنك/رقم السداد)'),
+        ('amount', 'المبلغ'),
+        ('full', 'بياناتٌ تمسّ الموافقات كلها'),
+    ]
+
+    def _get_correction_targets(self):
+        """المرحلةُ المقابلةُ لكل نطاقِ تصحيح.
+
+        السلسلةُ هنا (draft → under_review → confirmed → done) لها
+        اعتمادٌ واحد، فتعديلُ المبلغ وما يمسّ الموافقات سواء. والسلفة
+        لها اعتمادان فتُجاوزها.
+        """
+        self.ensure_one()
+        return {
+            'bank': self._get_bank_fields_editable_state(),
+            'amount': 'under_review',
+            'full': 'under_review',
+        }
+
+    def _resolve_correction_target(self, scope):
+        """يُترجم النطاق إلى مرحلة، ويرفض بنصٍّ مفهومٍ إن تعذّر."""
+        self.ensure_one()
+        target = self._get_correction_targets().get(scope)
+        if not target:
+            raise UserError(_('اختر ما الذي يحتاج تصحيحاً.'))
+        if target == self.state:
+            # أي: بياناتُ التحويل مفتوحةٌ الآن أصلاً. إرجاعٌ إلى الحالة
+            # نفسها لا معنى له، وقولُ ذلك أنفعُ من رفضٍ غامض.
+            raise UserError(_(
+                'لا حاجة للإرجاع: السجل %(name)s في مرحلة "%(state)s" '
+                'وهذه البيانات قابلة للتعديل الآن مباشرةً من البطاقة.'
+            ) % {'name': self.name,
+                 'state': dict(self._fields['state'].selection).get(
+                     self.state, self.state)})
+        returnable = [code for code, _label in self._get_returnable_stages()]
+        if target not in returnable:
+            raise UserError(_(
+                'لا يمكن إرجاع السجل %(name)s لتصحيح هذا النوع من حالته '
+                'الحالية "%(state)s".'
+            ) % {'name': self.name,
+                 'state': dict(self._fields['state'].selection).get(
+                     self.state, self.state)})
+        return target
+
     def action_return_for_correction(self, target_state=False, reason=False):
         """الزرُّ الواحد: يُجرّب النظيف، فإن تعذّر عكس - ويقول لماذا.
 

@@ -352,6 +352,20 @@ class BankSettlementAdvance(models.Model):
     def _sequence_code(self):
         return 'bank.settlement.advance'
 
+    def _get_correction_targets(self):
+        """للسلفة اعتمادان منفصلان، فلكلِّ نطاقٍ مرحلتُه:
+        - بيانات التحويل: تبقى عند اعتماد المدير العام، فلا يُعاد.
+        - المبلغ: يسقط اعتمادُ المدير العام وحدَه، وتبقى موافقةُ
+          مسؤول المشروع.
+        - ما يمسّ الموافقات: تسقطان معاً.
+        """
+        self.ensure_one()
+        return {
+            'bank': 'approved',
+            'amount': 'pm_approved',
+            'full': 'waiting_approval',
+        }
+
     def _get_correction_editable_fields(self):
         """المبلغُ يُفتح في نافذة التصحيح - **إلا إن كان اعتمادُ المدير
         العام ما زال قائماً**.

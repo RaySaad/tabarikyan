@@ -627,7 +627,7 @@ class TestBankSettlementMixin(TransactionCase):
             default_res_model=gov_fee._name, default_res_id=gov_fee.id,
         ).create({
             'res_model': gov_fee._name, 'res_id': gov_fee.id,
-            'target_state': 'under_review',
+            'correction_scope': 'amount',
             'reason': 'سبب عبر المعالج',
         })
 
@@ -635,7 +635,7 @@ class TestBankSettlementMixin(TransactionCase):
 
         self.assertEqual(gov_fee.state, 'under_review')
 
-    def test_return_wizard_target_state_selection_is_static_regardless_of_context(self):
+    def test_return_wizard_scope_selection_is_static_regardless_of_context(self):
         """ثغرة حقيقية تكررت مرتين في الإنتاج: قائمة "الإرجاع إلى مرحلة"
         كانت تظهر فارغة رغم أن حالة السجل تسمح فعلياً بالإرجاع. جُرِّب
         إصلاحان سابقان فشلا كلاهما (قراءة self.res_model/self.res_id،
@@ -649,15 +649,10 @@ class TestBankSettlementMixin(TransactionCase):
         self.env.context إطلاقاً) - فيجب أن تُرجِع نفس المحتوى دوماً،
         حتى لو استُدعيت على سجل فارغ تماماً بلا أي سياق، تماماً كما
         يفعل fields_get() فعلياً عند فتح المعالج من الواجهة."""
-        empty_recordset = self.env['bank.settlement.return.wizard']
+        selection = self.env['bank.settlement.mixin'].CORRECTION_SCOPES
 
-        selection = empty_recordset._selection_target_state()
-
-        self.assertEqual(selection, [
-            ('under_review', 'تحت المراجعة'),
-            ('pm_approved', 'وافق مسؤول المشروع'),
-            ('waiting_approval', 'بانتظار الموافقة'),
-        ])
+        self.assertEqual([code for code, _label in selection],
+                         ['bank', 'amount', 'full'])
 
     def test_return_wizard_fields_get_never_empty_even_without_any_context(self):
         """محاكاة حقيقية للمسار الفعلي الذي يستخدمه العميل لملء القائمة
@@ -666,14 +661,14 @@ class TestBankSettlementMixin(TransactionCase):
         تماماً كحالة السباق الحقيقية التي وقعت في الإنتاج."""
         fields_data = self.env['bank.settlement.return.wizard'].with_context(
             {}
-        ).fields_get(['target_state'])
+        ).fields_get(['correction_scope'])
 
-        self.assertTrue(fields_data['target_state']['selection'])
+        self.assertTrue(fields_data['correction_scope']['selection'])
 
     def test_advance_return_wizard_allows_choosing_further_stage_directly(self):
-        """السلفة تحديداً: من "تمت الموافقة"، يمكن اختيار "بانتظار
-        الموافقة" مباشرة عبر المعالج (تخطي "وافق مسؤول المشروع")، بدل
-        إلزامية التراجع خطوة واحدة فقط في كل مرة."""
+        """السلفة تحديداً: إسقاط الموافقتين معاً في خطوة - صار
+        يُطلب بوصف الخطأ ("بياناتٌ تمسّ الموافقات كلها") لا باختيار
+        المرحلة، والنظام يُترجمه إلى "بانتظار الموافقة"."""
         advance = self.Advance.create({
             'payment_method': 'stc_pay', 'stc_number': '0501234567',
             'advance_reason_id': self.env.ref(
@@ -689,7 +684,7 @@ class TestBankSettlementMixin(TransactionCase):
             default_res_model=advance._name, default_res_id=advance.id,
         ).create({
             'res_model': advance._name, 'res_id': advance.id,
-            'target_state': 'waiting_approval',
+            'correction_scope': 'full',
             'reason': 'كلا الموافقتين كانتا خاطئتين',
         })
 
@@ -817,7 +812,7 @@ class TestBankSettlementMixin(TransactionCase):
     def test_return_wizard_rejects_invalid_res_model(self):
         wizard = self.env['bank.settlement.return.wizard'].create({
             'res_model': 'res.partner', 'res_id': self.env.user.partner_id.id,
-            'target_state': 'under_review', 'reason': 'محاولة نموذج غير صالح',
+            'correction_scope': 'amount', 'reason': 'محاولة نموذج غير صالح',
         })
         with self.assertRaises(UserError):
             wizard.action_confirm_return()

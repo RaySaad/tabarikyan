@@ -643,3 +643,60 @@ class TestCorrectionPath(TestAdvanceDisbursement):
             target_state='pm_approved', reason='تغيير المبلغ')
         advance.write({'amount': 1200.0})
         self.assertAlmostEqual(advance.amount, 1200.0, places=2)
+
+    # ------------------------------------------------------------------
+    # المعالج يسأل عن الخطأ لا عن المرحلة
+    # ------------------------------------------------------------------
+    def _return_wizard(self, advance, scope, reason='تصحيح'):
+        return self.env['bank.settlement.return.wizard'].create({
+            'res_model': advance._name, 'res_id': advance.id,
+            'correction_scope': scope, 'reason': reason,
+        })
+
+    def test_correcting_bank_data_keeps_the_managers_approval(self):
+        advance = self._approved_advance(1000.0)
+        self._disburse(advance, 1000.0, date(2026, 11, 25), mode='full')
+
+        self._return_wizard(advance, 'bank').action_confirm_return()
+
+        self.assertEqual(advance.state, 'approved')
+
+    def test_correcting_the_amount_drops_the_managers_approval(self):
+        """السياسةُ تصير مفروضةً لا متَّبَعة: من يحتاج تعديل المبلغ لا
+        يملك أن يبقى حيث اعتمادُ المدير قائم."""
+        advance = self._approved_advance(1000.0)
+        self._disburse(advance, 1000.0, date(2026, 11, 25), mode='full')
+
+        self._return_wizard(advance, 'amount').action_confirm_return()
+
+        self.assertEqual(advance.state, 'pm_approved')
+        advance.write({'amount': 1200.0})
+        self.assertAlmostEqual(advance.amount, 1200.0, places=2)
+
+    def test_a_full_correction_drops_both_approvals(self):
+        advance = self._approved_advance(1000.0)
+        self._disburse(advance, 1000.0, date(2026, 11, 25), mode='full')
+
+        self._return_wizard(advance, 'full').action_confirm_return()
+
+        self.assertEqual(advance.state, 'waiting_approval')
+
+    def test_returning_bank_data_from_approved_says_no_need(self):
+        """بياناتُ التحويل مفتوحةٌ في "تمت الموافقة" أصلاً - فقولُ ذلك
+        أنفعُ من رفضٍ غامض."""
+        advance = self._approved_advance(1000.0)
+        with self.assertRaises(UserError):
+            self._return_wizard(advance, 'bank').action_confirm_return()
+
+    def test_the_chatter_records_what_was_corrected(self):
+        """المحادثةُ تُسجّل **ما الذي صُحِّح** لا "أُرجع لمرحلة كذا" -
+        فيُقرأ السجلُّ بعد شهر ويُفهم."""
+        advance = self._approved_advance(1000.0)
+        self._disburse(advance, 1000.0, date(2026, 11, 25), mode='full')
+
+        self._return_wizard(
+            advance, 'bank', reason='التاريخ كان خطأً').action_confirm_return()
+
+        bodies = ' '.join(advance.message_ids.mapped('body'))
+        self.assertIn('بيانات التحويل', bodies)
+        self.assertIn('التاريخ كان خطأً', bodies)
