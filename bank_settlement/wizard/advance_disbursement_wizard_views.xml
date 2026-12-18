@@ -8,6 +8,14 @@
             <field name="arch" type="xml">
                 <form string="صرف السلفة">
                     <field name="advance_id" invisible="1"/>
+                    <field name="disbursement_id" invisible="1"/>
+                    <field name="is_correction" invisible="1"/>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not is_correction">
+                        <b>تصحيح دفعة قائمة.</b> يُعاد قيدُ هذه الدفعة
+                        مسودةً ويُكتب بالقيم الجديدة ويُرحَّل - قيدٌ واحد،
+                        بلا عكسٍ وبلا قيدٍ ثانٍ. وبقيةُ الدفعات لا تُمسّ.
+                    </div>
                     <field name="currency_id" invisible="1"/>
                     <field name="company_id" invisible="1"/>
                     <group>
@@ -18,8 +26,10 @@
                             <field name="undisbursed_amount"/>
                         </group>
                         <group string="هذه الدفعة">
-                            <field name="mode" widget="radio"/>
-                            <field name="amount" readonly="mode == 'full'"/>
+                            <field name="mode" widget="radio"
+                                   invisible="is_correction"/>
+                            <field name="amount"
+                                   readonly="mode == 'full' and not is_correction"/>
                             <field name="date"/>
                             <field name="bank_reference"/>
                         </group>
@@ -39,14 +49,18 @@
                         </group>
                     </group>
                     <div class="alert alert-info" role="alert"
-                         invisible="mode != 'partial'">
+                         invisible="mode != 'partial' or is_correction">
                         الصرف الجزئي يُنشئ قيداً بمبلغ هذه الدفعة وحدها، وتبقى
                         السلفة في "تمت الموافقة" ليبقى زر الصرف متاحاً للدفعة
                         التالية. تُقفل السلفة تلقائياً عند صرف كامل المبلغ.
                     </div>
                     <footer>
                         <button name="action_confirm" type="object"
-                                string="صرف" class="btn-primary"/>
+                                string="صرف" class="btn-primary"
+                                invisible="is_correction"/>
+                        <button name="action_confirm" type="object"
+                                string="تأكيد التصحيح" class="btn-primary"
+                                invisible="not is_correction"/>
                         <button string="إلغاء" class="btn-secondary" special="cancel"/>
                     </footer>
                 </form>

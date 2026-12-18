@@ -16,6 +16,13 @@ class BankSettlementAdvanceDisbursementWizard(models.TransientModel):
         'bank.settlement.advance', string='السلفة', required=True,
         ondelete='cascade',
     )
+    # غيرُ فارغٍ = وضعُ التصحيح: تُعدَّل هذه الدفعة في مكانها بدل
+    # إنشاء دفعةٍ جديدة.
+    disbursement_id = fields.Many2one(
+        'bank.settlement.advance.disbursement', string='الدفعة المصحَّحة',
+        ondelete='cascade', readonly=True,
+    )
+    is_correction = fields.Boolean(compute='_compute_is_correction')
     currency_id = fields.Many2one(related='advance_id.currency_id')
     total_amount = fields.Monetary(
         related='advance_id.total_amount', string='المبلغ المعتمد')
@@ -66,11 +73,19 @@ class BankSettlementAdvanceDisbursementWizard(models.TransientModel):
         help='يحدّده المحاسب وقت الصرف - وهو مقفول على بطاقة السلفة '
              'بعد الاعتماد.')
 
+    @api.depends('disbursement_id')
+    def _compute_is_correction(self):
+        for wizard in self:
+            wizard.is_correction = bool(wizard.disbursement_id)
+
     @api.depends('mode', 'advance_id')
     def _compute_amount(self):
         """"كامل المتاح" يملأ المبلغ ويقفله - فلا يُترك للمحاسب أن يكتب
         رقماً يخالف ما اختاره."""
         for wizard in self:
+            if wizard.disbursement_id:
+                # التصحيحُ يبدأ من مبلغ الدفعة لا من المتاح للصرف.
+                continue
             if wizard.mode == 'full':
                 wizard.amount = wizard.advance_id.undisbursed_amount
             elif not wizard.amount:
@@ -101,6 +116,8 @@ class BankSettlementAdvanceDisbursementWizard(models.TransientModel):
         self.ensure_one()
         if not self.advance_id:
             raise UserError(_('لا توجد سلفة محدَّدة.'))
+        if self.disbursement_id:
+            return self._confirm_correction()
         amount = (
             self.advance_id.undisbursed_amount if self.mode == 'full'
             else self.amount
@@ -109,4 +126,18 @@ class BankSettlementAdvanceDisbursementWizard(models.TransientModel):
             amount, date=self.date, reference=self.bank_reference,
             journal=self.journal_id, reason=self.advance_reason_id,
             account=self.linked_account_id)
+        return {'type': 'ir.actions.act_window_close'}
+
+    def _confirm_correction(self):
+        """تصحيحُ دفعةٍ بعينها - لا صرفُ دفعةٍ جديدة."""
+        self.ensure_one()
+        self.advance_id._check_group(
+            'bank_settlement.group_bank_settlement_manager')
+        self.disbursement_id._qd_correct({
+            'amount': self.amount,
+            'date': self.date,
+            'bank_reference': self.bank_reference,
+            'journal_id': self.journal_id.id,
+            'linked_account_id': self.linked_account_id.id,
+        })
         return {'type': 'ir.actions.act_window_close'}

@@ -314,6 +314,32 @@ class BankSettlementAdvance(models.Model):
                 bank_settlement_disbursement_internal=True).unlink()
         return super()._unpost_settlement_move()
 
+    def _qd_sync_state_after_disbursement(self):
+        """تُعاد قراءةُ الحالة بعد تعديل دفعة.
+
+        المبالغُ تتحدّث نفسها (`disbursed_amount` محسوبٌ من سطور
+        الدفعات)، **لكن الحالة لا** - تُكتب يدوياً في `action_disburse`.
+        فبلا هذا تبقى السلفةُ تقول "تم الصرف" وقد صُحّحت دفعتُها إلى
+        أقلّ، أو تبقى "تمت الموافقة" وقد اكتمل صرفُها.
+        """
+        self.ensure_one()
+        if self.state not in ('approved', 'paid'):
+            return
+        currency = self.currency_id or self.company_id.currency_id
+        complete = currency.is_zero(self.undisbursed_amount)
+        if complete and self.state != 'paid':
+            self._write_state({'state': 'paid'})
+            self.message_post(body=_(
+                'اكتمل صرف السلفة بعد التصحيح: %(total)s.'
+            ) % {'total': self.total_amount})
+        elif not complete and self.state == 'paid':
+            self._write_state({'state': 'approved'})
+            self.message_post(body=_(
+                'عادت السلفة إلى "تمت الموافقة" بعد التصحيح: المصروف '
+                '%(done)s من %(total)s، والمتبقي %(left)s.'
+            ) % {'done': self.disbursed_amount, 'total': self.total_amount,
+                 'left': self.undisbursed_amount})
+
     def action_reverse_and_correct(self, reason=False):
         # القيد الأول يعكسه المِكسِن (move_id)؛ ودفعات الصرف الإضافية لها
         # قيودها الخاصة فتُعكس هنا - وإلا بقي جزء من المال مصروفاً في

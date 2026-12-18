@@ -22,6 +22,11 @@
                     <field name="state" widget="badge"
                            decoration-success="state == 'posted'"
                            decoration-muted="state == 'cancel'"/>
+                    <button name="action_open_correction_wizard"
+                            type="object" icon="fa-pencil"
+                            title="تصحيح هذه الدفعة"
+                            groups="bank_settlement.group_bank_settlement_manager"
+                            invisible="state != 'posted'"/>
                 </list>
             </field>
         </record>
@@ -31,6 +36,17 @@
             <field name="model">bank.settlement.advance.disbursement</field>
             <field name="arch" type="xml">
                 <form string="دفعة صرف" create="false">
+                    <header>
+                        <!-- الزرُّ عند الشيء الخطأ: خطأٌ في دفعةٍ
+                             يُصحَّح فيها، لا بإرجاع السلفة كلِّها
+                             وإعادة إدخال دفعاتها. -->
+                        <button name="action_open_correction_wizard"
+                                type="object" string="تصحيح هذه الدفعة"
+                                class="btn-primary"
+                                groups="bank_settlement.group_bank_settlement_manager"
+                                invisible="state != 'posted'"/>
+                        <field name="state" widget="statusbar"/>
+                    </header>
                     <sheet>
                         <group>
                             <group>
@@ -52,7 +68,6 @@
                                        options="{'no_create': True, 'no_open': True}"/>
                                 <field name="move_id" readonly="1"
                                        options="{'no_create': True}"/>
-                                <field name="state" readonly="1"/>
                             </group>
                         </group>
                     </sheet>

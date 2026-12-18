@@ -700,3 +700,143 @@ class TestCorrectionPath(TestAdvanceDisbursement):
         bodies = ' '.join(advance.message_ids.mapped('body'))
         self.assertIn('بيانات التحويل', bodies)
         self.assertIn('التاريخ كان خطأً', bodies)
+
+
+@tagged('post_install', '-at_install')
+class TestPerInstalmentCorrection(TestAdvanceDisbursement):
+    """تصحيحُ دفعةٍ بعينها دون أخواتها.
+
+    كان تصحيحُ تاريخِ دفعةٍ واحدة يُلزم إرجاعَ السلفة كلِّها وإعادةَ
+    إدخال دفعاتها - والخطأُ في دفعةٍ لا في السلفة. فصار الزرُّ عند
+    الشيء الخطأ.
+    """
+
+    def setUp(self):
+        super().setUp()
+        self.journal2 = self.env['account.journal'].create({
+            'name': 'بنك ثانٍ (دفعات)', 'code': 'TPIB2', 'type': 'bank',
+            'company_id': self.company.id})
+
+    def _two_instalments(self, total=1000.0):
+        advance = self._approved_advance(total)
+        W = self.env['bank.settlement.advance.disbursement.wizard']
+        for amount, journal in ((total / 2, self.journal),
+                                (total / 2, self.journal2)):
+            W.create({
+                'advance_id': advance.id, 'mode': 'partial',
+                'amount': amount, 'date': date(2026, 11, 25),
+                'journal_id': journal.id,
+                'linked_account_id': self.dues_account.id,
+                'advance_reason_id': advance.advance_reason_id.id,
+            }).action_confirm()
+        return advance
+
+    def _correct(self, disbursement, **changes):
+        advance = disbursement.advance_id
+        vals = {
+            'advance_id': advance.id,
+            'disbursement_id': disbursement.id,
+            'mode': 'partial',
+            'amount': disbursement.amount,
+            'date': disbursement.date,
+            'journal_id': disbursement.journal_id.id,
+            'linked_account_id': disbursement.linked_account_id.id,
+            'advance_reason_id': advance.advance_reason_id.id,
+        }
+        vals.update(changes)
+        return self.env[
+            'bank.settlement.advance.disbursement.wizard'
+        ].create(vals).action_confirm()
+
+    # ------------------------------------------------------------------
+    def test_correcting_one_instalment_leaves_its_sister_untouched(self):
+        advance = self._two_instalments()
+        first, second = advance.disbursement_ids.sorted('id')
+        second_date, second_move = second.date, second.move_id
+
+        self._correct(first, date=date(2026, 12, 1))
+
+        self.assertEqual(first.date, date(2026, 12, 1))
+        self.assertEqual(second.date, second_date, 'مُسّت الدفعة الأخرى')
+        self.assertEqual(second.move_id, second_move)
+        self.assertEqual(second.move_id.state, 'posted')
+
+    def test_the_corrected_instalment_keeps_its_own_entry(self):
+        """قيدٌ واحد: يعود مسودةً ويُكتب بالقيم الجديدة ويُرحَّل - بلا
+        عكسٍ وبلا قيدٍ ثانٍ."""
+        advance = self._two_instalments()
+        first = advance.disbursement_ids.sorted('id')[0]
+        original = first.move_id
+
+        self._correct(first, date=date(2026, 12, 1))
+
+        self.assertEqual(first.move_id, original, 'صُنع قيدٌ ثانٍ')
+        self.assertEqual(original.state, 'posted')
+        self.assertEqual(original.date, date(2026, 12, 1))
+        moves = self.env['account.move'].search([
+            ('is_bank_settlement_move', '=', True), ('ref', '=', advance.name)])
+        self.assertEqual(len(moves), 2, 'عددُ القيود تغيّر')
+
+    def test_lowering_an_instalment_reopens_the_advance(self):
+        """المبالغُ تتحدّث نفسها، لكن **الحالة لا** - تُكتب يدوياً عند
+        الصرف. فبلا إعادة قراءتها تبقى السلفةُ تقول "تم الصرف" وقد
+        نقصت مئةُ ريال."""
+        advance = self._two_instalments()
+        first = advance.disbursement_ids.sorted('id')[0]
+        self.assertEqual(advance.state, 'paid')
+
+        self._correct(first, amount=400.0)
+
+        self.assertEqual(advance.state, 'approved')
+        self.assertAlmostEqual(advance.disbursed_amount, 900.0, places=2)
+        self.assertAlmostEqual(advance.undisbursed_amount, 100.0, places=2)
+
+    def test_raising_it_back_closes_the_advance_again(self):
+        advance = self._two_instalments()
+        first = advance.disbursement_ids.sorted('id')[0]
+        self._correct(first, amount=400.0)
+        self.assertEqual(advance.state, 'approved')
+
+        self._correct(first, amount=500.0)
+
+        self.assertEqual(advance.state, 'paid')
+
+    def test_a_correction_cannot_exceed_the_approved_amount(self):
+        """تصحيحُ دفعةٍ ليس باباً خلفياً لصرف ما لم يعتمده المدير."""
+        advance = self._two_instalments()
+        first = advance.disbursement_ids.sorted('id')[0]
+
+        with self.assertRaises(UserError):
+            self._correct(first, amount=900.0)
+
+    def test_a_cancelled_instalment_cannot_be_corrected(self):
+        advance = self._two_instalments()
+        first = advance.disbursement_ids.sorted('id')[0]
+        first._reverse('إلغاء')
+
+        with self.assertRaises(UserError):
+            first.action_open_correction_wizard()
+
+    def test_the_card_follows_the_latest_instalment_not_the_corrected_one(self):
+        """وإلا بدا على البطاقة دفترُ دفعةٍ قديمةٍ بعد تصحيحها - خلافَ
+        ما استقرّ عليه التصميم."""
+        advance = self._two_instalments()
+        first, second = advance.disbursement_ids.sorted('id')
+
+        self._correct(first, date=date(2026, 11, 1))
+
+        self.assertEqual(advance.transfer_date, second.date)
+        self.assertEqual(advance.journal_id, second.journal_id)
+
+    def test_the_books_still_balance_after_a_correction(self):
+        advance = self._two_instalments()
+        first = advance.disbursement_ids.sorted('id')[0]
+
+        self._correct(first, amount=400.0, date=date(2026, 12, 1))
+
+        posted = self.env['account.move'].search([
+            ('is_bank_settlement_move', '=', True), ('ref', '=', advance.name),
+            ('state', '=', 'posted')])
+        self.assertAlmostEqual(
+            sum(posted.mapped(lambda m: sum(m.line_ids.mapped('debit')))),
+            900.0, places=2)
