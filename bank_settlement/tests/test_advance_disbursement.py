@@ -226,14 +226,21 @@ class TestAdvanceDisbursement(TransactionCase):
             'بقيت دفعات صرف قائمة بعد إلغاء التنفيذ')
         self.assertEqual(advance.disbursed_amount, 0.0)
 
-    def test_return_for_correction_refused_after_several_disbursements(self):
-        """الإرجاع للتصحيح يعيد قيداً واحداً لمسودة - لا معنى له مع عدة
-        قيود، فيُمنع بنص واضح بدل أن يترك البقية مرحَّلة."""
+    def test_return_for_correction_now_handles_several_disbursements(self):
+        """كان يُمنع بنصٍّ واضح: "صُرفت على دفعات - استخدم إلغاء
+        التنفيذ". والمنعُ لم يكن مبدأً بل قصوراً - المِكسِن يعرف قيداً
+        واحداً، وقيودُ الدفعات الإضافية لم يكن أحدٌ يُرجعها. فصار
+        يُرجع الأول ويُلغي الباقي، فلا تبقى دفعةٌ مرحَّلةٌ خلفه."""
         advance = self._approved_advance()
         self._wizard(advance, 'partial', 500.0)
         self._wizard(advance, 'partial', 1000.0)
-        with self.assertRaises(UserError):
-            advance._unpost_settlement_move()
+
+        advance._unpost_settlement_move()
+
+        self.assertFalse(
+            advance.disbursement_ids.filtered(lambda d: d.state == 'posted'),
+            'بقيت دفعةٌ مرحَّلة بعد الإرجاع')
+        self.assertEqual(advance.move_id.state, 'draft')
 
     def test_prepaid_advance_cannot_be_split(self):
         """جدول الدفعة المقدمة يُبنى من كامل المبلغ وقت الصرف."""
@@ -500,3 +507,139 @@ class TestDisbursementJournalAndReason(TestAdvanceDisbursement):
         payments = advance.disbursement_ids.sorted('id')
         self.assertEqual(payments[0].linked_account_id, self.dues_account)
         self.assertEqual(payments[1].linked_account_id, other)
+
+
+@tagged('post_install', '-at_install')
+class TestCorrectionPath(TestAdvanceDisbursement):
+    """مسار التصحيح بعد الصرف - زرٌّ واحد، وقيدٌ واحد.
+
+    كان على المحاسب أن يختار بين "إرجاع للتصحيح" و"إلغاء التنفيذ
+    وتصحيح"، والفرقُ بينهما تقنيٌّ لا يعرفه: هل الفترةُ مقفلة؟ وهل
+    الدفترُ مُؤمَّن؟ فاختار الثاني، فتراكمت القيودُ العكسية - سبعةُ
+    قيودٍ على سلفةٍ واحدةٍ في الواقع.
+    """
+
+    def _second_journal(self):
+        return self.env['account.journal'].create({
+            'name': 'بنك ثانٍ (اختبار)', 'code': 'TCB2', 'type': 'bank',
+            'company_id': self.company.id})
+
+    def _disburse(self, advance, amount, when, journal=None, mode='partial'):
+        self.env['bank.settlement.advance.disbursement.wizard'].create({
+            'advance_id': advance.id, 'mode': mode, 'amount': amount,
+            'date': when, 'journal_id': (journal or self.journal).id,
+            'linked_account_id': self.dues_account.id,
+            'advance_reason_id': advance.advance_reason_id.id,
+        }).action_confirm()
+
+    # ------------------------------------------------------------------
+    def test_correcting_a_two_instalment_advance_is_no_longer_refused(self):
+        """الرسالةُ التي أوقفت المستخدم: "صُرفت على 2 دفعات - استخدم
+        إلغاء التنفيذ". والرفضُ لم يكن مبدأً بل قصوراً."""
+        advance = self._approved_advance(1000.0)
+        self._disburse(advance, 500.0, date(2026, 11, 25))
+        self._disburse(advance, 500.0, date(2026, 11, 25),
+                       journal=self._second_journal())
+        self.assertEqual(advance.state, 'paid')
+
+        advance.action_return_for_correction(
+            target_state='approved', reason='تصحيح التاريخ')
+
+        self.assertEqual(advance.state, 'approved')
+
+    def test_the_corrected_entry_carries_the_new_date(self):
+        """جوهرُ الشكوى: "تاريخ المحاسبة يبقى كالقديم"."""
+        advance = self._approved_advance(1000.0)
+        self._disburse(advance, 1000.0, date(2026, 11, 25), mode='full')
+        advance.action_return_for_correction(
+            target_state='approved', reason='تصحيح')
+        self._disburse(advance, 1000.0, date(2026, 12, 16), mode='full')
+
+        self.assertEqual(advance.move_id.state, 'posted')
+        self.assertEqual(advance.move_id.date, date(2026, 12, 16))
+
+    def test_the_correction_reuses_the_draft_and_leaves_no_orphan(self):
+        """كان الصرفُ يرى الرابطَ موجوداً فيصنع قيداً ثانياً، وتبقى
+        المسودةُ معلَّقةً والسلفةُ مربوطةً بها - فيفتح زرُّ القيد
+        الورقةَ الملغاة بتاريخها القديم."""
+        advance = self._approved_advance(1000.0)
+        self._disburse(advance, 1000.0, date(2026, 11, 25), mode='full')
+        first_move = advance.move_id
+        advance.action_return_for_correction(
+            target_state='approved', reason='تصحيح')
+        self._disburse(advance, 1000.0, date(2026, 12, 16), mode='full')
+
+        self.assertEqual(advance.move_id, first_move,
+                         'صُنع قيدٌ ثانٍ بدل استعمال المسودة')
+        drafts = self.env['account.move'].search([
+            ('is_bank_settlement_move', '=', True),
+            ('ref', '=', advance.name), ('state', '=', 'draft')])
+        self.assertFalse(drafts, 'بقيت مسودةٌ معلَّقة')
+
+    def test_the_extra_entry_is_cancelled_not_deleted(self):
+        """حذفُ قيد سدادٍ ممنوعٌ منعاً مطلقاً (حادثةٌ حقيقية: قيدُ سلفةٍ
+        اختفى وسجلُّه يقول "تم الصرف") - فيُلغى ويبقى مرئياً."""
+        advance = self._approved_advance(1000.0)
+        self._disburse(advance, 500.0, date(2026, 11, 25))
+        self._disburse(advance, 500.0, date(2026, 11, 25),
+                       journal=self._second_journal())
+        extra = (advance.disbursement_ids
+                 .filtered(lambda d: d.move_id != advance.move_id).move_id)
+
+        advance.action_return_for_correction(
+            target_state='approved', reason='تصحيح')
+
+        self.assertTrue(extra.exists(), 'حُذف القيد بدل أن يُلغى')
+        self.assertEqual(extra.state, 'cancel')
+
+    def test_the_books_balance_after_a_full_correction_cycle(self):
+        """القياسُ الذي يهمّ: ألفٌ صُرفت، فأُعيدت، فصُرفت - الدفاترُ
+        تقول ألفاً لا ثلاثة آلاف."""
+        advance = self._approved_advance(1000.0)
+        self._disburse(advance, 500.0, date(2026, 11, 25))
+        self._disburse(advance, 500.0, date(2026, 11, 25),
+                       journal=self._second_journal())
+        advance.action_return_for_correction(
+            target_state='approved', reason='تصحيح')
+        self._disburse(advance, 1000.0, date(2026, 12, 16), mode='full')
+
+        moves = self.env['account.move'].search([
+            ('is_bank_settlement_move', '=', True), ('ref', '=', advance.name)])
+        posted = moves.filtered(lambda m: m.state == 'posted')
+        self.assertAlmostEqual(
+            sum(posted.mapped(lambda m: sum(m.line_ids.mapped('debit')))),
+            1000.0, places=2)
+
+    # ------------------------------------------------------------------
+    def test_correcting_the_bank_data_does_not_need_a_new_approval(self):
+        """سياسةٌ قرّرها صاحبُ العمل: تصحيحُ التاريخ أو البنك لا يمسّ ما
+        اعتمده المدير العام - اعتمد مبلغاً لموظف، وكلاهما كما هو.
+
+        وكان الإرجاعُ ينزل دائماً إلى ما قبل اعتماده، بينما "إلغاء
+        التنفيذ" يُبقيها عند "تمت الموافقة" - فكان النظامُ يُكلّف
+        الطريقَ النظيف اعتماداً جديداً ويُعفي الأفوضى."""
+        advance = self._approved_advance(1000.0)
+        self._disburse(advance, 1000.0, date(2026, 11, 25), mode='full')
+
+        self.assertEqual(advance._get_returnable_stages()[0][0], 'approved',
+                         '"تمت الموافقة" ليست الوجهة الافتراضية')
+
+        advance.action_return_for_correction(reason='تصحيح التاريخ')
+        self.assertEqual(advance.state, 'approved')
+
+    def test_changing_the_amount_still_goes_back_to_the_manager(self):
+        """وما مسَّ قرارَ المدير يعود إليه: المبلغُ مقفولٌ في "تمت
+        الموافقة"، فمن أراد تغييره نزل إلى "وافق مسؤول المشروع" -
+        والقفلُ نفسُه يفرض ذلك بلا شرطٍ جديد."""
+        advance = self._approved_advance(1000.0)
+        self._disburse(advance, 1000.0, date(2026, 11, 25), mode='full')
+        advance.action_return_for_correction(
+            target_state='approved', reason='تصحيح')
+
+        with self.assertRaises(UserError):
+            advance.write({'amount': 1200.0})
+
+        advance.action_return_for_correction(
+            target_state='pm_approved', reason='تغيير المبلغ')
+        advance.write({'amount': 1200.0})
+        self.assertAlmostEqual(advance.amount, 1200.0, places=2)

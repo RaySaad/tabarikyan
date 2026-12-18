@@ -1108,6 +1108,41 @@ class BankSettlementMixin(models.AbstractModel):
                 rec._unpost_settlement_move()
             rec._write_state({'state': chosen, 'returned_for_correction': True})
 
+    def action_return_for_correction(self, target_state=False, reason=False):
+        """الزرُّ الواحد: يُجرّب النظيف، فإن تعذّر عكس - ويقول لماذا.
+
+        كان في الشاشة زرّان، والسؤالُ الذي يفرّق بينهما تقنيٌّ لا يعرف
+        المحاسبُ جوابه: هل الفترةُ المحاسبيةُ مقفلة؟ وهل الدفترُ
+        مُؤمَّنٌ بالتجزئة؟ فيختار بالحدس، فتتراكم قيودٌ عكسيةٌ حيث كان
+        إلغاءُ الترحيل ممكناً - وقع فعلاً: سبعةُ قيودٍ على سلفةٍ تحتاج
+        واحداً.
+
+        فصار النظامُ هو من يُجرّب: إلغاءُ الترحيل أولاً داخل حاجز، فإن
+        رفضته أودو رُدَّ ما جرى وعُكس القيدُ بدلاً منه - ويُكتب سببُ
+        أودو نفسُه في المحادثة، فلا يُخفى **لماذا** اختُلف المسار.
+
+        والالتقاطُ محصورٌ بحالة الإتمام: ما دونها لا قيدَ فيه، فأيُّ
+        خطأ هناك خطأٌ حقيقيٌّ يجب أن يظهر لا أن يُبتلع.
+        """
+        for rec in self:
+            if rec.state != rec._get_done_state():
+                rec.action_return_to_previous_stage(
+                    target_state=target_state, reason=reason)
+                continue
+            try:
+                with rec.env.cr.savepoint():
+                    rec.action_return_to_previous_stage(
+                        target_state=target_state, reason=reason)
+                continue
+            except UserError as error:
+                blocked = str(error)
+            rec.action_reverse_and_correct(reason=reason)
+            rec.message_post(body=_(
+                'تعذّر إلغاء ترحيل القيد، فعُكس بدلاً منه. سببُ المنع: '
+                '%(why)s'
+            ) % {'why': blocked})
+        return True
+
     def action_open_reject_wizard(self):
         """يفتح معالج "رفض" (يفرض تسجيل السبب) - الزر في الواجهة يستدعي
         هذه الدالة بدل action_reject مباشرة."""

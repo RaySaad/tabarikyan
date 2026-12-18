@@ -74,9 +74,14 @@
                                 type="object" class="btn-primary"
                                 groups="bank_settlement.group_bank_settlement_reviewer"
                                 invisible="state != 'approved'"/>
-                        <button name="action_open_reverse_wizard" string="إلغاء التنفيذ وتصحيح"
-                                type="object" groups="bank_settlement.group_bank_settlement_manager"
-                                invisible="state != 'paid'"/>
+                        <!-- "إلغاء التنفيذ وتصحيح" لم يعد زراً: صار
+                             الاحتياط الذي يلجأ إليه "إرجاع للتصحيح"
+                             تلقائياً حين تمنع أودو إلغاء الترحيل (فترة
+                             مقفلة أو دفتر مُؤمَّن بالتجزئة). وإبقاؤه
+                             زراً كان يسأل المحاسب سؤالاً تقنياً لا
+                             يعرف جوابه، فيختار العكس حيث كان إلغاء
+                             الترحيل ممكناً - وتتراكم قيود بلا داع.
+                             والآلية باقية ومغطاة باختباراتها. -->
                         <button name="action_open_return_wizard" string="إرجاع للتصحيح"
                                 type="object" groups="bank_settlement.group_bank_settlement_manager"
                                 invisible="state not in ('pm_approved', 'approved', 'paid')"/>

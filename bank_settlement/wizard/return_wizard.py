@@ -75,7 +75,10 @@ class BankSettlementReturnWizard(models.TransientModel):
         if self.res_model not in self._VALID_RES_MODELS:
             raise UserError('نموذج غير صالح.')
         record = self.env[self.res_model].browse(self.res_id)
-        record.action_return_to_previous_stage(
+        # `_for_correction` لا `_to_previous_stage`: الأولى تُجرّب إلغاء
+        # الترحيل، فإن منعته أودو عكست القيد بدلاً منه وقالت لماذا -
+        # فلا يُسأل المحاسب سؤالاً تقنياً ولا يبقى زرٌّ ثانٍ للعكس.
+        record.action_return_for_correction(
             target_state=self.target_state, reason=self.reason,
         )
         return {'type': 'ir.actions.act_window_close'}

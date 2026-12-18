@@ -153,7 +153,13 @@ class BankSettlementAdvance(models.Model):
         if bank_vals:
             self._write_state(bank_vals)
         scoped = self.with_context(bank_settlement_disbursement_amount=amount)
-        if not self.move_id:
+        # المسودةُ تُستعمَل لا تُهجَر. كان الشرط `not self.move_id` وحدَه،
+        # فبعد "إرجاع للتصحيح" - وهو يُعيد القيد مسودةً ويُبقي الرابط
+        # عليه - يُرى الرابطُ موجوداً فيُصنع قيدٌ ثانٍ، وتبقى المسودةُ
+        # معلَّقةً والسلفةُ مربوطةً بها. فيفتح زرُّ "القيد المحاسبي"
+        # الورقةَ الملغاةَ بتاريخها القديم، ويعكس "إلغاء التنفيذ"
+        # مسودةً فارغةً ويترك المالَ مصروفاً.
+        if not self.move_id or self.move_id.sudo().state == 'draft':
             scoped._ensure_settlement_move_posted()
             move = self.move_id
         else:
@@ -269,23 +275,42 @@ class BankSettlementAdvance(models.Model):
         return super().action_view_move()
 
     def _unpost_settlement_move(self):
-        """الإرجاع للتصحيح من "تم الصرف" يعيد قيداً واحداً لمسودة - ولا
-        معنى له حين تكون السلفة صُرفت على عدة دفعات بعدة قيود: ستبقى
-        البقية مرحَّلة بينما السجل يقول إنه عاد للتصحيح."""
+        """يُعيد قيود **كل** الدفعات إلى مسودة، ويحذف سطورها ليُعاد
+        بناؤها عند الصرف من جديد.
+
+        كان يرفض السلفة المصروفة على أكثر من دفعة ويدفع صاحبها إلى
+        "إلغاء التنفيذ وتصحيح" - أي إلى قيدٍ عكسيٍّ لكل دفعة. فتصحيحُ
+        تاريخٍ واحد كان يُخلّف أربعة قيود. والرفضُ لم يكن مبدأً بل
+        قصوراً: المِكسِن يعرف قيداً واحداً (move_id)، وقيودُ الدفعات
+        الإضافية لم يكن أحدٌ يُرجعها.
+
+        وقيدُ الدفعة الأولى هو move_id نفسه، فيتركه للمِكسِن ولا
+        يُرجعه مرتين.
+        """
+        internal = {'bank_settlement_internal_move_write': INTERNAL}
         for rec in self:
             posted = rec.disbursement_ids.filtered(lambda d: d.state == 'posted')
-            if len(posted) > 1:
-                raise UserError(_(
-                    'هذه السلفة صُرفت على %(count)s دفعات بقيود منفصلة - '
-                    'استخدم "إلغاء التنفيذ وتصحيح" (يعكس كل الدفعات) بدل '
-                    '"إرجاع للتصحيح".'
-                ) % {'count': len(posted)})
-            # دفعة واحدة: يُحذف سطرها ليُعاد إنشاؤه عند الصرف من جديد،
-            # تماماً كما كان السلوك قبل الصرف على دفعات.
-            posted.with_context(
+            first = posted.filtered(lambda d: d.move_id == rec.move_id)
+            extra = posted - first
+            # قيودُ الدفعات الإضافية **تُلغى ولا تُحذف**: حذفُ قيد سدادٍ
+            # ممنوعٌ منعاً مطلقاً في account_move.py، وسببُه حادثةٌ
+            # حقيقية - قيدُ سلفةٍ اختفى من الدفاتر وسجلُّه يقول "تم
+            # الصرف". والملغى يبقى مرئياً بلا أثرٍ محاسبيّ، وهو ما
+            # يأمر به نصُّ الحارس نفسه.
+            extra_moves = extra.mapped('move_id').filtered(lambda m: m)
+            extra_moves.sudo().with_context(**internal).button_draft()
+            extra_moves.sudo().with_context(**internal).button_cancel()
+            # وسطورُها تُلغى لا تُحذف، فيبقى أثرُ ما جرى مقروءاً.
+            extra.with_context(
                 bank_settlement_disbursement_internal=True,
             ).write({'state': 'cancel'})
-            posted.with_context(
+            # أما سطرُ الدفعة الأولى فيُحذف: قيدُها هو move_id، وسيُعاد
+            # استعمالُه وكتابتُه عند الصرف من جديد - فسطرٌ يشير إلى قيدٍ
+            # صار لدفعةٍ أخرى أسوأُ من لا سطر.
+            first.with_context(
+                bank_settlement_disbursement_internal=True,
+            ).write({'state': 'cancel'})
+            first.with_context(
                 bank_settlement_disbursement_internal=True).unlink()
         return super()._unpost_settlement_move()
 
@@ -326,6 +351,26 @@ class BankSettlementAdvance(models.Model):
 
     def _sequence_code(self):
         return 'bank.settlement.advance'
+
+    def _get_correction_editable_fields(self):
+        """المبلغُ يُفتح في نافذة التصحيح - **إلا إن كان اعتمادُ المدير
+        العام ما زال قائماً**.
+
+        صار الإرجاعُ من "تم الصرف" يقف افتراضاً عند "تمت الموافقة" حتى
+        لا يُكلَّف تصحيحُ تاريخٍ أو بنكٍ اعتماداً جديداً. ونافذةُ
+        التصحيح تفتح المبلغَ لمن أُرجع سجلُّه أياً كانت وجهتُه - فكان
+        المعنى: يُرجَع السجلُّ بحجّة تصحيح التاريخ، ثم يُغيَّر المبلغُ
+        في الطريق، ويُصرف بلا أن يراه المدير. أي أن تسهيلَ الطريق
+        النظيف كان سيفتح باباً لم يكن مفتوحاً.
+
+        فالقاعدةُ صارت صريحة: **ما مسَّ قرارَ المدير يعود إليه.** مَن
+        أراد تغييرَ المبلغ ينزل إلى "وافق مسؤول المشروع"، فيسقط اعتمادُ
+        المدير العام ويعود الأمرُ إليه. ومن أراد تصحيحَ البيانات
+        البنكية وحدها يبقى عند "تمت الموافقة" بلا إعادة اعتماد.
+        """
+        if self.state == 'approved':
+            return []
+        return super()._get_correction_editable_fields()
 
     def _get_locked_fields_after_approval(self):
         return super()._get_locked_fields_after_approval() + [
@@ -426,7 +471,24 @@ class BankSettlementAdvance(models.Model):
         # من "تم الصرف" أيضاً: يعود لما قبل اعتماد المدير العام (أو أبعد
         # لما قبل موافقة مسؤول المشروع)، ويعود قيدها لمسودة ليقبل
         # التصحيح - انظر _unpost_settlement_move في الـ mixin.
-        if self.state in ('approved', 'paid'):
+        if self.state == 'paid':
+            # "تمت الموافقة" أولاً وافتراضاً: تصحيحُ التاريخ أو البنك أو
+            # رقم السداد **لا يمسّ ما اعتمده المدير العام** - اعتمد مبلغاً
+            # لموظف، وكلاهما كما هو. وكان الإرجاعُ ينزل بها إلى ما قبل
+            # اعتماده دائماً، بينما "إلغاء التنفيذ" يُبقيها عند "تمت
+            # الموافقة" - فكان النظامُ يُكلّف الطريقَ النظيف اعتماداً
+            # جديداً ويُعفي الطريقَ الذي يُخلّف قيوداً عكسية، فاختير
+            # الأفوضى لأنه الأقصر.
+            # ومن أراد تعديل **المبلغ** نزل إلى "وافق مسؤول المشروع":
+            # المبلغ مقفول في "تمت الموافقة" (_get_locked_fields_after_
+            # approval)، فالقفلُ نفسُه يفرض عودةَ المدير العام حين
+            # يتغيّر ما اعتمده - بلا شرطٍ جديد يُكتب.
+            return [
+                ('approved', selection.get('approved')),
+                ('pm_approved', selection.get('pm_approved')),
+                ('waiting_approval', selection.get('waiting_approval')),
+            ]
+        if self.state == 'approved':
             return [
                 ('pm_approved', selection.get('pm_approved')),
                 ('waiting_approval', selection.get('waiting_approval')),
