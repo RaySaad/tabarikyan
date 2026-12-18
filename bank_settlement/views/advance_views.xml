@@ -13,6 +13,9 @@
                     <field name="employee_id" options="{'no_create': True, 'no_open': True}"/>
                     <field name="residency_number"/>
                     <field name="employee_category"/>
+                    <field name="employee_sponsorship" widget="badge" optional="show"
+                           decoration-info="employee_sponsorship == 'freelancer'"
+                           decoration-success="employee_sponsorship == 'sponsored'"/>
                     <field name="advance_reason_id" options="{'no_create': True, 'no_open': True}"/>
                     <field name="amount" sum="الإجمالي"/>
                     <field name="state" widget="badge"
@@ -156,6 +159,10 @@
                             <group string="بيانات الموظف">
                                 <field name="employee_id" required="1"
                                        readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
+                                <field name="employee_sponsorship" widget="badge"
+                                       decoration-info="employee_sponsorship == 'freelancer'"
+                                       decoration-success="employee_sponsorship == 'sponsored'"
+                                       invisible="not employee_sponsorship"/>
                                 <field name="residency_number"/>
                                 <field name="employee_category" readonly="state != 'draft'"/>
                                 <field name="company_id" groups="base.group_multi_company" readonly="1" options="{'no_create': True, 'no_open': True}"/>

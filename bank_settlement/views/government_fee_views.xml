@@ -16,6 +16,9 @@
                     <field name="employee_id" options="{'no_create': True, 'no_open': True}"/>
                     <field name="residency_number"/>
                     <field name="transfer_date"/>
+                    <field name="employee_sponsorship" widget="badge" optional="show"
+                           decoration-info="employee_sponsorship == 'freelancer'"
+                           decoration-success="employee_sponsorship == 'sponsored'"/>
                     <field name="amount" sum="الإجمالي"/>
                     <field name="state" widget="badge"
                            decoration-success="state == 'done'"
@@ -135,6 +138,10 @@
                                 <field name="employee_id"
                                        required="not recruitment_request_id and not import_request_id"
                                        readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
+                                <field name="employee_sponsorship" widget="badge"
+                                       decoration-info="employee_sponsorship == 'freelancer'"
+                                       decoration-success="employee_sponsorship == 'sponsored'"
+                                       invisible="not employee_sponsorship"/>
                                 <field name="residency_number"/>
                                 <field name="partner_id" readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
                                 <field name="company_id" groups="base.group_multi_company" readonly="1" options="{'no_create': True, 'no_open': True}"/>

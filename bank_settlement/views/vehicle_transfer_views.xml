@@ -103,6 +103,10 @@
                                        readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
                                 <field name="employee_id"
                                        readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
+                                <field name="employee_sponsorship" widget="badge"
+                                       decoration-info="employee_sponsorship == 'freelancer'"
+                                       decoration-success="employee_sponsorship == 'sponsored'"
+                                       invisible="not employee_sponsorship"/>
                                 <field name="employee_partner_id" invisible="1"/>
                                 <field name="vehicle_id"
                                        readonly="state != 'draft'"

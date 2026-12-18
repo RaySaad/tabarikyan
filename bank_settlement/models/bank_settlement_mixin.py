@@ -74,6 +74,43 @@ class BankSettlementMixin(models.AbstractModel):
     # لا عقد ولا مسير رواتب، واسترداد سلفته يكون بخصمها من مستحقاته عن
     # عمله لا من راتب. الحقل وصفي بحت (لا منطق يتفرّع عليه)، فالتمييز
     # هنا للفرز والتقارير وللمحاسب حين يختار "الحساب المرتبط".
+    # حالةُ المندوب - تُقرأ من سجلّه لا تُكتب هنا.
+    #
+    # "نوع الموظف" أدناه تصنيفٌ يدويٌّ للفرز، ولا يُملأ تلقائياً إلا
+    # للمتعاون - فمن كان على كفالةٍ يبقى حقلُه **فارغاً**، فلا يدري
+    # المحاسبُ أفارغٌ لأنه على كفالة أم لأن أحداً نسي أن يملأه. وليس
+    # في قائمته قيمةٌ اسمُها "كفالة" أصلاً.
+    #
+    # وهذا حقلٌ آخر غرضُه واحد: أن تُرى الحالةُ لحظةَ اختيار المندوب.
+    # ومحسوبٌ غيرُ مخزَّن عمداً - فلا يَقدُم: متعاونٌ عاد بكفالةٍ تتبعه
+    # قراءتُه من تلقائها، ولو خُزِّنت لجمّدت حقيقةً انتهت.
+    #
+    # و`compute_sudo`: `is_freelancer` من recruitment_workflow وليس في
+    # hr.employee.public، فمستخدمُ السداد البنكي بلا عضوية مجموعة
+    # الموارد البشرية كان يتلقّى AccessError بمجرد اختيار موظف - وهي
+    # ثغرةٌ وقعت فعلاً هنا من قبل (انظر _onchange_employee_id).
+    employee_sponsorship = fields.Selection(
+        selection=[
+            ('freelancer', 'متعاون (فريلانسر)'),
+            ('sponsored', 'على كفالة الشركة'),
+        ],
+        string='حالة المندوب', compute='_compute_employee_sponsorship',
+        compute_sudo=True,
+        help='تُقرأ من سجلّ الموظف مباشرةً ولا تُكتب هنا - فلا تتعارض '
+             'معه أبداً.',
+    )
+
+    @api.depends('employee_id', 'employee_id.is_freelancer')
+    def _compute_employee_sponsorship(self):
+        for rec in self:
+            employee = rec.employee_id
+            if not employee:
+                rec.employee_sponsorship = False
+            elif 'is_freelancer' in employee._fields and employee.is_freelancer:
+                rec.employee_sponsorship = 'freelancer'
+            else:
+                rec.employee_sponsorship = 'sponsored'
+
     employee_category = fields.Selection(
         selection=[
             ('full_time_rep', 'Full Time مندوب'),

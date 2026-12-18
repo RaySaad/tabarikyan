@@ -1011,3 +1011,85 @@ class TestForgedContextIsRefused(TestAdvanceDisbursement):
         self.assertEqual(instalment.move_id.state, 'posted')
         self.assertAlmostEqual(
             sum(instalment.move_id.line_ids.mapped('debit')), 800.0, places=2)
+
+
+@tagged('post_install', '-at_install')
+class TestSponsorshipIndicator(TestAdvanceDisbursement):
+    """حالةُ المندوب تُرى لحظةَ اختياره.
+
+    "نوع الموظف" تصنيفٌ يدويّ لا يُملأ تلقائياً إلا للمتعاون - فمن
+    كان على كفالةٍ يبقى حقلُه فارغاً، ولا يدري المحاسبُ أفارغٌ لأنه
+    على كفالة أم لأن أحداً نسي أن يملأه.
+    """
+
+    def _advance_for(self, employee):
+        return self.env['bank.settlement.advance'].create({
+            'employee_id': employee.id,
+            'advance_reason_id': self.reason.id,
+            'amount': 100.0,
+            'payment_method': 'stc_pay', 'stc_number': '0501234567',
+        })
+
+    def test_a_freelancer_shows_as_freelancer(self):
+        self.employee.is_freelancer = True
+        advance = self._advance_for(self.employee)
+        self.assertEqual(advance.employee_sponsorship, 'freelancer')
+
+    def test_anyone_else_shows_as_sponsored(self):
+        self.employee.is_freelancer = False
+        advance = self._advance_for(self.employee)
+        self.assertEqual(advance.employee_sponsorship, 'sponsored')
+
+    def test_it_is_empty_without_an_employee(self):
+        advance = self.env['bank.settlement.advance'].create({
+            'advance_reason_id': self.reason.id, 'amount': 100.0,
+            'payment_method': 'stc_pay', 'stc_number': '0501234567',
+        })
+        self.assertFalse(advance.employee_sponsorship)
+
+    def test_it_follows_the_employee_and_never_goes_stale(self):
+        """محسوبٌ غيرُ مخزَّن عمداً: متعاونٌ عاد بكفالةٍ تتبعه قراءتُه
+        من تلقائها، ولو خُزِّنت لجمّدت حقيقةً انتهت."""
+        self.employee.is_freelancer = True
+        advance = self._advance_for(self.employee)
+        self.assertEqual(advance.employee_sponsorship, 'freelancer')
+
+        self.employee.is_freelancer = False
+        advance.invalidate_recordset(['employee_sponsorship'])
+
+        self.assertEqual(advance.employee_sponsorship, 'sponsored')
+
+    def test_a_settlement_user_without_hr_rights_can_read_it(self):
+        """`is_freelancer` من recruitment_workflow وليس في
+        hr.employee.public - فبلا compute_sudo كان مستخدمُ السداد
+        البنكي يتلقّى AccessError بمجرد فتح السجل. وهي ثغرةٌ وقعت
+        فعلاً هنا من قبل في `_onchange_employee_id`."""
+        self.employee.is_freelancer = True
+        advance = self._advance_for(self.employee)
+        user = self.env['res.users'].create({
+            'name': 'موظف سداد', 'login': 'bs_plain_user_sponsor',
+            'company_id': self.company.id,
+            'company_ids': [(6, 0, self.company.ids)],
+            'group_ids': [(6, 0, [
+                self.env.ref('base.group_user').id,
+                self.env.ref(
+                    'bank_settlement.group_bank_settlement_reviewer').id,
+            ])],
+        })
+        self.assertEqual(
+            advance.with_user(user).employee_sponsorship, 'freelancer')
+
+    def test_the_badge_reaches_every_settlement_form(self):
+        for xmlid in (
+            'bank_settlement.view_bank_settlement_advance_form',
+            'bank_settlement.view_bank_settlement_government_fee_form',
+            'bank_settlement.view_bank_settlement_medical_insurance_form',
+            'bank_settlement.view_bank_settlement_vehicle_transfer_form',
+            'bank_settlement.view_bank_settlement_representative_form',
+        ):
+            view = self.env.ref(xmlid, raise_if_not_found=False)
+            if not view:
+                continue
+            arch = self.env[view.model].get_views(
+                [(view.id, 'form')])['views']['form']['arch']
+            self.assertIn('employee_sponsorship', arch, xmlid)

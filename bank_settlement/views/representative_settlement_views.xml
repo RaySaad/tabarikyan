@@ -103,6 +103,10 @@
                                 <field name="date" readonly="state != 'draft'"/>
                                 <field name="employee_id" string="اسم المندوب" required="1"
                                        readonly="state != 'draft'" options="{'no_create': True, 'no_open': True}"/>
+                                <field name="employee_sponsorship" widget="badge"
+                                       decoration-info="employee_sponsorship == 'freelancer'"
+                                       decoration-success="employee_sponsorship == 'sponsored'"
+                                       invisible="not employee_sponsorship"/>
                                 <field name="residency_number"/>
                                 <field name="iban" readonly="state != 'draft'"/>
                                 <field name="company_id" groups="base.group_multi_company" readonly="1" options="{'no_create': True, 'no_open': True}"/>
