@@ -79,7 +79,6 @@
                     <group>
                         <group string="Account and service">
                             <field name="client_id"/>
-                <field name="broker_id" optional="hide"/>
                             <!-- القناةُ لا المالك: تُقرأ ممّا خُتم لحظةَ
                                  الإنشاء، فلا تنقلب بتغيير بطاقة
                                  التاجر بعد شهر. -->
