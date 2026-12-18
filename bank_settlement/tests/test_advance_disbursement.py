@@ -840,3 +840,27 @@ class TestPerInstalmentCorrection(TestAdvanceDisbursement):
         self.assertAlmostEqual(
             sum(posted.mapped(lambda m: sum(m.line_ids.mapped('debit')))),
             900.0, places=2)
+
+    def test_the_instalments_are_on_the_card_not_behind_a_stat_button(self):
+        """زرُّ تصحيح الدفعة يعيش على سطرها. وكان السطرُ لا يُرى إلا
+        بزرٍّ إحصائيٍّ يختفي إن كانت الدفعةُ واحدة - فلا سبيل لتصحيحها
+        إطلاقاً. واللافتةُ كانت تدلّ على "القيد المحاسبي" أي على قيود
+        اليومية لا على الدفعات، فيذهب الباحثُ إلى حيث لا زرّ."""
+        form = self.env['bank.settlement.advance'].get_views(
+            [(self.env.ref(
+                'bank_settlement.view_bank_settlement_advance_form').id,
+              'form')])['views']['form']['arch']
+        self.assertIn('disbursement_ids', form)
+        self.assertIn('دفعات الصرف', form)
+
+    def test_the_correction_button_reaches_the_instalment_views(self):
+        for xmlid, view_type in (
+            ('bank_settlement.view_bank_settlement_advance_disbursement_list',
+             'list'),
+            ('bank_settlement.view_bank_settlement_advance_disbursement_form',
+             'form'),
+        ):
+            arch = self.env['bank.settlement.advance.disbursement'].get_views(
+                [(self.env.ref(xmlid).id, view_type)]
+            )['views'][view_type]['arch']
+            self.assertIn('action_open_correction_wizard', arch, xmlid)

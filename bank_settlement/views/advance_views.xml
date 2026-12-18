@@ -118,7 +118,7 @@
                             <field name="disbursement_count" invisible="1"/>
                             <button name="action_view_disbursements" type="object"
                                     class="oe_stat_button" icon="fa-list-ul"
-                                    invisible="disbursement_count &lt; 2 and not is_partially_disbursed">
+                                    invisible="not disbursement_count">
                                 <div class="o_stat_info">
                                     <field name="disbursed_amount" widget="monetary"
                                            class="o_stat_value"/>
@@ -143,7 +143,9 @@
                              invisible="disbursement_count &lt; 2 or is_partially_disbursed">
                             صُرفت هذه السلفة على
                             <field name="disbursement_count" readonly="1" class="oe_inline"/>
-                            دفعات، ولكل دفعة قيدها — زر "القيد المحاسبي" يفتحها كلها.
+                            دفعات، ولكل دفعة قيدها. وتبويب <b>"دفعات الصرف"</b>
+                            أسفل البطاقة يعرضها، ومنه تُصحَّح الدفعة الواحدة
+                            وحدها دون أخواتها.
                         </div>
                         <div class="alert alert-warning" role="alert" invisible="not returned_for_correction">
                             تم إرجاع هذا السجل للتصحيح - يمكن تعديل المبلغ وبيانات السداد
@@ -231,6 +233,18 @@
                                 </button>
                             </group>
                         </group>
+                        <!-- الدفعاتُ على البطاقة لا خلف زرٍّ إحصائيّ:
+                             زرُّ تصحيح الدفعة يعيش على سطرها، وكان
+                             السطرُ لا يُرى إلا بزرٍّ يختفي إن كانت
+                             الدفعةُ واحدة - فلا سبيل لتصحيحها إطلاقاً.
+                             ولافتةُ "زر القيد المحاسبي يفتحها كلها"
+                             كانت تدلّ على قيود اليومية لا على الدفعات،
+                             فيذهب الباحثُ عن التصحيح إلى حيث لا زرّ. -->
+                        <notebook invisible="not disbursement_count">
+                            <page string="دفعات الصرف" name="disbursements">
+                                <field name="disbursement_ids" readonly="1"/>
+                            </page>
+                        </notebook>
                     </sheet>
                     <chatter/>
                 </form>
