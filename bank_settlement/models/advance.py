@@ -303,16 +303,16 @@ class BankSettlementAdvance(models.Model):
             extra_moves.sudo().with_context(**internal).button_cancel()
             # وسطورُها تُلغى لا تُحذف، فيبقى أثرُ ما جرى مقروءاً.
             extra.with_context(
-                bank_settlement_disbursement_internal=True,
+                bank_settlement_disbursement_internal=INTERNAL,
             ).write({'state': 'cancel'})
             # أما سطرُ الدفعة الأولى فيُحذف: قيدُها هو move_id، وسيُعاد
             # استعمالُه وكتابتُه عند الصرف من جديد - فسطرٌ يشير إلى قيدٍ
             # صار لدفعةٍ أخرى أسوأُ من لا سطر.
             first.with_context(
-                bank_settlement_disbursement_internal=True,
+                bank_settlement_disbursement_internal=INTERNAL,
             ).write({'state': 'cancel'})
             first.with_context(
-                bank_settlement_disbursement_internal=True).unlink()
+                bank_settlement_disbursement_internal=INTERNAL).unlink()
         return super()._unpost_settlement_move()
 
     def _qd_sync_state_after_disbursement(self):
@@ -353,7 +353,7 @@ class BankSettlementAdvance(models.Model):
         self.disbursement_ids.filtered(
             lambda d: d.state == 'posted'
         ).with_context(
-            bank_settlement_disbursement_internal=True,
+            bank_settlement_disbursement_internal=INTERNAL,
         ).write({'state': 'cancel'})
         return result
 

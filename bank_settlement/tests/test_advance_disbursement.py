@@ -2,6 +2,8 @@
 from datetime import date
 
 from odoo import fields
+from odoo.addons.recruitment_workflow.models.internal_context import (
+    INTERNAL)
 from odoo.exceptions import UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 
@@ -145,8 +147,12 @@ class TestAdvanceDisbursement(TransactionCase):
         advance = self._approved_advance()
         today = advance.transfer_date or self.env.cr.now().date()
         self._wizard(advance, 'partial', 500.0)
+        # بالمفتاح المحصَّن لا بـTrue: صار الحارسُ يرفض السياقَ
+        # المُمرَّر من عميل، وهذا الاختبارُ كان يستعمل الاختصارَ نفسَه
+        # الذي أُغلق.
         advance.disbursement_ids.with_context(
-            bank_settlement_disbursement_internal=True).write({'date': today})
+            bank_settlement_disbursement_internal=INTERNAL,
+        ).write({'date': today})
         self._wizard(advance, 'partial', 1000.0)
         self.assertEqual(advance.state, 'paid')
         self.assertEqual(len(advance.disbursement_ids), 2)
@@ -934,3 +940,74 @@ class TestManualPostingIsBlocked(TestAdvanceDisbursement):
         })
         move.action_post()
         self.assertEqual(move.state, 'posted')
+
+
+@tagged('post_install', '-at_install')
+class TestForgedContextIsRefused(TestAdvanceDisbursement):
+    """مفتاحُ "النداء الداخلي" لا يُزوَّر من عميل.
+
+    السياقُ في أودو يصل من العميل مع كل نداء RPC. ومجموعةُ المراجِع
+    تملك الكتابة على سطور الدفعات - فكان يكفيها أن تُمرّر المفتاح
+    لتُغيّر **مبلغ دفعةٍ مرحَّلة** بلا أن يتحرّك قيدُها المحاسبي ولا
+    أن يُفحص سقفُ ما اعتمده المدير: الدفاترُ تقول شيئاً والسجلُّ يقول
+    غيره.
+
+    وهي بعينها الثغرةُ التي يوثّق `internal_context.py` أنها ثبتت
+    عملياً على مفاتيحَ أخرى فعولجت - وبقي هذا المفتاح نصّاً عادياً.
+    """
+
+    def _reviewer(self):
+        return self.env['res.users'].create({
+            'name': 'مراجع السداد', 'login': 'bs_reviewer_forge',
+            'company_id': self.company.id,
+            'company_ids': [(6, 0, self.company.ids)],
+            'group_ids': [(6, 0, [
+                self.env.ref('base.group_user').id,
+                self.env.ref(
+                    'bank_settlement.group_bank_settlement_reviewer').id,
+            ])],
+        })
+
+    def _posted_instalment(self):
+        advance = self._approved_advance(1000.0)
+        self.env['bank.settlement.advance.disbursement.wizard'].create({
+            'advance_id': advance.id, 'mode': 'full', 'amount': 1000.0,
+            'date': date(2026, 11, 25), 'journal_id': self.journal.id,
+            'linked_account_id': self.dues_account.id,
+            'advance_reason_id': advance.advance_reason_id.id,
+        }).action_confirm()
+        return advance.disbursement_ids.filtered(lambda d: d.state == 'posted')
+
+    def test_a_forged_context_key_no_longer_opens_the_guard(self):
+        instalment = self._posted_instalment()
+        reviewer = self._reviewer()
+
+        with self.assertRaises(UserError):
+            instalment.with_user(reviewer).with_context(
+                bank_settlement_disbursement_internal=True,
+            ).write({'amount': 99999.0})
+
+        self.assertAlmostEqual(instalment.amount, 1000.0, places=2)
+
+    def test_the_guard_still_refuses_without_any_context(self):
+        instalment = self._posted_instalment()
+        with self.assertRaises(UserError):
+            instalment.write({'amount': 50.0})
+
+    def test_the_internal_path_still_works(self):
+        """الحارسُ يمنع التزوير لا العمل: مسارُ التصحيح يكتب كما كان."""
+        instalment = self._posted_instalment()
+        advance = instalment.advance_id
+
+        self.env['bank.settlement.advance.disbursement.wizard'].create({
+            'advance_id': advance.id, 'disbursement_id': instalment.id,
+            'mode': 'partial', 'amount': 800.0, 'date': date(2026, 12, 1),
+            'journal_id': self.journal.id,
+            'linked_account_id': self.dues_account.id,
+            'advance_reason_id': advance.advance_reason_id.id,
+        }).action_confirm()
+
+        self.assertAlmostEqual(instalment.amount, 800.0, places=2)
+        self.assertEqual(instalment.move_id.state, 'posted')
+        self.assertAlmostEqual(
+            sum(instalment.move_id.line_ids.mapped('debit')), 800.0, places=2)

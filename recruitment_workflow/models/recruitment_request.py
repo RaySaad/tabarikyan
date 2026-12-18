@@ -1557,7 +1557,7 @@ class RecruitmentRequest(models.Model):
         # مفتوحاً فرفضت الطلب الجديد - والسبب توقيتٌ لا تكرار.
         self.flush_recordset(['state', 'active', 'identification_id'])
         new_request = self.with_context(
-            recruitment_skip_freelancer_lock=True).create(values)
+            recruitment_skip_freelancer_lock=INTERNAL).create(values)
 
         # المرفقات المرفوعة تُنقل نسخاً: إعادة طلبها من الرجل مرة ثانية
         # بلا سبب - وهي نفسها الهوية والجواز اللذان رُفعا قبل أشهر.
@@ -2217,7 +2217,8 @@ class RecruitmentRequest(models.Model):
         يغيّر المراحل المتخطّاة تحت قدميه، فيقفز أو يعود بلا معنى."""
         for rec in self:
             if rec.stage_id.code != 'new' and rec.state == 'in_progress' \
-                    and not self.env.context.get('recruitment_skip_freelancer_lock'):
+                    and not is_internal(
+                        self.env, 'recruitment_skip_freelancer_lock'):
                 raise UserError(_(
                     'لا يمكن تغيير "متعاون" بعد مغادرة مرحلة "طلب جديد" - '
                     'المسار يختلف بالكامل. أنشئ طلباً جديداً بالنوع الصحيح.'))

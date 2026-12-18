@@ -2,7 +2,8 @@
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError, ValidationError
 
-from odoo.addons.recruitment_workflow.models.internal_context import INTERNAL
+from odoo.addons.recruitment_workflow.models.internal_context import (
+    INTERNAL, is_internal)
 
 
 class BankSettlementAdvanceDisbursement(models.Model):
@@ -96,9 +97,15 @@ class BankSettlementAdvanceDisbursement(models.Model):
                 })
 
     def write(self, vals):
+        # `is_internal` لا `context.get`: السياقُ يصل من العميل مع كل
+        # نداء RPC، ومجموعةُ المراجِع تملك الكتابة على هذا النموذج -
+        # فكان يكفيها أن تُمرّر المفتاح لتُغيّر **مبلغ دفعةٍ مرحَّلة**
+        # بلا أن يتحرّك قيدُها ولا أن يُفحص سقفُ المعتمد. وهي بعينها
+        # الثغرةُ التي يوثّق `internal_context.py` أنها ثبتت عملياً
+        # على مفاتيحَ أخرى فعولجت، وبقي هذا المفتاح نصّاً عادياً.
         protected = {'amount', 'date', 'advance_id'}
-        if protected & set(vals) and not self.env.context.get(
-                'bank_settlement_disbursement_internal'):
+        if protected & set(vals) and not is_internal(
+                self.env, 'bank_settlement_disbursement_internal'):
             for rec in self:
                 if rec.state == 'posted':
                     raise UserError(_(
@@ -197,7 +204,7 @@ class BankSettlementAdvanceDisbursement(models.Model):
             return False
 
         self.with_context(
-            bank_settlement_disbursement_internal=True).write(vals)
+            bank_settlement_disbursement_internal=INTERNAL).write(vals)
         advance.message_post(body=_(
             'صُحّحت دفعةُ صرفٍ: المبلغ %(amount)s، التاريخ %(date)s، '
             'الدفتر %(journal)s.%(why)s'
@@ -280,5 +287,5 @@ class BankSettlementAdvanceDisbursement(models.Model):
                 move.with_context(
                     bank_settlement_internal_move_write=INTERNAL).button_cancel()
             rec.with_context(
-                bank_settlement_disbursement_internal=True,
+                bank_settlement_disbursement_internal=INTERNAL,
             ).write({'state': 'cancel'})
