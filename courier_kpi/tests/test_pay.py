@@ -130,7 +130,27 @@ class TestPay(KpiCase):
         pay = self._pay_of(self.jan, self.marwan)
         self.assertFalse(pay.plan_id)
         self.assertEqual(pay.total, 0)
-        self.assertTrue(pay.details)
+        self.assertIn('Keeta Riyadh: archived', pay.details,
+                      'السبب مكتوب لكل خطةٍ لم تسرِ')
+
+    def test_a_plan_without_company_applies_in_every_company(self):
+        other = self.env['res.company'].create({'name': 'Other Co'})
+        self.riyadh.company_id = other
+        self._daily([_day(421155, 45)], JAN)
+        self.jan.action_compute()
+        pay = self._pay_of(self.jan, self.marwan)
+        self.assertEqual(pay.plan_id, self.general,
+                         'خطة شركةٍ أخرى لا تسري')
+        self.assertIn('Keeta Riyadh: company Other Co',
+                      self._why(pay))
+        self.riyadh.company_id = False
+        pay = self._pay_of(self.jan, self.marwan)
+        self.assertEqual(pay.plan_id, self.riyadh,
+                         'بلا شركة: تسري في كل الشركات، ويُعاد الحساب فوراً')
+
+    def _why(self, pay):
+        return self.Plan._why_none(pay.company_id, JAN, pay.platform_id,
+                                   pay.city)
 
     def test_plans_that_clash_or_miss_their_target_are_refused(self):
         with self.assertRaises(ValidationError):

@@ -86,9 +86,10 @@ class CourierKpiPayPlan(models.Model):
     name = fields.Char(string='Plan', required=True)
     active = fields.Boolean(default=True)
     company_id = fields.Many2one(
-        'res.company', string='Company', required=True, index=True,
-        default=lambda self: self.env.company)
-    currency_id = fields.Many2one(related='company_id.currency_id')
+        'res.company', string='Company', index=True,
+        help='Empty: all companies.')
+    currency_id = fields.Many2one(
+        'res.currency', compute='_compute_currency_id')
     platform_id = fields.Many2one(
         'courier.kpi.platform', string='Platform', ondelete='restrict',
         help='Empty: all platforms.')
@@ -160,6 +161,12 @@ class CourierKpiPayPlan(models.Model):
     _target_positive = models.Constraint(
         'CHECK(orders_target >= 0)', 'The orders target cannot be negative.')
 
+    @api.depends('company_id')
+    def _compute_currency_id(self):
+        for plan in self:
+            plan.currency_id = (plan.company_id
+                                or self.env.company).currency_id
+
     @api.constrains('date_from', 'date_to', 'orders_target', 'fixed_rule',
                     'missed_tier_ids', 'platform_id', 'city', 'company_id',
                     'active')
@@ -178,10 +185,11 @@ class CourierKpiPayPlan(models.Model):
                 continue
             twins = self.search([
                 ('id', '!=', plan.id),
-                ('company_id', '=', plan.company_id.id),
                 ('platform_id', '=', plan.platform_id.id),
                 ('date_from', '=', plan.date_from),
-            ]).filtered(lambda p: norm_city(p.city) == norm_city(plan.city))
+            ]).filtered(lambda p: norm_city(p.city) == norm_city(plan.city)
+                        and (not p.company_id or not plan.company_id
+                             or p.company_id == plan.company_id))
             if twins:
                 raise ValidationError(_(
                     'Plans %(a)s and %(b)s start on the same day for the '
@@ -306,8 +314,42 @@ class CourierKpiPayPlan(models.Model):
     @api.model
     def _for(self, company, day, platform_id, city, plans=None):
         plans = plans if plans is not None else self.search(
-            [('company_id', '=', company.id)])
+            self._company_domain(company))
         return effective(plans, day, platform_id, city) or self.browse()
+
+    @api.model
+    def _company_domain(self, company):
+        return ['|', ('company_id', '=', False),
+                ('company_id', '=', company.id)]
+
+    @api.model
+    def _why_none(self, company, day, platform, city):
+        """لماذا لا تسري خطةٌ على هذا الحساب: سببٌ لكل خطة، حتى لا يبقى
+        «لا توجد خطة» لغزاً حين تكون الخطة أمام المستخدم."""
+        reasons = []
+        for plan in self.with_context(active_test=False).search([]):
+            if not plan.active:
+                why = _('archived')
+            elif plan.company_id and plan.company_id != company:
+                why = _('company %s', plan.company_id.name)
+            elif plan.platform_id and plan.platform_id != platform:
+                why = _('platform %s', plan.platform_id.name)
+            elif norm_city(plan.city) and \
+                    norm_city(plan.city) != norm_city(city):
+                why = _('city %s', plan.city)
+            elif plan.date_from > day:
+                why = _('starts %s', plan.date_from)
+            elif plan.date_to and plan.date_to < day:
+                why = _('ended %s', plan.date_to)
+            else:
+                continue
+            reasons.append('%s: %s' % (plan.name, why))
+        message = _('No pay plan covers %(platform)s in %(city)s for '
+                    '%(company)s on %(day)s.', platform=platform.name or '-',
+                    city=city or '-', company=company.name, day=day)
+        if reasons:
+            message = '\n'.join([message, _('Plans not applied:')] + reasons)
+        return message
 
 
 class CourierKpiPayTier(models.Model):
@@ -417,7 +459,7 @@ class CourierKpiPay(models.Model):
         """سطور المستحقات لبطاقات الفترة من أيامها، حساباً حساباً.
         main: {id الموظف: حسابه الرئيسي} - عليه وحده مبلغ الشريحة."""
         Plan = self.env['courier.kpi.pay.plan'].sudo()
-        plans = Plan.search([('company_id', '=', period.company_id.id)])
+        plans = Plan.search(Plan._company_domain(period.company_id))
         by_employee = {card.employee_id.id: card for card in cards}
         rows = Daily._read_group(
             [('company_id', '=', period.company_id.id),
@@ -450,7 +492,8 @@ class CourierKpiPay(models.Model):
             if plan:
                 vals.update(plan._pay(agg, band))
             else:
-                vals['details'] = _('No pay plan covers this platform and '
-                                    'city on %s.', period.date_from)
+                vals['details'] = Plan._why_none(
+                    period.company_id, period.date_from, account.platform_id,
+                    account.city)
             vals_list.append(vals)
         return self.sudo().create(vals_list)

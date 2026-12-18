@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-17 20:44+0000\n"
-"PO-Revision-Date: 2026-12-17 20:44+0000\n"
+"POT-Creation-Date: 2026-12-18 11:37+0000\n"
+"PO-Revision-Date: 2026-12-18 11:37+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -285,6 +285,11 @@ msgstr "رمز الوكيل"
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_target_list
 msgid "All cities"
 msgstr "كل المدن"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid "All companies"
+msgstr "كل الشركات"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1111,6 +1116,11 @@ msgid "Employees whose iqama fits the masked number. Pick the right one."
 msgstr "موظفون تطابق إقامتهم الرقم المخفي. اختر الصحيح منهم."
 
 #. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__company_id
+msgid "Empty: all companies."
+msgstr "فارغة: كل الشركات."
+
+#. module: courier_kpi
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__platform_id
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_target__platform_id
 msgid "Empty: all platforms."
@@ -1835,8 +1845,9 @@ msgstr "لا طلبات في هذه الفترة."
 #. module: courier_kpi
 #. odoo-python
 #: code:addons/courier_kpi/models/pay.py:0
-msgid "No pay plan covers this platform and city on %s."
-msgstr "لا توجد خطة راتب تشمل هذه المنصة والمدينة في %s."
+msgid ""
+"No pay plan covers %(platform)s in %(city)s for %(company)s on %(day)s."
+msgstr "لا توجد خطة راتب تشمل %(platform)s في %(city)s لشركة %(company)s بتاريخ %(day)s."
 
 #. module: courier_kpi
 #. odoo-python
@@ -2095,6 +2106,12 @@ msgid ""
 "Plans %(a)s and %(b)s start on the same day for the same platform and city: "
 "it is not clear which one applies."
 msgstr "الخطتان %(a)s و%(b)s تبدآن في اليوم نفسه للمنصة والمدينة نفسيهما، فلا يُعرف أيّهما تسري."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "Plans not applied:"
+msgstr "خطط لم تُطبَّق:"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -2818,6 +2835,24 @@ msgid "absent"
 msgstr "غائب"
 
 #. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "archived"
+msgstr "مؤرشفة"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "city %s"
+msgstr "المدينة %s"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "company %s"
+msgstr "الشركة %s"
+
+#. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_period_form
 msgid "e.g. 2026-12"
 msgstr "مثال: 2026-12"
@@ -2831,6 +2866,12 @@ msgstr "مثال: Keeta"
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
 msgid "e.g. Keeta Riyadh"
 msgstr "مثال: Keeta الرياض"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "ended %s"
+msgstr "انتهت %s"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -2875,6 +2916,12 @@ msgid "per delivered order"
 msgstr "لكل طلب مسلَّم"
 
 #. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "platform %s"
+msgstr "المنصة %s"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "present"
@@ -2891,6 +2938,12 @@ msgstr "نقطة"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "scheduled"
 msgstr "مجدول"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "starts %s"
+msgstr "تبدأ %s"
 
 #. module: courier_kpi
 #. odoo-javascript

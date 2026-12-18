@@ -42,7 +42,8 @@
                         <group string="Applies To">
                             <field name="platform_id" placeholder="All platforms"/>
                             <field name="city" placeholder="All cities"/>
-                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="company_id" groups="base.group_multi_company"
+                                   placeholder="All companies"/>
                         </group>
                         <group string="Validity">
                             <field name="date_from"/>
