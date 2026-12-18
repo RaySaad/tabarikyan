@@ -148,6 +148,14 @@ class TestPay(KpiCase):
         self.assertEqual(pay.plan_id, self.riyadh,
                          'بلا شركة: تسري في كل الشركات، ويُعاد الحساب فوراً')
 
+    def test_all_cities_written_in_the_city_field_means_every_city(self):
+        """حدث على Staging: «كل المدن» مكتوبةً في المدينة فلم تسرِ الخطة."""
+        self.riyadh.city = 'كل المدن'
+        self._daily([_day(777, 45)], JAN)
+        self.jan.action_compute()
+        self.assertEqual(self._pay_of(self.jan, self.ali).plan_id,
+                         self.riyadh, 'أبها تدخل في «كل المدن»')
+
     def _why(self, pay):
         return self.Plan._why_none(pay.company_id, JAN, pay.platform_id,
                                    pay.city)

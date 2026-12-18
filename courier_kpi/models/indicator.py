@@ -37,9 +37,17 @@ LOWER_IS_BETTER = {'late_rate', 'missed_punch_rate', 'major_delay_rate',
                    'avg_delivery_minutes'}
 
 
+# من يكتب «كل المدن» في حقل المدينة يقصد تركه فارغاً - وقد حدث: خطةٌ
+# بمدينة «كل المدن» لم تسرِ على أحد.
+ALL_CITIES = {'كل المدن', 'جميع المدن', 'الكل', 'الجميع', 'كل', 'all',
+              'all cities', 'any', '*', '-'}
+
+
 def norm_city(city):
-    """«  riyadh » و«Riyadh» مدينةٌ واحدة: المسافات والحالة لا تُفرّق."""
-    return ' '.join((city or '').split()).lower()
+    """«  riyadh » و«Riyadh» مدينةٌ واحدة: المسافات والحالة لا تُفرّق.
+    و«كل المدن» وأخواتها فراغٌ: تسري على كل المدن."""
+    city = ' '.join((city or '').split()).lower()
+    return '' if city in ALL_CITIES else city
 
 
 def effective(records, day, platform_id, city):
