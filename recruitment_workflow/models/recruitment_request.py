@@ -58,7 +58,12 @@ class RecruitmentRequest(models.Model):
         tracking=True,
         help='رقم جوال سعودي: 05XXXXXXXX أو 9665XXXXXXXX أو +9665XXXXXXXX.',
     )
-    email = fields.Char(string='البريد الإلكتروني', required=True, tracking=True)
+    # الإلزامُ انتقل من الحقل إلى قيدٍ يفرّق بين المسارين: المتعاون
+    # مسارُه مبسَّطٌ عمداً - "الاسم والجوال ورقم الهوية" كما تقول لافتةُ
+    # الشاشة نفسها - فطلبُ بريدٍ منه يناقض اللافتة ويوقف التسجيل على
+    # بيانٍ لا نحتاجه. والكفالةُ تحتاجه: يصير بريدَ العمل على سجل
+    # الموظف، وتُرسل إليه قوالبُ المراحل.
+    email = fields.Char(string='البريد الإلكتروني', tracking=True)
 
     # --- بيانات الهوية الموسّعة (حسب البروبوزل) ---
     id_expiry_date = fields.Date(
@@ -1518,6 +1523,13 @@ class RecruitmentRequest(models.Model):
         if open_children:
             return _('له طلب توظيف قائم بالفعل: %s.') % ', '.join(
                 open_children.mapped('name'))
+        # البريدُ غيرُ مطلوبٍ من المتعاون، ومطلوبٌ للكفالة. فمن حُوِّل
+        # بلا بريدٍ كان الطلبُ الجديد يسقط بخطأ قيدٍ لا يدلّ على ما
+        # يُفعل - فيُقال له هنا بنصّه.
+        if not self.email:
+            return _(
+                'البريد الإلكتروني مطلوب لطلب الكفالة - أضفه على طلب '
+                'التعاون هذا أولاً ثم أعد المحاولة.')
         return ''
 
     def action_convert_freelancer_to_sponsored(self):
@@ -2211,6 +2223,16 @@ class RecruitmentRequest(models.Model):
     # حلاً هنا: يُمنع تماماً إن كانت الرسوم الحكومية سُدِّدت فعلاً
     # (bank_settlement._unlock_gov_fee_for_correction) - عن قصد، لحماية
     # قيد محاسبي منفَّذ فعلاً، وليس عائقاً يجب الالتفاف عليه.
+    @api.constrains('email', 'is_freelancer')
+    def _check_email_required_for_sponsored(self):
+        """البريد مطلوبٌ لمسار الكفالة لا للمتعاون."""
+        for rec in self:
+            if not rec.is_freelancer and not rec.email:
+                raise ValidationError(_(
+                    'البريد الإلكتروني مطلوب في طلب الكفالة - يصير بريدَ '
+                    'العمل على سجل الموظف وتُرسل إليه إشعارات المراحل. '
+                    '(وهو غير مطلوب في مسار المتعاون.)'))
+
     @api.constrains('is_freelancer')
     def _check_freelancer_locked_after_new(self):
         """تحويل طلب قائم إلى "متعاون" (أو العكس) بعد مغادرة "طلب جديد"

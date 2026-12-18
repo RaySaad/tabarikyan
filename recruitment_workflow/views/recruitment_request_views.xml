@@ -220,7 +220,8 @@
                                    readonly="is_import_request"/>
                             <field name="iqama_expiry_date"/>
                             <field name="mobile" placeholder="05XXXXXXXX"/>
-                            <field name="email" widget="email"/>
+                            <field name="email" widget="email"
+                                   required="not is_freelancer"/>
                             <field name="passport_no"/>
                         </group>
                         <group string="بيانات الوظيفة">

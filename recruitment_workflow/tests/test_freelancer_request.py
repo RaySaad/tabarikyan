@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-from odoo.exceptions import UserError
+from odoo.exceptions import UserError, ValidationError
 from odoo.tests import TransactionCase, tagged
 
 
@@ -157,3 +157,46 @@ class TestFreelancerRequest(TransactionCase):
         freelancer.action_next_stage()
         with self.assertRaises(UserError):
             freelancer.is_freelancer = False
+
+    # ------------------------------------------------------------------
+    # البريد الإلكتروني: مطلوبٌ للكفالة لا للمتعاون
+    # ------------------------------------------------------------------
+    def test_a_freelancer_needs_no_email(self):
+        """لافتةُ الشاشة تقول إن مسار المتعاون "الاسم والجوال ورقم
+        الهوية" - وكان الحقلُ إلزامياً على مستوى النموذج، فيناقض
+        اللافتةَ ويوقف التسجيل على بيانٍ لا نحتاجه."""
+        request = self._request(freelancer=True, email=False)
+        self.assertFalse(request.email)
+        self.assertEqual(request.request_type, 'freelancer')
+
+    def test_a_sponsored_request_still_needs_one(self):
+        """الضابطُ السالب: الكفالةُ تحتاجه - يصير بريدَ العمل على سجل
+        الموظف وتُرسل إليه قوالبُ المراحل."""
+        with self.assertRaises(ValidationError):
+            self._request(freelancer=False, email=False)
+
+    def test_clearing_the_email_of_a_sponsored_request_is_refused(self):
+        request = self._request(freelancer=False)
+        with self.assertRaises(ValidationError):
+            request.write({'email': False})
+
+    def test_converting_an_email_less_freelancer_says_what_to_do(self):
+        """البريدُ غيرُ مطلوبٍ منه، ومطلوبٌ لكفالته. فبلا رسالةٍ صريحة
+        كان الطلبُ الجديد يسقط بخطأ قيدٍ لا يدلّ على ما يُفعل."""
+        freelancer = self._request(freelancer=True, email=False)
+        freelancer.action_next_stage()
+        freelancer.action_next_stage()
+
+        with self.assertRaises(UserError) as caught:
+            freelancer.action_convert_freelancer_to_sponsored()
+        self.assertIn('البريد الإلكتروني', str(caught.exception))
+
+    def test_converting_one_with_an_email_still_works(self):
+        freelancer = self._request(freelancer=True)
+        freelancer.action_next_stage()
+        freelancer.action_next_stage()
+
+        freelancer.action_convert_freelancer_to_sponsored()
+
+        self.assertTrue(freelancer.converted_request_ids)
+        self.assertFalse(freelancer.converted_request_ids[0].is_freelancer)
