@@ -652,7 +652,7 @@ class TestBankSettlementMixin(TransactionCase):
         selection = self.env['bank.settlement.mixin'].CORRECTION_SCOPES
 
         self.assertEqual([code for code, _label in selection],
-                         ['bank', 'amount', 'full'])
+                         ['bank', 'amount'])
 
     def test_return_wizard_fields_get_never_empty_even_without_any_context(self):
         """محاكاة حقيقية للمسار الفعلي الذي يستخدمه العميل لملء القائمة
@@ -684,7 +684,7 @@ class TestBankSettlementMixin(TransactionCase):
             default_res_model=advance._name, default_res_id=advance.id,
         ).create({
             'res_model': advance._name, 'res_id': advance.id,
-            'correction_scope': 'full',
+            'correction_scope': 'amount',
             'reason': 'كلا الموافقتين كانتا خاطئتين',
         })
 

@@ -389,8 +389,11 @@ class BankSettlementAdvance(models.Model):
         self.ensure_one()
         return {
             'bank': 'approved',
-            'amount': 'pm_approved',
-            'full': 'waiting_approval',
+            # إلى "بانتظار الموافقة" لا "وافق مسؤول المشروع": المبلغُ
+            # مسؤوليةُ مسؤول المشروع، وموافقتُه بُنيت على المبلغ القديم.
+            # فإبقاؤها سارية بعد تغييره يعني اعتماداً لرقمٍ لم يره
+            # صاحبُه - ويبقى المدير العام وحده من يراجع ما غُيّر.
+            'amount': 'waiting_approval',
         }
 
     def _get_correction_editable_fields(self):

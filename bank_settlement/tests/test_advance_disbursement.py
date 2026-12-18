@@ -667,25 +667,27 @@ class TestCorrectionPath(TestAdvanceDisbursement):
 
         self.assertEqual(advance.state, 'approved')
 
-    def test_correcting_the_amount_drops_the_managers_approval(self):
-        """السياسةُ تصير مفروضةً لا متَّبَعة: من يحتاج تعديل المبلغ لا
-        يملك أن يبقى حيث اعتمادُ المدير قائم."""
+    def test_correcting_the_amount_goes_back_to_the_project_manager(self):
+        """قرارُ صاحب العمل: المبلغُ مسؤوليةُ مسؤول المشروع. وموافقتُه
+        بُنيت على المبلغ القديم، فإبقاؤها سارية بعد تغييره يعني اعتماداً
+        لرقمٍ لم يره صاحبُه."""
         advance = self._approved_advance(1000.0)
         self._disburse(advance, 1000.0, date(2026, 11, 25), mode='full')
 
         self._return_wizard(advance, 'amount').action_confirm_return()
 
-        self.assertEqual(advance.state, 'pm_approved')
+        self.assertEqual(advance.state, 'waiting_approval')
         advance.write({'amount': 1200.0})
         self.assertAlmostEqual(advance.amount, 1200.0, places=2)
 
-    def test_a_full_correction_drops_both_approvals(self):
-        advance = self._approved_advance(1000.0)
-        self._disburse(advance, 1000.0, date(2026, 11, 25), mode='full')
-
-        self._return_wizard(advance, 'full').action_confirm_return()
-
-        self.assertEqual(advance.state, 'waiting_approval')
+    def test_only_two_scopes_are_offered(self):
+        """كان ثالثٌ لا يفتح بياناً زائداً - نافذةُ التصحيح تفتح المبلغ
+        وحدَه أياً كانت الوجهة - وفي الشاشات ذات الاعتماد الواحد كان
+        يؤدّي إلى المرحلة نفسِها حرفياً."""
+        self.assertEqual(
+            [code for code, _label
+             in self.env['bank.settlement.mixin'].CORRECTION_SCOPES],
+            ['bank', 'amount'])
 
     def test_returning_bank_data_from_approved_says_no_need(self):
         """بياناتُ التحويل مفتوحةٌ في "تمت الموافقة" أصلاً - فقولُ ذلك
