@@ -943,7 +943,8 @@ class BankSettlementMixin(models.AbstractModel):
         # من الاستخدام الفعلي. انظر _get_prepaid_initial_doc_vals لبنيته.
         move = self.env['account.move'].sudo().create(
             self._get_prepaid_initial_doc_vals(start_date))
-        move.action_post()
+        move.with_context(
+            bank_settlement_internal_move_write=INTERNAL).action_post()
 
         self._build_prepaid_lines(schedule)
         self._push_employee_document_expiry(end_date)
@@ -1312,7 +1313,8 @@ class BankSettlementMixin(models.AbstractModel):
             # بنود المبلغ القديم مع الجديد في نفس القيد.
             'line_ids': [(5, 0, 0)] + vals['line_ids'],
         })
-        move.action_post()
+        move.with_context(
+            bank_settlement_internal_move_write=INTERNAL).action_post()
 
     def _ensure_prepaid_schedule_posted(self):
         """ينشئ المستند الأولي وجدول الاستحقاق، أو - بعد "إرجاع
@@ -1604,7 +1606,8 @@ class BankSettlementMixin(models.AbstractModel):
         # sudo(): نفس منطق القيد المباشر - الصلاحية محكومة بـ_check_group
         # قبل الوصول هنا، ولا يجوز اشتراط عضوية محاسبية أصلية بأودو.
         move = self.env['account.move'].sudo().create(self._get_settlement_bill_vals())
-        move.action_post()
+        move.with_context(
+            bank_settlement_internal_move_write=INTERNAL).action_post()
         return move.id
 
     def _refresh_and_post_settlement_bill(self, expense_account=None, date=None):
@@ -1637,7 +1640,8 @@ class BankSettlementMixin(models.AbstractModel):
         if vals.get('journal_id'):
             write_vals['journal_id'] = vals['journal_id']
         move.write(write_vals)
-        move.action_post()
+        move.with_context(
+            bank_settlement_internal_move_write=INTERNAL).action_post()
 
     def _create_settlement_move(self):
         """ينشئ قيد محاسبي (account.move) لتوثيق عملية السداد، بدفتر
@@ -1671,7 +1675,8 @@ class BankSettlementMixin(models.AbstractModel):
         # نتركه يفشل بخطأ أودو الأصلي عند تعذّر الترحيل (تاريخ ضمن فترة
         # مقفلة مثلاً) بدل ابتلاعه: الأمر كله في معاملة واحدة، فيتراجع
         # السجل عن "منفّذ" ويرى المحاسب السبب الحقيقي بنصه.
-        move.action_post()
+        move.with_context(
+            bank_settlement_internal_move_write=INTERNAL).action_post()
         return move.id
 
 

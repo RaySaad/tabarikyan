@@ -166,7 +166,8 @@ class BankSettlementAdvance(models.Model):
             move_vals = scoped._get_settlement_move_vals()
             move_vals['date'] = date
             move = self.env['account.move'].sudo().create(move_vals)
-            move.action_post()
+            move.with_context(
+                bank_settlement_internal_move_write=INTERNAL).action_post()
         return self.env['bank.settlement.advance.disbursement'].create({
             'advance_id': self.id,
             'date': date,

@@ -864,3 +864,73 @@ class TestPerInstalmentCorrection(TestAdvanceDisbursement):
                 [(self.env.ref(xmlid).id, view_type)]
             )['views'][view_type]['arch']
             self.assertIn('action_open_correction_wizard', arch, xmlid)
+
+
+@tagged('post_install', '-at_install')
+class TestManualPostingIsBlocked(TestAdvanceDisbursement):
+    """الترحيلُ اليدويُّ لقيد سدادٍ من شاشة المحاسبة.
+
+    ثغرةٌ من عائلة الثغرات التي حُرست منها unlink و button_draft و
+    button_cancel - **والترحيل بقي مفتوحاً**. وبعد "إرجاع للتصحيح"
+    يصير القيد مسودة، فمن يفتحه ويضغط "منشور" يُرحّله خارج المسار:
+    السجلُّ يقول "لم يُصرف" والمالُ خرج، ولا سطرَ دفعةٍ يُنشأ - ثم
+    يضغط "تم الصرف" فيُصنع قيدٌ ثانٍ ويُصرف المبلغ مرتين.
+    """
+
+    def _disbursed_then_returned(self):
+        advance = self._approved_advance(100.0)
+        self.env['bank.settlement.advance.disbursement.wizard'].create({
+            'advance_id': advance.id, 'mode': 'full', 'amount': 100.0,
+            'date': date(2026, 11, 25), 'journal_id': self.journal.id,
+            'linked_account_id': self.dues_account.id,
+            'advance_reason_id': advance.advance_reason_id.id,
+        }).action_confirm()
+        advance.action_return_for_correction(
+            target_state='approved', reason='تصحيح')
+        return advance
+
+    def test_posting_a_settlement_entry_by_hand_is_refused(self):
+        advance = self._disbursed_then_returned()
+        self.assertEqual(advance.move_id.state, 'draft')
+
+        with self.assertRaises(UserError):
+            advance.move_id.action_post()
+
+        self.assertEqual(advance.move_id.state, 'draft')
+        self.assertEqual(advance.state, 'approved')
+
+    def test_the_disburse_button_still_posts_the_same_entry(self):
+        """الحارسُ يمنع اليد لا المسار: الصرفُ يُرحّل القيدَ نفسَه
+        بالتاريخ الجديد - قيدٌ واحد لا ثانٍ."""
+        advance = self._disbursed_then_returned()
+        original = advance.move_id
+
+        self.env['bank.settlement.advance.disbursement.wizard'].create({
+            'advance_id': advance.id, 'mode': 'full', 'amount': 100.0,
+            'date': date(2026, 12, 16), 'journal_id': self.journal.id,
+            'linked_account_id': self.dues_account.id,
+            'advance_reason_id': advance.advance_reason_id.id,
+        }).action_confirm()
+
+        self.assertEqual(advance.state, 'paid')
+        self.assertEqual(advance.move_id, original)
+        self.assertEqual(advance.move_id.state, 'posted')
+        self.assertEqual(advance.move_id.date, date(2026, 12, 16))
+        self.assertEqual(len(self.env['account.move'].search(
+            [('ref', '=', advance.name)])), 1)
+
+    def test_an_ordinary_entry_is_not_affected(self):
+        """الحارسُ محصورٌ بقيود السداد: قيدٌ محاسبيٌّ عاديٌّ يُرحَّل
+        كما كان."""
+        move = self.env['account.move'].create({
+            'move_type': 'entry', 'journal_id': self.journal.id,
+            'date': date(2026, 12, 1),
+            'line_ids': [
+                (0, 0, {'account_id': self.dues_account.id, 'debit': 10.0,
+                        'credit': 0.0, 'name': 'اختبار'}),
+                (0, 0, {'account_id': self.dues_account.id, 'debit': 0.0,
+                        'credit': 10.0, 'name': 'اختبار'}),
+            ],
+        })
+        move.action_post()
+        self.assertEqual(move.state, 'posted')

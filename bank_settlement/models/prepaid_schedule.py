@@ -4,6 +4,9 @@ import logging
 from odoo import api, fields, models, _
 from odoo.exceptions import UserError
 
+from odoo.addons.recruitment_workflow.models.internal_context import (
+    INTERNAL)
+
 _logger = logging.getLogger(__name__)
 
 
@@ -165,7 +168,8 @@ class BankSettlementPrepaidLine(models.Model):
                 ],
             }
             move = self.env['account.move'].sudo().create(move_vals)
-            move.action_post()
+            move.with_context(
+                bank_settlement_internal_move_write=INTERNAL).action_post()
             line.write({
                 'move_id': move.id, 'state': 'posted',
                 'last_attempt_date': fields.Datetime.now(), 'last_error': False,
