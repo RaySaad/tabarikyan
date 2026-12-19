@@ -120,6 +120,18 @@
         <field name="context">{'search_default_rep_app_to_review': 1}</field>
     </record>
 
+    <record id="action_rep_new_customers" model="ir.actions.act_window">
+        <field name="name">New customers to review</field>
+        <field name="res_model">res.partner</field>
+        <field name="view_mode">list,form</field>
+        <field name="domain">[('rep_app_pending_review', '=', True)]</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No new customers waiting</p>
+            <p>Customers that representatives add from the app wait here until
+               you check their details and approve them.</p>
+        </field>
+    </record>
+
     <record id="action_rep_sale_analysis" model="ir.actions.act_window">
         <field name="name">Sales by representative</field>
         <field name="res_model">sale.report</field>

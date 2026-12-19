@@ -69,12 +69,77 @@ class BranchSalesRep(models.Model):
                        ('phone', 'ilike', query), ('ref', 'ilike', query)]
         partners = rep.env['res.partner'].search(domain, limit=limit,
                                                  order='name')
-        return [{
+        return [rep._app_customer_payload(partner) for partner in partners]
+
+    def _app_customer_payload(self, partner):
+        return {
             'id': partner.id,
             'name': partner.display_name,
             'phone': partner.phone or '',
             'city': partner.city or '',
-        } for partner in partners]
+            'pending': partner.rep_app_pending_review,
+        }
+
+    def _app_create_customer(self, name, phone, city='', vat=''):
+        """عميلٌ جديد من الجوال: يُنشأ فوراً في الفرع مسنداً للمندوب،
+        وعليه علامةُ "بانتظار المراجعة" حتى يعتمده المنسّق.
+
+        **والتكرارُ بالجوال:** رقمٌ مسجّلٌ لعميلٍ في النظام لا يُنشأ له
+        عميلٌ ثانٍ. فإن كان عميلَ هذا المندوب نفسه أُعيد - وهذا يجعل
+        إعادةَ الإرسال بعد انقطاع الشبكة آمنةً. وإلا رُفض **دون أن يُقال
+        لمن الرقم**: المندوب لا يعرف عملاءَ غيره ولا عملاءَ الشركة الأم.
+        """
+        rep = self._app_env_self()
+        name = ' '.join((name or '').split())[:120]
+        phone = (phone or '').strip()[:32]
+        city = ' '.join((city or '').split())[:60]
+        vat = (vat or '').strip()[:32]
+        if len(name) < 2:
+            raise RepAppError('أدخل اسم العميل.')
+        key = rep._phone_key(phone)
+        if len(key) < 9:
+            raise RepAppError('أدخل جوال العميل كاملاً (تسعة أرقام على الأقل).')
+
+        Partner = rep.env['res.partner'].with_context(active_test=False)
+        # استعلامٌ مباشر: ما كُتب في المعاملة ولم يُرسَل بعدُ لا يراه.
+        Partner.flush_model(['phone', 'active'])
+        rep.env.cr.execute("""
+            SELECT id FROM res_partner
+             WHERE active
+               AND RIGHT(REGEXP_REPLACE(COALESCE(phone, ''), '\\D', '', 'g'),
+                         9) = %s
+             ORDER BY id
+        """, (key,))
+        existing = Partner.browse([row[0] for row in rep.env.cr.fetchall()])
+        if existing:
+            own = existing.filtered(lambda p: p.branch_rep_id == rep)
+            if own:
+                return own[:1]
+            raise RepAppError('هذا الجوال مسجّلٌ لعميلٍ في النظام. راجع '
+                              'المنسّق ليُسنده إليك.', code='duplicate_phone')
+
+        partner = Partner.create({
+            'name': name,
+            'phone': phone,
+            'city': city or False,
+            'vat': vat or False,
+            'company_id': rep.company_id.id,
+            'customer_rank': 1,
+            'rep_app_pending_review': True,
+        })
+        # الحقل مرتبطٌ بالشركة: يُكتب في سياق الفرع ليكون قيمةَ الفرع.
+        partner.with_company(rep.company_id).branch_rep_id = rep
+        partner.message_post(
+            body='أُضيف من تطبيق المندوب: %s - بانتظار المراجعة.' % rep.name,
+            message_type='comment', subtype_xmlid='mail.mt_note')
+        if rep.reviewer_user_id:
+            partner.activity_schedule(
+                'mail.mail_activity_data_todo',
+                user_id=rep.reviewer_user_id.id,
+                summary='مراجعة عميل جديد من المندوب %s' % rep.name)
+        _logger.info('عميل جديد %s (id=%s) من تطبيق مندوب المبيعات %s',
+                     partner.name, partner.id, rep.name)
+        return partner
 
     def _app_customer(self, customer_id):
         """العميل إن كان من عملاء هذا المندوب، وإلا خطأ."""

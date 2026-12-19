@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-19 11:50+0000\n"
-"PO-Revision-Date: 2026-12-19 11:50+0000\n"
+"POT-Creation-Date: 2026-12-19 12:42+0000\n"
+"PO-Revision-Date: 2026-12-19 12:42+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -23,6 +23,13 @@ msgid ""
 "%(employee)s works for %(company)s, which does not use branch sales "
 "representatives. Enable the option on the company first."
 msgstr "%(employee)s يعمل في %(company)s، وهي لا تستخدم مناديب مبيعات الفرع. فعّل الخيار على الشركة أولاً."
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.res_partner_form_branch_sales_rep
+msgid ""
+"<span class=\"flex-grow-1\">Added by a representative from the app.\n"
+"                        Check the details and merge it if it is a duplicate, then approve it.</span>"
+msgstr "<span class=\"flex-grow-1\">أضافه مندوب من التطبيق. راجع بياناته وادمجه إن كان مكرراً، ثم اعتمده.</span>"
 
 #. module: branch_sales_rep
 #: model:ir.model.constraint,message:branch_sales_rep.constraint_branch_sales_rep_throttle_scope_ident_uniq
@@ -58,6 +65,15 @@ msgid "Add the first branch representative"
 msgstr "أضف أول مندوب للفرع"
 
 #. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_res_partner__rep_app_pending_review
+#: model:ir.model.fields,help:branch_sales_rep.field_res_users__rep_app_pending_review
+#: model:ir.model.fields,help:branch_sales_rep.field_sale_order__partner_rep_app_pending
+msgid ""
+"Added by a representative from the app. Check the details, merge it if it "
+"duplicates an existing customer, then approve it."
+msgstr "أضافه مندوب من التطبيق. راجع بياناته، وادمجه إن كان يكرر عميلاً موجوداً، ثم اعتمده."
+
+#. module: branch_sales_rep
 #: model:ir.model.fields,help:branch_sales_rep.field_res_company__sales_rep_enabled
 msgid ""
 "Allow sales representatives in this company. Only employees of a company "
@@ -74,6 +90,11 @@ msgstr "طلبات التطبيق بانتظار المراجعة"
 #: model:ir.model.fields,field_description:branch_sales_rep.field_sale_order__rep_app_ref
 msgid "App reference"
 msgstr "مرجع التطبيق"
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.res_partner_form_branch_sales_rep
+msgid "Approve customer"
+msgstr "اعتماد العميل"
 
 #. module: branch_sales_rep
 #: model_terms:ir.ui.view,arch_db:branch_sales_rep.branch_sales_rep_view_form
@@ -160,6 +181,17 @@ msgid "Created on"
 msgstr "أنشئ في"
 
 #. module: branch_sales_rep
+#. odoo-python
+#: code:addons/branch_sales_rep/models/res_partner.py:0
+msgid "Customer approved."
+msgstr "اُعتمد العميل."
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_sale_order__partner_rep_app_pending
+msgid "Customer awaiting review"
+msgstr "العميل بانتظار المراجعة"
+
+#. module: branch_sales_rep
 #: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__customer_count
 msgid "Customers"
 msgstr "العملاء"
@@ -169,6 +201,13 @@ msgstr "العملاء"
 #: code:addons/branch_sales_rep/models/sales_rep.py:0
 msgid "Customers of %s"
 msgstr "عملاء %s"
+
+#. module: branch_sales_rep
+#: model_terms:ir.actions.act_window,help:branch_sales_rep.action_rep_new_customers
+msgid ""
+"Customers that representatives add from the app wait here until\n"
+"               you check their details and approve them."
+msgstr "العملاء الذين يضيفهم المناديب من التطبيق ينتظرون هنا حتى تراجع بياناتهم وتعتمدهم."
 
 #. module: branch_sales_rep
 #: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__session_device
@@ -352,6 +391,28 @@ msgid "Name"
 msgstr "الاسم"
 
 #. module: branch_sales_rep
+#: model:ir.actions.act_window,name:branch_sales_rep.action_rep_new_customers
+#: model:ir.ui.menu,name:branch_sales_rep.menu_rep_new_customers
+msgid "New customers to review"
+msgstr "عملاء جدد بانتظار المراجعة"
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.res_partner_search_branch_sales_rep
+msgid "New from the app - to review"
+msgstr "جديد من التطبيق - بانتظار المراجعة"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_res_partner__rep_app_pending_review
+#: model:ir.model.fields,field_description:branch_sales_rep.field_res_users__rep_app_pending_review
+msgid "New from the representative app"
+msgstr "جديد من تطبيق المندوب"
+
+#. module: branch_sales_rep
+#: model_terms:ir.actions.act_window,help:branch_sales_rep.action_rep_new_customers
+msgid "No new customers waiting"
+msgstr "لا عملاء جدد بانتظار المراجعة"
+
+#. module: branch_sales_rep
 #: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__message_needaction_counter
 msgid "Number of Actions"
 msgstr "عدد الإجراءات"
@@ -370,6 +431,13 @@ msgstr "عدد الرسائل التي تتطلب إجراءً"
 #: model:ir.model.fields,help:branch_sales_rep.field_branch_sales_rep__message_has_error_counter
 msgid "Number of messages with delivery error"
 msgstr "عدد الرسائل التي بها خطأ في التسليم"
+
+#. module: branch_sales_rep
+#. odoo-python
+#: code:addons/branch_sales_rep/models/res_partner.py:0
+msgid ""
+"Only branch sales coordinators can approve customers added from the app."
+msgstr "اعتماد العملاء المضافين من التطبيق لمنسّقي مبيعات الفرع وحدهم."
 
 #. module: branch_sales_rep
 #: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__reviewer_user_id
@@ -564,6 +632,13 @@ msgid ""
 "                        login mobile and the PIN. Orders they submit arrive as\n"
 "                        quotations for the reviewer to confirm."
 msgstr "يدخل المندوب من جواله على الرابط /rep بجوال الدخول ورمز الدخول. والطلبات التي يرفعها تصل عروضَ أسعار ليؤكدها المراجع."
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.sale_order_form_branch_sales_rep
+msgid ""
+"This customer was added from the representative app and has not\n"
+"                    been reviewed yet. Review the customer before confirming the order."
+msgstr "أُضيف هذا العميل من تطبيق المندوب ولم يُراجع بعد. راجع العميل قبل تأكيد الأمر."
 
 #. module: branch_sales_rep
 #: model:ir.model.constraint,message:branch_sales_rep.constraint_branch_sales_rep_employee_uniq

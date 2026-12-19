@@ -5,6 +5,17 @@
         <field name="model">res.partner</field>
         <field name="inherit_id" ref="base.view_partner_form"/>
         <field name="arch" type="xml">
+            <xpath expr="/form/sheet" position="before">
+                <field name="rep_app_pending_review" invisible="1"/>
+                <div class="alert alert-info d-flex align-items-center gap-2" role="alert"
+                     invisible="not rep_app_pending_review"
+                     groups="branch_sales_rep.group_branch_sales_user">
+                    <span class="flex-grow-1">Added by a representative from the app.
+                        Check the details and merge it if it is a duplicate, then approve it.</span>
+                    <button name="action_rep_app_approve" type="object"
+                            string="Approve customer" class="btn btn-primary btn-sm"/>
+                </div>
+            </xpath>
             <xpath expr="//page[@name='sales_purchases']//field[@name='user_id']" position="after">
                 <field name="branch_rep_id" options="{'no_create': True}"
                        groups="branch_sales_rep.group_branch_sales_user"/>
@@ -20,6 +31,12 @@
             <field name="user_id" position="after">
                 <field name="branch_rep_id" groups="branch_sales_rep.group_branch_sales_user"/>
             </field>
+            <filter name="inactive" position="before">
+                <filter name="rep_app_to_review" string="New from the app - to review"
+                        domain="[('rep_app_pending_review', '=', True)]"
+                        groups="branch_sales_rep.group_branch_sales_user"/>
+                <separator/>
+            </filter>
         </field>
     </record>
 </odoo>

@@ -22,6 +22,9 @@ class SaleOrder(models.Model):
         copy=False, index=True)
     rep_app_ref = fields.Char(string='App reference', readonly=True,
                               copy=False)
+    partner_rep_app_pending = fields.Boolean(
+        related='partner_id.commercial_partner_id.rep_app_pending_review',
+        string='Customer awaiting review')
 
     _rep_app_ref_uniq = models.UniqueIndex(
         '(branch_rep_id, rep_app_ref) WHERE rep_app_ref IS NOT NULL',

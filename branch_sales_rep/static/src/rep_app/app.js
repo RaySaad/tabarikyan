@@ -225,6 +225,7 @@
         $('productList').innerHTML = '';
         $('stepCustomer').classList.remove('hidden');
         $('stepProducts').classList.add('hidden');
+        $('newCustomerBox').classList.add('hidden');
         show('new');
         searchCustomers('');
     }
@@ -245,10 +246,50 @@
                 var sub = [customer.phone, customer.city].filter(Boolean).join(' · ');
                 if (sub) { main.appendChild(el('div', 'list__sub', sub)); }
                 item.appendChild(main);
+                if (customer.pending) {
+                    item.appendChild(el('span', 'badge badge--amber', 'جديد'));
+                }
                 item.addEventListener('click', function () { chooseCustomer(customer); });
                 list.appendChild(item);
             });
         }).catch(function (err) { toast(err.message, true); });
+    }
+
+    function showCustomerForm(open) {
+        $('newCustomerBox').classList.toggle('hidden', !open);
+        $('stepCustomer').classList.toggle('hidden', open);
+        $('newCustomerError').classList.add('hidden');
+        if (open) {
+            // ما كتبه في البحث غالباً هو اسمُ العميل أو جوالُه: لا يُعاد كتابته.
+            var query = $('customerSearch').value.trim();
+            var digits = query.replace(/\D/g, '');
+            $('ncName').value = digits.length >= 9 ? '' : query;
+            $('ncPhone').value = digits.length >= 9 ? query : '';
+            $('ncCity').value = '';
+            $('ncVat').value = '';
+            $('ncName').focus();
+        }
+    }
+
+    function onCreateCustomer(event) {
+        event.preventDefault();
+        var error = $('newCustomerError');
+        error.classList.add('hidden');
+        $('ncSaveBtn').disabled = true;
+        api('customer/new', {
+            name: $('ncName').value,
+            phone: $('ncPhone').value,
+            city: $('ncCity').value,
+            vat: $('ncVat').value,
+        }).then(function (data) {
+            $('newCustomerBox').classList.add('hidden');
+            chooseCustomer(data.customer);
+        }).catch(function (err) {
+            error.textContent = err.message;
+            error.classList.remove('hidden');
+        }).then(function () {
+            $('ncSaveBtn').disabled = false;
+        });
     }
 
     function chooseCustomer(customer) {
@@ -432,6 +473,9 @@
         $('doneNewBtn').addEventListener('click', startNewOrder);
         $('allOrdersBtn').addEventListener('click', loadAllOrders);
         $('submitOrderBtn').addEventListener('click', submitOrder);
+        $('newCustomerBtn').addEventListener('click', function () { showCustomerForm(true); });
+        $('ncCancelBtn').addEventListener('click', function () { showCustomerForm(false); });
+        $('newCustomerBox').addEventListener('submit', onCreateCustomer);
         $('changeCustomerBtn').addEventListener('click', function () {
             $('stepProducts').classList.add('hidden');
             $('stepCustomer').classList.remove('hidden');

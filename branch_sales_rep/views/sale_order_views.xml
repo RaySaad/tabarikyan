@@ -9,6 +9,15 @@
         <field name="model">sale.order</field>
         <field name="inherit_id" ref="sale.view_order_form"/>
         <field name="arch" type="xml">
+            <xpath expr="/form/sheet" position="before">
+                <field name="partner_rep_app_pending" invisible="1"/>
+                <div class="alert alert-info" role="alert"
+                     invisible="not partner_rep_app_pending or state not in ['draft', 'sent']"
+                     groups="branch_sales_rep.group_branch_sales_user">
+                    This customer was added from the representative app and has not
+                    been reviewed yet. Review the customer before confirming the order.
+                </div>
+            </xpath>
             <xpath expr="//group[@name='sales_person']/field[@name='user_id']" position="after">
                 <field name="branch_rep_id" options="{'no_create': True}"
                        readonly="state in ['cancel', 'sale']"

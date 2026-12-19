@@ -13,7 +13,10 @@
         <record id="group_branch_sales_user" model="res.groups">
             <field name="name">Coordinator</field>
             <field name="privilege_id" ref="res_groups_privilege_branch_sales_rep"/>
-            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+            <!-- إدارةُ جهات الاتصال: عملُ المنسّق الأساسي إسنادُ العملاء
+                 للمناديب واعتمادُ من أضافوه - وكلاهما تعديلٌ على العميل،
+                 والبائعُ وحده في أودو 19 لا يملكه. -->
+            <field name="implied_ids" eval="[(4, ref('base.group_user')), (4, ref('base.group_partner_manager'))]"/>
         </record>
 
         <!-- المدير: زيادةً على ذلك - إنشاءُ المناديب وأرقامُهم السرية. -->

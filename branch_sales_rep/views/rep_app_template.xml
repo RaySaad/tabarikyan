@@ -109,9 +109,28 @@
                         <label class="label" for="customerSearch">العميل</label>
                         <input id="customerSearch" class="field" type="search"
                                placeholder="ابحث بالاسم أو الجوال"/>
+                        <button id="newCustomerBtn" class="btn btn--link btn--add-customer" type="button">+ عميل جديد غير موجود في القائمة</button>
                         <ul id="customerList" class="list list--pick"></ul>
-                        <p id="customerEmpty" class="muted hidden">لا عملاء مسندين إليك بعد. راجع المنسّق ليُسند إليك عملاءك.</p>
+                        <p id="customerEmpty" class="muted hidden">لا عملاء مسندين إليك بعد. أضف عميلاً جديداً، أو راجع المنسّق ليُسند إليك عملاءك.</p>
                     </div>
+
+                    <!-- عميل جديد: يُنشأ فوراً ويُكمل المندوب طلبه، والمنسّق يراجعه -->
+                    <form id="newCustomerBox" class="card card--flat hidden" autocomplete="off">
+                        <h2 class="card__title">عميل جديد</h2>
+                        <div id="newCustomerError" class="alert hidden"></div>
+                        <label class="label" for="ncName">اسم العميل *</label>
+                        <input id="ncName" class="field" type="text" maxlength="120" required="required"/>
+                        <label class="label" for="ncPhone">الجوال *</label>
+                        <input id="ncPhone" class="field" type="tel" inputmode="tel" dir="ltr"
+                               placeholder="05XXXXXXXX" maxlength="32" required="required"/>
+                        <label class="label" for="ncCity">المدينة</label>
+                        <input id="ncCity" class="field" type="text" maxlength="60"/>
+                        <label class="label" for="ncVat">الرقم الضريبي</label>
+                        <input id="ncVat" class="field" type="text" inputmode="numeric" dir="ltr" maxlength="32"/>
+                        <p class="muted small">يُضاف العميل باسمك فوراً وتكمل طلبك، ويراجع المنسّق بياناته.</p>
+                        <button id="ncSaveBtn" class="btn btn--primary btn--block" type="submit">إضافة ومتابعة الطلب</button>
+                        <button id="ncCancelBtn" class="btn btn--ghost btn--block" type="button">رجوع للقائمة</button>
+                    </form>
 
                     <!-- الخطوة ٢: الأصناف -->
                     <div id="stepProducts" class="hidden">

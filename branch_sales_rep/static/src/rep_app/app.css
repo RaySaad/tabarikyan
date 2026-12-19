@@ -181,6 +181,11 @@ textarea.field { min-height: 72px; resize: vertical; }
 .badge--blue { background: var(--blue-soft); color: var(--blue); }
 .badge--red { background: var(--red-soft); color: var(--red); }
 
+/* ---------------- العميل الجديد ---------------- */
+.btn--add-customer { display: block; margin: 10px 0 0; padding: 8px 0; }
+.card--flat { box-shadow: none; max-width: none; padding: 16px; }
+.card__title { font-size: 17px; margin: 0 0 4px; }
+
 /* ---------------- الطلب الجديد ---------------- */
 .chosen {
     display: flex; align-items: center; justify-content: space-between;

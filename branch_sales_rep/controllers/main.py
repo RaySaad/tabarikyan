@@ -199,6 +199,21 @@ class BranchSalesRepApp(http.Controller):
         return _json({'status': 'success',
                       'customers': rep._app_customers(data.get('query'))})
 
+    @http.route('/api/v1/rep/customer/new', **API)
+    @api_endpoint
+    def rep_new_customer(self, **kwargs):
+        rep = _session_rep()
+        _throttle('customer', 'rep-%s' % rep.id)
+        data = _body()
+        with request.env.cr.savepoint():
+            partner = rep._app_create_customer(
+                name=str(data.get('name') or ''),
+                phone=str(data.get('phone') or ''),
+                city=str(data.get('city') or ''),
+                vat=str(data.get('vat') or ''))
+        return _json({'status': 'success',
+                      'customer': rep._app_customer_payload(partner)})
+
     @http.route('/api/v1/rep/products', **API)
     @api_endpoint
     def rep_products(self, **kwargs):
