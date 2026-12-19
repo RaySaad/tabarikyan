@@ -1,0 +1,603 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* branch_sales_rep
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 19.0-20260606\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-19 11:50+0000\n"
+"PO-Revision-Date: 2026-12-19 11:50+0000\n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: ar\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: \n"
+
+#. module: branch_sales_rep
+#. odoo-python
+#: code:addons/branch_sales_rep/models/sales_rep.py:0
+msgid ""
+"%(employee)s works for %(company)s, which does not use branch sales "
+"representatives. Enable the option on the company first."
+msgstr "%(employee)s يعمل في %(company)s، وهي لا تستخدم مناديب مبيعات الفرع. فعّل الخيار على الشركة أولاً."
+
+#. module: branch_sales_rep
+#: model:ir.model.constraint,message:branch_sales_rep.constraint_branch_sales_rep_throttle_scope_ident_uniq
+msgid "A duplicate counter for the same scope and identifier."
+msgstr "عدّاد مكرر للنطاق والمعرّف نفسيهما."
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.branch_sales_rep_view_form
+msgid "A new PIN signs the representative out of every device. Continue?"
+msgstr "الرمز الجديد يُخرج المندوب من كل جهاز. متابعة؟"
+
+#. module: branch_sales_rep
+#: model_terms:ir.actions.act_window,help:branch_sales_rep.branch_sales_rep_action
+msgid ""
+"A representative is an employee with no Odoo user. They submit\n"
+"               orders from their phone, and the office confirms and invoices them.\n"
+"               Enable \"Branch sales representatives\" on the company first."
+msgstr "المندوب موظف بلا مستخدم في أودو. يرفع الطلبات من جواله، والمكتب يؤكدها ويفوترها. فعّل خيار \"مناديب مبيعات الفرع\" على الشركة أولاً."
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__message_needaction
+msgid "Action Needed"
+msgstr "إجراء مطلوب"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__active
+msgid "Active"
+msgstr "نشط"
+
+#. module: branch_sales_rep
+#: model_terms:ir.actions.act_window,help:branch_sales_rep.branch_sales_rep_action
+msgid "Add the first branch representative"
+msgstr "أضف أول مندوب للفرع"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_res_company__sales_rep_enabled
+msgid ""
+"Allow sales representatives in this company. Only employees of a company "
+"with this option can be set up as representatives and sign in to the "
+"representative app."
+msgstr "السماح بمناديب المبيعات في هذه الشركة. لا يمكن إعداد مندوب ولا الدخول إلى تطبيق المندوب إلا لموظفي شركة مفعّل لها هذا الخيار."
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.sale_order_search_branch_sales_rep
+msgid "App orders to review"
+msgstr "طلبات التطبيق بانتظار المراجعة"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_sale_order__rep_app_ref
+msgid "App reference"
+msgstr "مرجع التطبيق"
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.branch_sales_rep_view_form
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.branch_sales_rep_view_search
+msgid "Archived"
+msgstr "مؤرشف"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__message_attachment_count
+msgid "Attachment Count"
+msgstr "عدد المرفقات"
+
+#. module: branch_sales_rep
+#: model:ir.ui.menu,name:branch_sales_rep.menu_branch_sales_root
+msgid "Branch Representatives"
+msgstr "مناديب الفرع"
+
+#. module: branch_sales_rep
+#: model:ir.model,name:branch_sales_rep.model_branch_sales_rep
+msgid "Branch Sales Representative"
+msgstr "مندوب مبيعات الفرع"
+
+#. module: branch_sales_rep
+#: model:res.groups.privilege,name:branch_sales_rep.res_groups_privilege_branch_sales_rep
+msgid "Branch Sales Representatives"
+msgstr "مناديب مبيعات الفرع"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_account_bank_statement_line__branch_rep_id
+#: model:ir.model.fields,field_description:branch_sales_rep.field_account_invoice_report__branch_rep_id
+#: model:ir.model.fields,field_description:branch_sales_rep.field_account_move__branch_rep_id
+#: model:ir.model.fields,field_description:branch_sales_rep.field_res_partner__branch_rep_id
+#: model:ir.model.fields,field_description:branch_sales_rep.field_res_users__branch_rep_id
+#: model:ir.model.fields,field_description:branch_sales_rep.field_sale_order__branch_rep_id
+#: model:ir.model.fields,field_description:branch_sales_rep.field_sale_report__branch_rep_id
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.account_move_search_branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.invoice_report_search_branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.sale_order_search_branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.sale_report_search_branch_sales_rep
+msgid "Branch representative"
+msgstr "مندوب الفرع"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_res_company__sales_rep_enabled
+msgid "Branch sales representatives"
+msgstr "مناديب مبيعات الفرع"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep_throttle__hits
+msgid "Call count"
+msgstr "عدد النداءات"
+
+#. module: branch_sales_rep
+#: model:ir.model,name:branch_sales_rep.model_res_company
+msgid "Companies"
+msgstr "الشركات"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__company_id
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.branch_sales_rep_view_search
+msgid "Company"
+msgstr "الشركة"
+
+#. module: branch_sales_rep
+#: model:ir.model,name:branch_sales_rep.model_res_partner
+msgid "Contact"
+msgstr "جهة الاتصال"
+
+#. module: branch_sales_rep
+#: model:res.groups,name:branch_sales_rep.group_branch_sales_user
+msgid "Coordinator"
+msgstr "منسّق"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__create_uid
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep_throttle__create_uid
+msgid "Created by"
+msgstr "أنشئ بواسطة"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__create_date
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep_throttle__create_date
+msgid "Created on"
+msgstr "أنشئ في"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__customer_count
+msgid "Customers"
+msgstr "العملاء"
+
+#. module: branch_sales_rep
+#. odoo-python
+#: code:addons/branch_sales_rep/models/sales_rep.py:0
+msgid "Customers of %s"
+msgstr "عملاء %s"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__session_device
+msgid "Device"
+msgstr "الجهاز"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_account_invoice_report__display_name
+#: model:ir.model.fields,field_description:branch_sales_rep.field_account_move__display_name
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__display_name
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep_throttle__display_name
+#: model:ir.model.fields,field_description:branch_sales_rep.field_res_company__display_name
+#: model:ir.model.fields,field_description:branch_sales_rep.field_res_partner__display_name
+#: model:ir.model.fields,field_description:branch_sales_rep.field_sale_order__display_name
+#: model:ir.model.fields,field_description:branch_sales_rep.field_sale_report__display_name
+msgid "Display Name"
+msgstr "الاسم المعروض"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__employee_id
+msgid "Employee"
+msgstr "الموظف"
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.branch_sales_rep_view_form
+msgid "End sessions"
+msgstr "إنهاء الجلسات"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep_throttle__scope
+msgid "Endpoint"
+msgstr "المسار"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__login_fail_count
+msgid "Failed sign-in attempts"
+msgstr "محاولات الدخول الخاطئة"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__message_follower_ids
+msgid "Followers"
+msgstr "المتابعون"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "المتابعون (الشركاء)"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_branch_sales_rep__pin
+msgid ""
+"Four to six digits. Stored hashed - it cannot be read back. If the "
+"representative forgets it, generate another."
+msgstr "من أربعة إلى ستة أرقام. يُخزَّن مُعمّى ولا يمكن قراءته لاحقاً. إن نسيه المندوب فولّد رمزاً آخر."
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.sale_order_search_branch_sales_rep
+msgid "From the representative app"
+msgstr "من تطبيق المندوب"
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.branch_sales_rep_view_form
+msgid "Generate PIN"
+msgstr "توليد رمز دخول"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__has_message
+msgid "Has Message"
+msgstr "به رسالة"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__has_pin
+msgid "Has a PIN"
+msgstr "لديه رمز دخول"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_account_invoice_report__id
+#: model:ir.model.fields,field_description:branch_sales_rep.field_account_move__id
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__id
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep_throttle__id
+#: model:ir.model.fields,field_description:branch_sales_rep.field_res_company__id
+#: model:ir.model.fields,field_description:branch_sales_rep.field_res_partner__id
+#: model:ir.model.fields,field_description:branch_sales_rep.field_sale_order__id
+#: model:ir.model.fields,field_description:branch_sales_rep.field_sale_report__id
+msgid "ID"
+msgstr "المعرّف"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep_throttle__ident
+msgid "Identifier"
+msgstr "المعرّف"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_branch_sales_rep__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "إذا كان محدداً، فهناك رسائل جديدة تحتاج إلى انتباهك."
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_branch_sales_rep__message_has_error
+#: model:ir.model.fields,help:branch_sales_rep.field_branch_sales_rep__message_has_sms_error
+msgid "If checked, some messages have a delivery error."
+msgstr "إذا كان محدداً، فبعض الرسائل بها خطأ في التسليم."
+
+#. module: branch_sales_rep
+#: model:ir.model,name:branch_sales_rep.model_account_invoice_report
+msgid "Invoices Statistics"
+msgstr "إحصائيات الفواتير"
+
+#. module: branch_sales_rep
+#: model:ir.actions.act_window,name:branch_sales_rep.action_rep_invoice_analysis
+#: model:ir.ui.menu,name:branch_sales_rep.menu_rep_invoice_analysis
+msgid "Invoices by representative"
+msgstr "الفواتير حسب المندوب"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__message_is_follower
+msgid "Is Follower"
+msgstr "متابع"
+
+#. module: branch_sales_rep
+#: model:ir.model,name:branch_sales_rep.model_account_move
+msgid "Journal Entry"
+msgstr "قيد اليومية"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__write_uid
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep_throttle__write_uid
+msgid "Last Updated by"
+msgstr "آخر تحديث بواسطة"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__write_date
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep_throttle__write_date
+msgid "Last Updated on"
+msgstr "آخر تحديث في"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__last_login
+msgid "Last sign-in"
+msgstr "آخر دخول"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__login_locked_until
+msgid "Locked until"
+msgstr "مقفول حتى"
+
+#. module: branch_sales_rep
+#. odoo-python
+#: code:addons/branch_sales_rep/models/sales_rep.py:0
+msgid "Login PIN for %s"
+msgstr "رمز دخول %s"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__phone
+msgid "Login mobile"
+msgstr "جوال الدخول"
+
+#. module: branch_sales_rep
+#: model:res.groups,name:branch_sales_rep.group_branch_sales_manager
+msgid "Manager"
+msgstr "مدير"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__max_discount
+msgid "Maximum discount (%)"
+msgstr "أعلى خصم (%)"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__message_has_error
+msgid "Message Delivery error"
+msgstr "خطأ في تسليم الرسالة"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__message_ids
+msgid "Messages"
+msgstr "الرسائل"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__name
+msgid "Name"
+msgstr "الاسم"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__message_needaction_counter
+msgid "Number of Actions"
+msgstr "عدد الإجراءات"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__message_has_error_counter
+msgid "Number of errors"
+msgstr "عدد الأخطاء"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_branch_sales_rep__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "عدد الرسائل التي تتطلب إجراءً"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_branch_sales_rep__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "عدد الرسائل التي بها خطأ في التسليم"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__reviewer_user_id
+msgid "Order reviewer"
+msgstr "مراجع الطلبات"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__order_count
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.branch_sales_rep_view_form
+msgid "Orders"
+msgstr "الطلبات"
+
+#. module: branch_sales_rep
+#: model:ir.actions.act_window,name:branch_sales_rep.action_rep_app_orders
+#: model:ir.ui.menu,name:branch_sales_rep.menu_rep_app_orders
+msgid "Orders from the app"
+msgstr "طلبات التطبيق"
+
+#. module: branch_sales_rep
+#. odoo-python
+#: code:addons/branch_sales_rep/models/sales_rep.py:0
+msgid "Orders of %s"
+msgstr "طلبات %s"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__pin
+msgid "PIN"
+msgstr "رمز الدخول"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__pin_hash
+msgid "PIN hash"
+msgstr "بصمة رمز الدخول"
+
+#. module: branch_sales_rep
+#. odoo-python
+#: code:addons/branch_sales_rep/models/sales_rep.py:0
+msgid ""
+"PIN: %(pin)s - login mobile: %(phone)s. Write it down now and hand it to the"
+" representative: it will not be shown again. Their open sessions have been "
+"ended."
+msgstr "الرمز: %(pin)s - جوال الدخول: %(phone)s. دوّنه الآن وسلّمه للمندوب: لن يُعرض مرة أخرى. وقد أُنهيت جلساته المفتوحة."
+
+#. module: branch_sales_rep
+#. odoo-python
+#: code:addons/branch_sales_rep/models/res_partner.py:0
+msgid ""
+"Representative %(rep)s belongs to %(rep_company)s, not to %(company)s. "
+"Switch to their company before assigning them."
+msgstr "المندوب %(rep)s تابع لـ %(rep_company)s وليس لـ %(company)s. انتقل إلى شركته قبل إسناده."
+
+#. module: branch_sales_rep
+#: model:ir.model,name:branch_sales_rep.model_branch_sales_rep_throttle
+msgid "Representative app rate limit counter"
+msgstr "عدّاد حدّ المعدّل لتطبيق المندوب"
+
+#. module: branch_sales_rep
+#: model:ir.actions.server,name:branch_sales_rep.ir_cron_purge_rep_throttle_ir_actions_server
+msgid "Representative app: purge rate-limit counters"
+msgstr "تطبيق المندوب: حذف عدّادات حدّ المعدّل"
+
+#. module: branch_sales_rep
+#: model:ir.actions.act_window,name:branch_sales_rep.branch_sales_rep_action
+#: model:ir.ui.menu,name:branch_sales_rep.menu_branch_sales_reps
+msgid "Representatives"
+msgstr "المناديب"
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.branch_sales_rep_view_search
+msgid "Reviewer"
+msgstr "المراجع"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__message_has_sms_error
+msgid "SMS Delivery error"
+msgstr "خطأ في تسليم الرسائل النصية"
+
+#. module: branch_sales_rep
+#: model:ir.model,name:branch_sales_rep.model_sale_report
+msgid "Sales Analysis Report"
+msgstr "تقرير تحليل المبيعات"
+
+#. module: branch_sales_rep
+#: model:ir.model,name:branch_sales_rep.model_sale_order
+msgid "Sales Order"
+msgstr "أمر البيع"
+
+#. module: branch_sales_rep
+#: model:ir.actions.act_window,name:branch_sales_rep.action_rep_sale_analysis
+#: model:ir.ui.menu,name:branch_sales_rep.menu_rep_sale_analysis
+msgid "Sales by representative"
+msgstr "المبيعات حسب المندوب"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__session_expiry
+msgid "Session expiry"
+msgstr "انتهاء الجلسة"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__session_token_hash
+msgid "Session token hash"
+msgstr "بصمة رمز الجلسة"
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.branch_sales_rep_view_form
+msgid "Sign-in"
+msgstr "الدخول"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__login_key
+msgid "Sign-in key"
+msgstr "مفتاح الدخول"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_sale_order__rep_app_submitted
+msgid "Submitted from the representative app"
+msgstr "مرفوع من تطبيق المندوب"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_account_bank_statement_line__branch_rep_id
+#: model:ir.model.fields,help:branch_sales_rep.field_account_move__branch_rep_id
+msgid "The branch sales representative credited with this invoice."
+msgstr "مندوب مبيعات الفرع الذي تُحتسب له هذه الفاتورة."
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_sale_order__branch_rep_id
+msgid ""
+"The branch sales representative credited with this order. Filled from the "
+"customer and carried to the invoice."
+msgstr "مندوب مبيعات الفرع الذي يُحتسب له هذا الأمر. يُعبّأ من العميل وينتقل إلى الفاتورة."
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_res_partner__branch_rep_id
+#: model:ir.model.fields,help:branch_sales_rep.field_res_users__branch_rep_id
+msgid ""
+"The branch sales representative who serves this customer in the current "
+"company. New orders for the customer take this representative, and only they"
+" see the customer in the app."
+msgstr "مندوب مبيعات الفرع الذي يخدم هذا العميل في الشركة الحالية. الأوامر الجديدة للعميل تأخذ هذا المندوب، ولا يرى العميلَ في التطبيق غيرُه."
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_branch_sales_rep__employee_id
+msgid ""
+"The employee behind this representative. Commission and payroll reach the "
+"employee through this link."
+msgstr "الموظف صاحب هذا الحساب. العمولة والرواتب تصل إلى الموظف من خلال هذا الربط."
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_branch_sales_rep__max_discount
+msgid ""
+"The highest line discount the representative may enter in the app. Zero "
+"means no discount from the app."
+msgstr "أعلى خصم على السطر يُسمح للمندوب بإدخاله في التطبيق. الصفر يعني لا خصم من التطبيق."
+
+#. module: branch_sales_rep
+#. odoo-python
+#: code:addons/branch_sales_rep/models/sales_rep.py:0
+msgid ""
+"The login PIN %s is too easy to guess. Choose another, or use \"Generate "
+"PIN\"."
+msgstr "رمز الدخول %s سهل التخمين. اختر غيره، أو استخدم \"توليد رمز دخول\"."
+
+#. module: branch_sales_rep
+#. odoo-python
+#: code:addons/branch_sales_rep/models/sales_rep.py:0
+msgid "The login PIN must be four to six digits only."
+msgstr "رمز الدخول يجب أن يكون من أربعة إلى ستة أرقام فقط."
+
+#. module: branch_sales_rep
+#. odoo-python
+#: code:addons/branch_sales_rep/models/sales_rep.py:0
+msgid "The login mobile %s is too short - it needs at least nine digits."
+msgstr "جوال الدخول %s قصير جداً - يلزمه تسعة أرقام على الأقل."
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_branch_sales_rep__phone
+msgid "The mobile number the representative signs in with."
+msgstr "رقم الجوال الذي يدخل به المندوب."
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_branch_sales_rep__reviewer_user_id
+msgid ""
+"The office user who reviews and confirms the orders this representative "
+"submits from the app. Their orders are assigned to this user as salesperson,"
+" with a to-do to review them."
+msgstr "مستخدم المكتب الذي يراجع الطلبات التي يرفعها هذا المندوب من التطبيق ويؤكدها. تُسند طلباته إلى هذا المستخدم بائعاً، مع مهمة لمراجعتها."
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.branch_sales_rep_view_form
+msgid ""
+"The representative signs in on their phone at /rep with the\n"
+"                        login mobile and the PIN. Orders they submit arrive as\n"
+"                        quotations for the reviewer to confirm."
+msgstr "يدخل المندوب من جواله على الرابط /rep بجوال الدخول ورمز الدخول. والطلبات التي يرفعها تصل عروضَ أسعار ليؤكدها المراجع."
+
+#. module: branch_sales_rep
+#: model:ir.model.constraint,message:branch_sales_rep.constraint_branch_sales_rep_employee_uniq
+msgid "This employee is already a sales representative."
+msgstr "هذا الموظف مندوب مبيعات بالفعل."
+
+#. module: branch_sales_rep
+#: model:ir.model.constraint,message:branch_sales_rep.constraint_branch_sales_rep_login_key_uniq
+msgid ""
+"This mobile number belongs to another representative - the login number must"
+" be unique."
+msgstr "رقم الجوال هذا لمندوب آخر - يجب أن يكون رقم الدخول فريداً."
+
+#. module: branch_sales_rep
+#: model:ir.model.constraint,message:branch_sales_rep.constraint_sale_order_rep_app_ref_uniq
+msgid "This order was already submitted from the representative app."
+msgstr "هذا الطلب رُفع من تطبيق المندوب من قبل."
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep__website_message_ids
+msgid "Website Messages"
+msgstr "رسائل الموقع"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,help:branch_sales_rep.field_branch_sales_rep__website_message_ids
+msgid "Website communication history"
+msgstr "سجل التواصل عبر الموقع"
+
+#. module: branch_sales_rep
+#: model:ir.model.fields,field_description:branch_sales_rep.field_branch_sales_rep_throttle__window_start
+msgid "Window start"
+msgstr "بداية النافذة"
+
+#. module: branch_sales_rep
+#: model_terms:ir.ui.view,arch_db:branch_sales_rep.branch_sales_rep_view_search
+msgid "Without a PIN"
+msgstr "بلا رمز دخول"

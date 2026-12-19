@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="branch_sales_rep_view_list" model="ir.ui.view">
+        <field name="name">branch.sales.rep.list</field>
+        <field name="model">branch.sales.rep</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="phone"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="reviewer_user_id" widget="many2one_avatar_user"/>
+                <field name="max_discount" optional="hide"/>
+                <field name="has_pin"/>
+                <field name="last_login" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="branch_sales_rep_view_form" model="ir.ui.view">
+        <field name="name">branch.sales.rep.form</field>
+        <field name="model">branch.sales.rep</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_generate_pin" type="object"
+                            string="Generate PIN" class="btn-primary"
+                            groups="branch_sales_rep.group_branch_sales_manager"
+                            invisible="not id"
+                            confirm="A new PIN signs the representative out of every device. Continue?"/>
+                    <button name="action_end_sessions" type="object"
+                            string="End sessions"
+                            groups="branch_sales_rep.group_branch_sales_manager"
+                            invisible="not id"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_customers" type="object"
+                                class="oe_stat_button" icon="fa-users">
+                            <field name="customer_count" widget="statinfo"/>
+                        </button>
+                        <button name="action_view_orders" type="object"
+                                class="oe_stat_button" icon="fa-shopping-cart">
+                            <field name="order_count" widget="statinfo"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <label for="employee_id"/>
+                        <h1><field name="employee_id" options="{'no_create': True}"/></h1>
+                    </div>
+                    <group>
+                        <group string="Sign-in">
+                            <field name="phone"/>
+                            <field name="pin" password="True"
+                                   groups="branch_sales_rep.group_branch_sales_manager"/>
+                            <field name="has_pin"/>
+                            <field name="last_login"/>
+                            <field name="login_locked_until" invisible="not login_locked_until"/>
+                        </group>
+                        <group string="Orders">
+                            <field name="company_id" groups="base.group_multi_company"/>
+                            <field name="reviewer_user_id" widget="many2one_avatar_user"
+                                   options="{'no_create': True}"/>
+                            <field name="max_discount"/>
+                        </group>
+                    </group>
+                    <div class="text-muted">
+                        The representative signs in on their phone at /rep with the
+                        login mobile and the PIN. Orders they submit arrive as
+                        quotations for the reviewer to confirm.
+                    </div>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="branch_sales_rep_view_search" model="ir.ui.view">
+        <field name="name">branch.sales.rep.search</field>
+        <field name="model">branch.sales.rep</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="phone"/>
+                <field name="reviewer_user_id"/>
+                <filter name="no_pin" string="Without a PIN" domain="[('pin_hash', '=', False)]"
+                        groups="branch_sales_rep.group_branch_sales_manager"/>
+                <separator/>
+                <filter name="archived" string="Archived" domain="[('active', '=', False)]"/>
+                <group>
+                    <filter name="group_company" string="Company" context="{'group_by': 'company_id'}"
+                            groups="base.group_multi_company"/>
+                    <filter name="group_reviewer" string="Reviewer" context="{'group_by': 'reviewer_user_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="branch_sales_rep_action" model="ir.actions.act_window">
+        <field name="name">Representatives</field>
+        <field name="res_model">branch.sales.rep</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Add the first branch representative</p>
+            <p>A representative is an employee with no Odoo user. They submit
+               orders from their phone, and the office confirms and invoices them.
+               Enable "Branch sales representatives" on the company first.</p>
+        </field>
+    </record>
+
+    <!-- طلباتُ التطبيق: ما ينتظر المراجعة أولاً. -->
+    <record id="action_rep_app_orders" model="ir.actions.act_window">
+        <field name="name">Orders from the app</field>
+        <field name="res_model">sale.order</field>
+        <field name="view_mode">list,form,kanban</field>
+        <field name="domain">[('rep_app_submitted', '=', True)]</field>
+        <field name="context">{'search_default_rep_app_to_review': 1}</field>
+    </record>
+
+    <record id="action_rep_sale_analysis" model="ir.actions.act_window">
+        <field name="name">Sales by representative</field>
+        <field name="res_model">sale.report</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="domain">[('branch_rep_id', '!=', False)]</field>
+        <field name="context">{'pivot_row_groupby': ['branch_rep_id'], 'pivot_measures': ['price_subtotal'],'search_default_Sales': 1, 'search_default_filter_date': 1}</field>
+    </record>
+
+    <record id="action_rep_invoice_analysis" model="ir.actions.act_window">
+        <field name="name">Invoices by representative</field>
+        <field name="res_model">account.invoice.report</field>
+        <field name="view_mode">pivot,graph,list</field>
+        <field name="domain">[('branch_rep_id', '!=', False), ('move_type', 'in', ('out_invoice', 'out_refund'))]</field>
+        <field name="context">{'pivot_row_groupby': ['branch_rep_id'], 'pivot_measures': ['price_subtotal'], 'search_default_current': 1}</field>
+    </record>
+
+</odoo>

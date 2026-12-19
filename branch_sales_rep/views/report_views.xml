@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+    <record id="sale_report_search_branch_sales_rep" model="ir.ui.view">
+        <field name="name">sale.report.search.branch.sales.rep</field>
+        <field name="model">sale.report</field>
+        <field name="inherit_id" ref="sale.view_order_product_search"/>
+        <field name="arch" type="xml">
+            <field name="user_id" position="after">
+                <field name="branch_rep_id" groups="branch_sales_rep.group_branch_sales_user"/>
+            </field>
+            <filter name="User" position="after">
+                <filter name="group_branch_rep" string="Branch representative"
+                        context="{'group_by': 'branch_rep_id'}"
+                        groups="branch_sales_rep.group_branch_sales_user"/>
+            </filter>
+        </field>
+    </record>
+
+    <record id="invoice_report_search_branch_sales_rep" model="ir.ui.view">
+        <field name="name">account.invoice.report.search.branch.sales.rep</field>
+        <field name="model">account.invoice.report</field>
+        <field name="inherit_id" ref="account.view_account_invoice_report_search"/>
+        <field name="arch" type="xml">
+            <field name="invoice_user_id" position="after">
+                <field name="branch_rep_id" groups="branch_sales_rep.group_branch_sales_user"/>
+            </field>
+            <filter name="user" position="after">
+                <filter name="group_branch_rep" string="Branch representative"
+                        context="{'group_by': 'branch_rep_id'}"
+                        groups="branch_sales_rep.group_branch_sales_user"/>
+            </filter>
+        </field>
+    </record>
+
+</odoo>

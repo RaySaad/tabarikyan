@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_company_form_branch_sales_rep" model="ir.ui.view">
+        <field name="name">res.company.form.branch.sales.rep</field>
+        <field name="model">res.company</field>
+        <field name="inherit_id" ref="base.view_company_form"/>
+        <field name="arch" type="xml">
+            <field name="currency_id" position="after">
+                <field name="sales_rep_enabled"
+                       groups="branch_sales_rep.group_branch_sales_manager"/>
+            </field>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,4 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_branch_sales_rep_user,branch.sales.rep.user,model_branch_sales_rep,base.group_user,1,0,0,0
+access_branch_sales_rep_manager,branch.sales.rep.manager,model_branch_sales_rep,branch_sales_rep.group_branch_sales_manager,1,1,1,1
+access_branch_sales_rep_throttle_system,branch.sales.rep.throttle.system,model_branch_sales_rep_throttle,base.group_system,1,0,0,0

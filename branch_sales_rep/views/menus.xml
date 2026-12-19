@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- داخل تطبيق المبيعات، ومحصورةٌ بمجموعة المنسّق: من لا يملكها
+         من موظّفي الشركة الأم لا يرى القائمة أصلاً. -->
+    <menuitem id="menu_branch_sales_root"
+              name="Branch Representatives"
+              parent="sale.sale_menu_root"
+              sequence="15"
+              groups="branch_sales_rep.group_branch_sales_user"/>
+
+    <menuitem id="menu_rep_app_orders"
+              name="Orders from the app"
+              parent="menu_branch_sales_root"
+              action="action_rep_app_orders"
+              sequence="10"/>
+
+    <menuitem id="menu_branch_sales_reps"
+              name="Representatives"
+              parent="menu_branch_sales_root"
+              action="branch_sales_rep_action"
+              sequence="20"/>
+
+    <menuitem id="menu_rep_sale_analysis"
+              name="Sales by representative"
+              parent="menu_branch_sales_root"
+              action="action_rep_sale_analysis"
+              sequence="30"/>
+
+    <menuitem id="menu_rep_invoice_analysis"
+              name="Invoices by representative"
+              parent="menu_branch_sales_root"
+              action="action_rep_invoice_analysis"
+              sequence="40"
+              groups="account.group_account_invoice,account.group_account_readonly"/>
+</odoo>

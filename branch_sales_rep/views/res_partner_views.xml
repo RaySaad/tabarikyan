@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_partner_form_branch_sales_rep" model="ir.ui.view">
+        <field name="name">res.partner.form.branch.sales.rep</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_partner_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//page[@name='sales_purchases']//field[@name='user_id']" position="after">
+                <field name="branch_rep_id" options="{'no_create': True}"
+                       groups="branch_sales_rep.group_branch_sales_user"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="res_partner_search_branch_sales_rep" model="ir.ui.view">
+        <field name="name">res.partner.search.branch.sales.rep</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="base.view_res_partner_filter"/>
+        <field name="arch" type="xml">
+            <field name="user_id" position="after">
+                <field name="branch_rep_id" groups="branch_sales_rep.group_branch_sales_user"/>
+            </field>
+        </field>
+    </record>
+</odoo>

@@ -1,0 +1,171 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- هيكل تطبيق مندوب المبيعات: صفحةٌ واحدة عامة لا تحمل أي بيان.
+         لا مكتبةَ خارجية ولا CDN: الملفّان من هذا الخادم. -->
+    <template id="rep_app_template" name="Sales Representative App">&lt;!DOCTYPE html&gt;
+        <html lang="ar" dir="rtl">
+        <head>
+            <meta charset="utf-8"/>
+            <meta name="viewport"
+                  content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+            <meta name="theme-color" content="#134e4a"/>
+            <meta name="mobile-web-app-capable" content="yes"/>
+            <meta name="apple-mobile-web-app-capable" content="yes"/>
+            <meta name="apple-mobile-web-app-title" content="المبيعات"/>
+            <meta name="robots" content="noindex, nofollow"/>
+            <title>مندوب المبيعات</title>
+            <link rel="manifest" href="/rep/manifest.json"/>
+            <link rel="apple-touch-icon"
+                  t-attf-href="/branch_sales_rep/static/src/rep_app/icon-192.png?v={{ asset_version }}"/>
+            <link rel="icon" type="image/png"
+                  t-attf-href="/branch_sales_rep/static/src/rep_app/icon-192.png?v={{ asset_version }}"/>
+            <link rel="stylesheet"
+                  t-attf-href="/branch_sales_rep/static/src/rep_app/app.css?v={{ asset_version }}"/>
+        </head>
+        <body>
+            <!-- ================= الدخول ================= -->
+            <section id="screen-login" class="screen login hidden">
+                <div class="login__brand">
+                    <div class="login__logo" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="1.8"
+                             stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 1.9-1.5L21 8H6"/>
+                            <circle cx="10" cy="20" r="1.4"/>
+                            <circle cx="17" cy="20" r="1.4"/>
+                        </svg>
+                    </div>
+                    <h1>تطبيق مندوب المبيعات</h1>
+                    <p>ادخل برقم جوالك ورمز الدخول الذي سلّمك إياه المنسّق</p>
+                </div>
+                <form id="loginForm" class="card" autocomplete="on">
+                    <div id="loginError" class="alert hidden"></div>
+                    <label class="label" for="loginPhone">رقم الجوال</label>
+                    <input id="loginPhone" class="field" type="tel" inputmode="tel"
+                           autocomplete="username" placeholder="05XXXXXXXX" dir="ltr" required="required"/>
+                    <label class="label" for="loginPin">رمز الدخول</label>
+                    <input id="loginPin" class="field" type="password" inputmode="numeric"
+                           autocomplete="current-password" maxlength="6" dir="ltr" required="required"/>
+                    <button id="loginBtn" class="btn btn--primary btn--block" type="submit">دخول</button>
+                </form>
+            </section>
+
+            <!-- ================= الرئيسية ================= -->
+            <section id="screen-home" class="screen hidden">
+                <header class="topbar">
+                    <div>
+                        <div id="homeName" class="topbar__title"></div>
+                        <div id="homeCompany" class="topbar__sub"></div>
+                    </div>
+                    <button id="logoutBtn" class="btn btn--ghost" type="button">خروج</button>
+                </header>
+                <main class="content">
+                    <div class="stats">
+                        <div class="stat">
+                            <div class="stat__label">بانتظار المراجعة</div>
+                            <div id="statPending" class="stat__value">-</div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat__label">مؤكَّد هذا الشهر</div>
+                            <div id="statConfirmed" class="stat__value">-</div>
+                            <div id="statConfirmedCount" class="stat__hint"></div>
+                        </div>
+                        <div class="stat">
+                            <div class="stat__label">مفوتر هذا الشهر</div>
+                            <div id="statInvoiced" class="stat__value">-</div>
+                            <div class="stat__hint">قبل الضريبة، صافي المرتجعات</div>
+                        </div>
+                    </div>
+                    <button id="newOrderBtn" class="btn btn--primary btn--block btn--big" type="button">+ طلب جديد</button>
+                    <div class="section-head">
+                        <h2>آخر الطلبات</h2>
+                        <button id="allOrdersBtn" class="btn btn--link" type="button">كل الطلبات</button>
+                    </div>
+                    <ul id="homeOrders" class="list"></ul>
+                </main>
+            </section>
+
+            <!-- ================= كل الطلبات ================= -->
+            <section id="screen-orders" class="screen hidden">
+                <header class="topbar">
+                    <button class="btn btn--ghost js-home" type="button">رجوع</button>
+                    <div class="topbar__title">طلباتي</div>
+                    <span></span>
+                </header>
+                <main class="content">
+                    <ul id="allOrders" class="list"></ul>
+                </main>
+            </section>
+
+            <!-- ================= طلب جديد ================= -->
+            <section id="screen-new" class="screen hidden">
+                <header class="topbar">
+                    <button class="btn btn--ghost js-home" type="button">إلغاء</button>
+                    <div class="topbar__title">طلب جديد</div>
+                    <span></span>
+                </header>
+                <main class="content">
+                    <!-- الخطوة ١: العميل -->
+                    <div id="stepCustomer">
+                        <label class="label" for="customerSearch">العميل</label>
+                        <input id="customerSearch" class="field" type="search"
+                               placeholder="ابحث بالاسم أو الجوال"/>
+                        <ul id="customerList" class="list list--pick"></ul>
+                        <p id="customerEmpty" class="muted hidden">لا عملاء مسندين إليك بعد. راجع المنسّق ليُسند إليك عملاءك.</p>
+                    </div>
+
+                    <!-- الخطوة ٢: الأصناف -->
+                    <div id="stepProducts" class="hidden">
+                        <div class="chosen">
+                            <div>
+                                <div class="muted">العميل</div>
+                                <div id="chosenCustomer" class="chosen__name"></div>
+                            </div>
+                            <button id="changeCustomerBtn" class="btn btn--link" type="button">تغيير</button>
+                        </div>
+
+                        <label class="label" for="productSearch">أضف صنفاً</label>
+                        <input id="productSearch" class="field" type="search"
+                               placeholder="ابحث بالاسم أو الرمز أو الباركود"/>
+                        <ul id="productList" class="list list--pick"></ul>
+
+                        <div class="section-head">
+                            <h2>السلة</h2>
+                            <span id="cartCount" class="muted"></span>
+                        </div>
+                        <ul id="cartList" class="list"></ul>
+                        <p id="cartEmpty" class="muted">لم تُضف أصنافاً بعد.</p>
+
+                        <label class="label" for="orderNote">ملاحظة للمنسّق (اختياري)</label>
+                        <textarea id="orderNote" class="field" rows="2" maxlength="1000"></textarea>
+
+                        <div class="total">
+                            <span>الإجمالي التقريبي قبل الضريبة</span>
+                            <strong id="cartTotal">0</strong>
+                        </div>
+                        <p class="muted small">السعر النهائي والضريبة يحسبهما النظام عند المراجعة.</p>
+                        <button id="submitOrderBtn" class="btn btn--primary btn--block btn--big" type="button" disabled="disabled">رفع الطلب</button>
+                    </div>
+                </main>
+            </section>
+
+            <!-- ================= تم ================= -->
+            <section id="screen-done" class="screen hidden">
+                <main class="content done">
+                    <div class="done__icon" aria-hidden="true">✓</div>
+                    <h2 id="doneTitle"></h2>
+                    <p id="doneMessage" class="muted"></p>
+                    <div id="doneCustomer" class="done__customer"></div>
+                    <div id="doneTotal" class="done__total"></div>
+                    <p class="muted small">الإجمالي شامل الضريبة</p>
+                    <button id="doneNewBtn" class="btn btn--primary btn--block" type="button">طلب جديد</button>
+                    <button class="btn btn--ghost btn--block js-home" type="button">الرئيسية</button>
+                </main>
+            </section>
+
+            <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+            <script t-attf-src="/branch_sales_rep/static/src/rep_app/app.js?v={{ asset_version }}"></script>
+        </body>
+        </html>
+    </template>
+</odoo>
