@@ -159,7 +159,7 @@ class CourierKpiDashboard(models.AbstractModel):
         agg = dict(zip(SUM_FIELDS, total[:len(SUM_FIELDS)]))
         [unlinked] = Daily._read_group(
             domain + [('employee_id', '=', False)], [],
-            ['orders_delivered:sum', 'account_id:count_distinct'])
+            ['kpi_orders:sum', 'account_id:count_distinct'])
 
         # أهداف كل موظف بمنصة حسابه الرئيسي ومدينته، يوم بداية المدى.
         main = Daily._main_accounts(domain)
@@ -181,7 +181,7 @@ class CourierKpiDashboard(models.AbstractModel):
                                              targets[scope])
             band = Band._for_score(score, bands)
             days = card['present_days'] or card['active_days']
-            per_day = _per(card['orders_delivered'], days)
+            per_day = _per(card['kpi_orders'], days)
             target = per_day_kpi and targets[scope].get(per_day_kpi.id)
             expected = target * days if target and days else 0
             couriers.append({
@@ -192,15 +192,15 @@ class CourierKpiDashboard(models.AbstractModel):
                 'score': None if score is None else round(score, 1),
                 'band': band.name or '',
                 'band_color': band.color or 0,
-                'orders': card['orders_delivered'],
+                'orders': card['kpi_orders'],
                 'days': days,
                 'orders_per_day': per_day,
                 'target': target or None,
-                'target_gap': round(card['orders_delivered'] - expected)
+                'target_gap': round(card['kpi_orders'] - expected)
                 if expected else None,
-                'attainment': _pct(card['orders_delivered'], expected),
+                'attainment': _pct(card['kpi_orders'], expected),
                 'hit': bool(expected
-                            and card['orders_delivered'] >= expected),
+                            and card['kpi_orders'] >= expected),
                 'hours_rate': _pct(card['worked_hours'],
                                    card['required_hours']),
                 'ontime_rate': _pct(card['orders_pushed']
@@ -229,11 +229,11 @@ class CourierKpiDashboard(models.AbstractModel):
         totals = {
             'couriers': total[-2],
             'accounts': total[-1],
-            'orders': agg['orders_delivered'],
+            'orders': agg['kpi_orders'],
             'present_days': agg['present_days'],
             'active_days': agg['active_days'],
             'required_hours': agg['required_hours'],
-            'orders_per_day': _per(agg['orders_delivered'], days),
+            'orders_per_day': _per(agg['kpi_orders'], days),
             'hours_rate': _pct(agg['worked_hours'], agg['required_hours']),
             'presence_rate': _pct(agg['present_days'], agg['required_days']),
             'late_count': agg['late_count'],
@@ -260,7 +260,7 @@ class CourierKpiDashboard(models.AbstractModel):
         hit_days = defaultdict(int)
         for employee, _day, orders in Daily._read_group(
                 domain + [('employee_id', 'in', list(goal))],
-                ['employee_id', 'date:day'], ['orders_delivered:sum']):
+                ['employee_id', 'date:day'], ['kpi_orders:sum']):
             if orders >= goal[employee.id]:
                 hit_days[employee.id] += 1
         for card in couriers:
@@ -281,7 +281,7 @@ class CourierKpiDashboard(models.AbstractModel):
         series = {day: (0, 0.0, 0.0, 0) for day in self._days(start, end)}
         for day, orders, worked, required, active in Daily._read_group(
                 domain, ['date:day'],
-                ['orders_delivered:sum', 'worked_hours:sum',
+                ['kpi_orders:sum', 'worked_hours:sum',
                  'required_hours:sum', 'employee_id:count_distinct']):
             series[fields.Date.to_date(day)] = (orders, worked, required,
                                                 active)
@@ -289,14 +289,14 @@ class CourierKpiDashboard(models.AbstractModel):
         platforms = []
         for platform, orders, worked, required, accounts in Daily._read_group(
                 domain, ['platform_id'],
-                ['orders_delivered:sum', 'worked_hours:sum',
+                ['kpi_orders:sum', 'worked_hours:sum',
                  'required_hours:sum', 'account_id:count_distinct']):
             platforms.append({
                 'id': platform.id, 'name': platform.name,
                 'color': platform.color or 0,
                 'orders': orders, 'couriers': accounts,
                 'hours_rate': _pct(worked, required),
-                'share': _pct(orders, agg['orders_delivered']),
+                'share': _pct(orders, agg['kpi_orders']),
             })
         platforms.sort(key=lambda p: -p['orders'])
         names = {p['id']: p['name'] for p in platforms}
@@ -308,7 +308,7 @@ class CourierKpiDashboard(models.AbstractModel):
             'totals': totals,
             'couriers': couriers,
             'platforms': platforms,
-            'stores': self._stores(domain, agg['orders_delivered']),
+            'stores': self._stores(domain, agg['kpi_orders']),
             'series': [{
                 'date': fields.Date.to_string(day),
                 'orders': orders,
@@ -331,7 +331,7 @@ class CourierKpiDashboard(models.AbstractModel):
         accounts = defaultdict(set)
         for account, orders, present, active, pushed, late in \
                 Daily._read_group(domain, ['account_id'], [
-                    'orders_delivered:sum', 'present_days:sum',
+                    'kpi_orders:sum', 'present_days:sum',
                     'active_days:sum', 'orders_pushed:sum',
                     'late_orders:sum']):
             store = account.store or ''
@@ -484,13 +484,16 @@ class CourierKpiDashboard(models.AbstractModel):
         for line in Daily.search(domain, order='date, id'):
             day = days.setdefault(line.date, {
                 'date': fields.Date.to_string(line.date), 'store': set(),
-                'orders': 0, 'pushed': 0, 'late_orders': 0, 'major': 0,
+                'orders': 0, 'delivered': 0, 'pushed': 0, 'late_orders': 0,
+                'major': 0, 'ended': True,
                 'fast30': 0, 'delivery_minutes': 0.0, 'worked_hours': 0.0,
                 'effective_hours': 0.0, 'late_minutes': 0.0, 'present': 0.0,
                 'required': 0.0, 'absent': 0.0, 'check_in': False,
                 'check_out': False, 'shift': '', 'status': ''})
             day['store'].add(line.account_id.store or '')
-            day['orders'] += line.orders_delivered
+            day['orders'] += line.kpi_orders
+            day['delivered'] += line.orders_delivered
+            day['ended'] = day['ended'] and line.shift_ended
             day['pushed'] += line.orders_pushed
             day['late_orders'] += line.late_orders
             day['major'] += line.major_delay_orders
@@ -520,6 +523,8 @@ class CourierKpiDashboard(models.AbstractModel):
                 state = 'late'
             elif day['present']:
                 state = 'present'
+            elif day['required'] and not day['ended']:
+                state = 'upcoming'
             else:
                 state = ''
             history.append(dict(
@@ -529,7 +534,7 @@ class CourierKpiDashboard(models.AbstractModel):
                 check_out=local(day['check_out']),
                 ontime_rate=_pct(day['pushed'] - day['late_orders'],
                                  day['pushed']),
-                avg_minutes=_per(day['delivery_minutes'], day['orders'])
+                avg_minutes=_per(day['delivery_minutes'], day['delivered'])
                 if day['delivery_minutes'] else None,
                 hit=bool(card['target'] and day['orders'] >= card['target']),
                 attendance=state,
@@ -551,7 +556,7 @@ class CourierKpiDashboard(models.AbstractModel):
             active_days=len(active),
             best_day=best and best['orders'],
             best_day_date=best and best['date'],
-            orders_per_hour=_per(agg['orders_delivered'], hours),
+            orders_per_hour=_per(agg['kpi_orders'], hours),
             delivery=delivery,
             attendance={
                 'required_days': agg['required_days'],
@@ -662,17 +667,22 @@ class CourierKpiDashboard(models.AbstractModel):
             domain.append(('platform_id', '=', platform_id))
         if store:
             domain.append(('account_id.store', '=', store))
-        today = fields.Date.context_today(self)
+        now = fields.Datetime.now()
         rows = []
         for line in Daily.search(domain, limit=500):
+            # من لم يبصم ووردتيه لم تنتهِ ليس غائباً بعد: لم تبدأ، أو بدأت
+            # ولم يدخل - يُنتظر حتى نهايتها.
             if line.late_count:
                 status = 'late'
             elif line.present_days:
                 status = 'present'
+            elif not line.shift_ended:
+                status = 'upcoming' if line.shift_start \
+                    and now < line.shift_start else 'waiting'
             else:
                 status = 'absent'
             missing_out = bool(line.check_in and not line.check_out
-                               and day < today)
+                               and line.shift_ended)
             local = lambda moment: fields.Datetime.context_timestamp(
                 self, moment).strftime('%H:%M') if moment else ''
             rows.append({
@@ -685,6 +695,9 @@ class CourierKpiDashboard(models.AbstractModel):
                 'shift': line.shift or '',
                 'check_in': local(line.check_in),
                 'check_out': local(line.check_out),
+                'shift_window': '%s–%s' % (local(line.shift_start),
+                                           local(line.shift_end))
+                if line.shift_start else '',
                 'late_minutes': line.late_minutes,
                 'early_minutes': line.early_leave_minutes,
                 'worked_hours': line.worked_hours,
@@ -693,16 +706,20 @@ class CourierKpiDashboard(models.AbstractModel):
                 'status_text': line.attendance_status or '',
                 'missing_out': missing_out,
             })
-        order = {'late': 0, 'absent': 1, 'present': 2}
+        order = {'late': 0, 'absent': 1, 'waiting': 2, 'present': 3,
+                 'upcoming': 4}
         rows.sort(key=lambda r: (order[r['status']], r['check_in'] or '99',
                                  r['name'] or ''))
+        count = lambda *states: sum(1 for r in rows if r['status'] in states)
         return {
             'date': fields.Date.to_string(day),
             'rows': rows,
             'scheduled': len(rows),
-            'present': sum(1 for r in rows if r['status'] != 'absent'),
-            'late': sum(1 for r in rows if r['status'] == 'late'),
-            'absent': sum(1 for r in rows if r['status'] == 'absent'),
+            'present': count('present', 'late'),
+            'late': count('late'),
+            'absent': count('absent'),
+            'waiting': count('waiting'),
+            'upcoming': count('upcoming'),
             'missing_out': sum(1 for r in rows if r['missing_out']),
         }
 

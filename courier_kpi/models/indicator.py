@@ -82,15 +82,23 @@ def _ratio(numerator, denominator, factor=1.0):
     return numerator / denominator * factor
 
 
+def counted_orders(agg):
+    """الطلبات التي يُقاس بها المندوب: بالوردية أو بالتقويم كما في منصته
+    (kpi_orders). مجاميعُ بلا هذا الحقل - مبنيةٌ باليد - طلباتُها المسلَّمة."""
+    if 'kpi_orders' in agg:
+        return agg.get('kpi_orders') or 0
+    return agg.get('orders_delivered') or 0
+
+
 def metric_value(metric, agg):
     """قيمة المؤشر من مجاميع السطر اليومي، أو None إن لم يكن له مقام."""
     get = lambda key: agg.get(key) or 0.0
     if metric == 'orders_total':
-        return get('orders_delivered')
+        return counted_orders(agg)
     if metric == 'orders_per_day':
         # أيام الحضور إن وُجدت، وإلا أيام النشاط: منصةٌ بلا حضور لا تُحرم
         # من مؤشر الإنتاجية.
-        return _ratio(get('orders_delivered'),
+        return _ratio(counted_orders(agg),
                       get('present_days') or get('active_days'))
     if metric == 'presence_rate':
         return _ratio(get('present_days'), get('required_days'), 100)

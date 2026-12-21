@@ -24,7 +24,8 @@ from odoo import api, fields, models, _
 from odoo.exceptions import ValidationError
 
 from .daily import SUM_FIELDS
-from .indicator import METRICS, effective, metric_value, norm_city
+from .indicator import (METRICS, counted_orders, effective, metric_value,
+                        norm_city)
 
 # الأعداد التي يُسعَّر كلٌّ منها بمبلغٍ للوحدة.
 UNIT_MEASURES = [
@@ -217,7 +218,9 @@ class CourierKpiPayPlan(models.Model):
         """المستحقات من مجاميع الفترة: {المكوّن: المبلغ} والتفصيل نصّاً."""
         self.ensure_one()
         get = lambda key: agg.get(key) or 0.0
-        orders = int(get('orders_delivered'))
+        # الخطة تُسعّر الطلبات التي يُقاس بها المندوب (بالوردية في Keeta)؛
+        # ونسب الجودة تبقى على مسلَّم لوحة التوصيل.
+        orders = int(counted_orders(agg))
         target = self.orders_target
         reached = not target or orders >= target
         lines = []
@@ -278,7 +281,8 @@ class CourierKpiPayPlan(models.Model):
         labels = dict(self.env['courier.kpi.pay.unit']._fields['measure']
                       ._description_selection(self.env))
         for unit in self.unit_ids:
-            count = get(unit.measure)
+            by_orders = unit.measure == 'orders_delivered'
+            count = orders if by_orders else get(unit.measure)
             if not count:
                 continue
             amount = count * unit.amount
@@ -484,7 +488,7 @@ class CourierKpiPay(models.Model):
                 'platform_id': account.platform_id.id,
                 'city': account.city,
                 'plan_id': plan.id,
-                'orders_delivered': int(agg['orders_delivered']),
+                'orders_delivered': int(counted_orders(agg)),
                 'present_days': agg['present_days'],
                 'orders_target': plan.orders_target,
                 'band_id': band.id,

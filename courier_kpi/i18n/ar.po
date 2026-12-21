@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-21 23:22+0000\n"
-"PO-Revision-Date: 2026-12-21 23:22+0000\n"
+"POT-Creation-Date: 2026-12-21 23:50+0000\n"
+"PO-Revision-Date: 2026-12-21 23:50+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -259,6 +259,12 @@ msgstr "رمز قصير فريد يستعمله الوكيل، مثل \"keeta\".
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__absence_excused
 msgid "Absence Excused"
 msgstr "غياب بإذن"
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_daily__shift_ended
+msgid ""
+"Absence and a missing check-out are counted only once the shift has ended."
+msgstr "لا يُحسب الغياب ولا البصمة الناقصة إلا بعد انتهاء الوردية."
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__account_count
@@ -722,6 +728,11 @@ msgid "Calculation"
 msgstr "طريقة الحساب"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__orders_basis__day
+msgid "Calendar day (delivery dashboard)"
+msgstr "يوم التقويم (لوحة التوصيل)"
+
+#. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_import_wizard_form
 msgid "Cancel"
 msgstr "إلغاء"
@@ -908,6 +919,16 @@ msgid ""
 msgstr "انسخ هذا الرمز إلى الوكيل الآن. يُعرض مرة واحدة فقط: أودو لا يحتفظ إلا ببصمته."
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__orders_basis
+msgid "Count Orders By"
+msgstr "احتساب الطلبات حسب"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__kpi_orders
+msgid "Counted Orders"
+msgstr "الطلبات المحتسبة"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
@@ -956,6 +977,11 @@ msgstr "لوحة مؤشرات أداء المناديب"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Courier KPI · %(range)s"
 msgstr "مؤشرات المناديب · %(range)s"
+
+#. module: courier_kpi
+#: model:ir.actions.server,name:courier_kpi.cron_close_shifts_ir_actions_server
+msgid "Courier KPI: close ended shifts"
+msgstr "مؤشرات المناديب: إقفال الورديات المنتهية"
 
 #. module: courier_kpi
 #: model:ir.actions.server,name:courier_kpi.cron_compute_current_period_ir_actions_server
@@ -1584,6 +1610,11 @@ msgstr "أعمدة عامة"
 #: model:courier.kpi.band,name:courier_kpi.band_good
 msgid "Good"
 msgstr "جيد"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__has_shift_orders
+msgid "Has Orders in Shift"
+msgstr "وصل عدّاد الوردية"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -2365,6 +2396,11 @@ msgid "Orders Target"
 msgstr "تارقت الطلبات"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__shift_orders
+msgid "Orders in Shift"
+msgstr "طلبات الوردية"
+
+#. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__orders_per_day
 msgid "Orders per attended day"
 msgstr "الطلبات لكل يوم حضور"
@@ -2386,6 +2422,13 @@ msgstr "الطلبات اليومية: %(now)s الآن، و%(before)s في ال
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Orders per hour"
 msgstr "الطلبات في الساعة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_daily__shift_orders
+msgid ""
+"Orders the platform counted in the attendance record of this shift, "
+"including those delivered after midnight in a night shift."
+msgstr "الطلبات التي عدّتها المنصة في سجل حضور هذه الوردية، ومنها ما سُلِّم بعد منتصف الليل في الوردية الليلية."
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__orders_15min
@@ -2859,6 +2902,35 @@ msgid "Shift"
 msgstr "الوردية"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__orders_basis__shift
+msgid "Shift (attendance record)"
+msgstr "الوردية (سجل الحضور)"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__shift_end
+msgid "Shift End"
+msgstr "نهاية الوردية"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__shift_ended
+msgid "Shift Ended"
+msgstr "انتهت الوردية"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__shift_start
+msgid "Shift Start"
+msgstr "بداية الوردية"
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_platform__orders_basis
+msgid ""
+"Shift: the orders of a shift count on the day it started, even those "
+"delivered after midnight - productivity, the daily target and pay use them. "
+"Calendar day: the delivered orders of each day as the delivery dashboard "
+"reports them. Delivery quality rates always use the delivery dashboard."
+msgstr "الوردية: تُحسب طلبات الوردية على يوم بدايتها، ولو سُلِّم بعضها بعد منتصف الليل، وعليها تُبنى الإنتاجية والتارقت اليومي والمستحقات. يوم التقويم: الطلبات المسلَّمة في كل يوم كما تعرضها لوحة التوصيل. أما نسب جودة التوصيل فتُحسب دائماً من لوحة التوصيل."
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__source
 msgid "Source"
 msgstr "المصدر"
@@ -3038,6 +3110,13 @@ msgstr "آخر أحرف رمز الوكيل الحالي. الرمز كاملا�
 #: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_pay_plan_target_positive
 msgid "The orders target cannot be negative."
 msgstr "تارقت الطلبات لا يكون سالباً."
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_daily__kpi_orders
+msgid ""
+"The orders the courier is measured and paid by: orders in shift or delivered"
+" orders of the calendar day, as set on the platform."
+msgstr "الطلبات التي يُقاس بها المندوب ويُحاسب عليها: طلبات الوردية أو الطلبات المسلَّمة في يوم التقويم، حسب إعداد المنصة."
 
 #. module: courier_kpi
 #. odoo-python
@@ -3494,6 +3573,12 @@ msgstr "بلا تغيير"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "not checked in yet"
+msgstr "لم يبصم بعد"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "per courier"
 msgstr "لكل مندوب"
 
@@ -3538,6 +3623,18 @@ msgstr "نقطة"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "scheduled"
 msgstr "مجدول"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "shift not ended"
+msgstr "الوردية لم تنتهِ"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "shift not started"
+msgstr "لم تبدأ الوردية"
 
 #. module: courier_kpi
 #. odoo-python

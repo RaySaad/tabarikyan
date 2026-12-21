@@ -45,7 +45,9 @@ class TestAdapters(TransactionCase):
             'Late arrival count': '1',
         }, dt.date(2026, 12, 16))
         self.assertEqual((ref, day), ('421155', dt.date(2026, 12, 16)))
-        self.assertEqual(daily['orders_delivered'], 23)
+        # «Total Delivery Orders» عمودُ ملف الحضور: طلبات الوردية.
+        self.assertEqual(daily['shift_orders'], 23)
+        self.assertTrue(daily['has_shift_orders'])
         self.assertEqual(daily['worked_hours'], 9.5)
         self.assertEqual(daily['required_hours'], 10.0)
         self.assertEqual(daily['late_count'], 1)
@@ -64,12 +66,20 @@ class TestAdapters(TransactionCase):
             'status': 10, 'statusDesc': 'متأخر', 'siteId': 23,
         }
         ref, _name, day, vals = adapters.daily_values(
-            row, today=dt.date(2026, 12, 18))
+            row, today=dt.date(2026, 12, 18),
+            now=dt.datetime(2026, 12, 18, 9, 0))
         self.assertEqual((ref, day), ('32372', dt.date(2026, 12, 17)))
         self.assertEqual(vals['required_hours'], 12.0)
         self.assertEqual(vals['required_days'], 1.0)
         self.assertEqual(vals['present_days'], 1.0)
-        self.assertEqual(vals['orders_delivered'], 14)
+        # عدّاد الحضور طلباتُ الوردية، لا طلبات يوم التقويم.
+        self.assertEqual(vals['shift_orders'], 14)
+        self.assertNotIn('orders_delivered', vals)
+        # «2:00 م-2:00 ص» يوم 17: من 11:00 إلى 23:00 بتوقيت UTC.
+        self.assertEqual((vals['shift_start'], vals['shift_end']),
+                         (dt.datetime(2026, 12, 17, 11, 0),
+                          dt.datetime(2026, 12, 17, 23, 0)))
+        self.assertTrue(vals['shift_ended'])
         self.assertEqual(vals['late_minutes'], 25.8, '0.43 ساعة = 25.8 دقيقة')
         self.assertEqual(vals['late_count'], 1)
         self.assertEqual(vals['early_leave_count'], 0)
@@ -82,8 +92,31 @@ class TestAdapters(TransactionCase):
         self.assertEqual(vals['attendance_status'], 'متأخر')
         # اليوم الجاري لم ينتهِ دوامه: لا بصمة ناقصة بعد.
         _r, _n, _d, today_vals = adapters.daily_values(
-            row, today=dt.date(2026, 12, 17))
+            row, today=dt.date(2026, 12, 17),
+            now=dt.datetime(2026, 12, 17, 20, 0))
         self.assertEqual(today_vals['missed_punches'], 0)
+        self.assertFalse(today_vals['shift_ended'])
+        # بعد منتصف الليل والوردية لم تنتهِ (02:00): لا بصمة ناقصة بعد.
+        _r, _n, _d, night = adapters.daily_values(
+            row, today=dt.date(2026, 12, 18),
+            now=dt.datetime(2026, 12, 17, 22, 30))
+        self.assertEqual(night['missed_punches'], 0)
+        self.assertFalse(night['shift_ended'])
+
+    def test_the_shift_window_is_read_in_both_languages(self):
+        day = dt.date(2026, 12, 17)
+        self.assertEqual(adapters.shift_window('08:00-20:00', day),
+                         (dt.datetime(2026, 12, 17, 5, 0),
+                          dt.datetime(2026, 12, 17, 17, 0)))
+        self.assertEqual(adapters.shift_window('6:00 PM - 2:00 AM', day),
+                         (dt.datetime(2026, 12, 17, 15, 0),
+                          dt.datetime(2026, 12, 17, 23, 0)))
+        self.assertEqual(adapters.shift_window('٤:٠٠ م-١٢:٠٠ ص', day),
+                         (dt.datetime(2026, 12, 17, 13, 0),
+                          dt.datetime(2026, 12, 17, 21, 0)))
+        self.assertEqual(adapters.shift_window('', day), (None, None))
+        self.assertEqual(adapters.shift_window('Rest day', day),
+                         (None, None))
 
     def test_an_absent_scheduled_courier(self):
         _r, _n, _d, vals = adapters.daily_values({

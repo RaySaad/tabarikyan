@@ -32,7 +32,7 @@ class TestIngest(HttpCase):
         row = self.env['courier.kpi.daily'].search([
             ('account_id.external_ref', '=', '421155'),
             ('date', '=', '2026-12-16')])
-        self.assertEqual(row.orders_delivered, 12)
+        self.assertEqual(row.kpi_orders, 12)
         self.assertEqual(row.platform_id, self.keeta)
         self.assertTrue(self.keeta.last_sync_at)
 

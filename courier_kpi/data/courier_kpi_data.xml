@@ -16,6 +16,7 @@
             <field name="name">Keeta</field>
             <field name="code">keeta</field>
             <field name="adapter">keeta</field>
+            <field name="orders_basis">shift</field>
             <field name="sequence">1</field>
             <field name="color">10</field>
         </record>

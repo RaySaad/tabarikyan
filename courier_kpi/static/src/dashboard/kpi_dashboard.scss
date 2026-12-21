@@ -583,6 +583,16 @@ $o-kpi-radius: 12px;
             background-color: #fdecec;
             color: #a12020;
         }
+
+        &.o_waiting {
+            background-color: #fff3d6;
+            color: #7a5200;
+        }
+
+        &.o_upcoming {
+            background-color: var(--bs-secondary-bg, #eef0f3);
+            color: var(--bs-secondary-color, #4b5563);
+        }
     }
 
     // ------------------------------------------------------------ جودة التوصيل

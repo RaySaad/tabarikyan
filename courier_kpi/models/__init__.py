@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
+# المؤشرات أولاً: فيها mixin إعادة الحساب الذي ترثه المنصة.
+from . import indicator
 from . import platform
 from . import account
 from . import daily
-from . import indicator
 from . import scorecard
 from . import pay
 from . import batch

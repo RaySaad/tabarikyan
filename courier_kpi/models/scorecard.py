@@ -18,7 +18,7 @@ from odoo import api, fields, models, _
 from odoo.exceptions import UserError, ValidationError
 
 from .daily import SUM_FIELDS
-from .indicator import norm_city
+from .indicator import counted_orders, norm_city
 
 CARD_FIELDS = ('orders_delivered', 'present_days', 'required_days',
                'worked_hours', 'required_hours', 'late_count',
@@ -97,6 +97,7 @@ class CourierKpiPeriod(models.Model):
                 platforms = self.env['courier.kpi.platform'].browse(
                     set(platform_ids))
                 vals = {f: agg[f] for f in CARD_FIELDS}
+                vals['orders_delivered'] = counted_orders(agg)
                 vals.update({
                     'period_id': period.id,
                     'employee_id': employee.id,

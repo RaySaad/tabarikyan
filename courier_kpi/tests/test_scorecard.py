@@ -89,7 +89,7 @@ class TestScorecard(KpiCase):
         rows = self.env['courier.kpi.daily'].search(
             [('employee_id', '=', self.marwan.id)])
         self.assertEqual(len(rows), 1)
-        self.assertEqual(rows.orders_delivered, 9)
+        self.assertEqual(rows.kpi_orders, 9)
 
     def test_the_dashboard_agrees_with_the_scorecard(self):
         self._daily([_day(421155, 25), _day(777, 10, worked=6, late=1)],
@@ -140,6 +140,9 @@ class TestScorecard(KpiCase):
             {'riderId': 777, 'date': day, 'arrangeTimeDuration': '12.00',
              'startWorkTime': '', 'actualAttendanceDuration': '0'},
         ])
+        # 2031 في المستقبل: يومٌ لم ينتهِ، فلا غياب حتى يُقفل.
+        self.env['courier.kpi.daily']._cron_close_shifts(
+            now=dt.datetime(2031, 1, 3, 12, 0))
         att = self.env['courier.kpi.dashboard'].get_data(
             DAY1.isoformat(), DAY2.isoformat())['attendance']
         self.assertEqual(att['date'], DAY2.isoformat())

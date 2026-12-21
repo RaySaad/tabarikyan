@@ -153,3 +153,80 @@ class TestDashboard(KpiCase):
         with self.assertRaises(UserError):
             self.Dashboard.get_courier(self.ali.id, DAY1.isoformat(),
                                        DAY1.isoformat())
+
+
+@tagged('post_install', '-at_install')
+class TestShifts(KpiCase):
+    """وردية 2 م - 2 ص: طلباتها على يوم بدايتها، ولا غياب قبل نهايتها."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        quiet = cls.env(context=dict(cls.env.context, kpi_no_recompute=True))
+        quiet.ref('courier_kpi.indicator_orders_per_day').target = 25
+        quiet['courier.kpi.target'].search([]).unlink()
+        cls.keeta.with_env(quiet).orders_basis = 'shift'
+        cls.marwan = cls._employee('Marwan', '2612345606')
+        cls.env['courier.kpi.batch']._receive(cls.keeta, 'staff',
+                                              [KEETA_STAFF], 'file')
+        cls.Daily = cls.env['courier.kpi.daily']
+
+    def _attendance(self, day, orders, checked_in=True, shift='2:00 م-2:00 ص'):
+        text = day.strftime('%d/%m/%Y')
+        return {'riderId': 421155, 'date': text, 'arrangeRange': shift,
+                'arrangeTimeDuration': '12.00',
+                'startWorkTime': text + ', 2:05:00 PM' if checked_in else '',
+                'endWorkTime': '',
+                'actualAttendanceDuration': '12' if checked_in else '0',
+                'deliveryOrderCount': orders}
+
+    def test_a_night_shift_counts_its_orders_on_the_day_it_started(self):
+        # 20 طلباً قبل منتصف الليل و7 بعده: لوحة التوصيل تقسمها على يومين،
+        # وسجل الوردية يعدّها 27 في يومها - فيبلغ تارقت 25.
+        self._daily([self._attendance(DAY1, 27)])
+        self._daily([_delivery(421155, 20, 20)], DAY1)
+        self._daily([_delivery(421155, 7, 7)], DAY2)   # يوم راحته
+        rows = self.Daily.search([('employee_id', '=', self.marwan.id)],
+                                 order='date')
+        self.assertEqual([(r.orders_delivered, r.shift_orders, r.kpi_orders)
+                          for r in rows], [(20, 27, 27), (7, 0, 0)],
+                         'طلبات ما بعد منتصف الليل لا تُعدّ مرتين')
+        data = self.env['courier.kpi.dashboard'].get_data(
+            DAY1.isoformat(), DAY2.isoformat())
+        [card] = data['couriers']
+        self.assertEqual((card['orders'], card['target'], card['hit'],
+                          card['days_hit']), (27, 25, True, 1))
+        self.assertEqual(data['delivery']['totals']['delivered'], 27,
+                         'جودة التوصيل تبقى على لوحة التوصيل')
+
+        # بيوم التقويم: 20 ثم 7 - لا يبلغ التارقت في أي يوم.
+        self.keeta.with_context(kpi_no_recompute=True).orders_basis = 'day'
+        self.assertEqual(rows.mapped('kpi_orders'), [20, 7])
+
+    def test_no_absence_before_the_shift_ends(self):
+        day = dt.date.today() + dt.timedelta(days=30)
+        self._daily([self._attendance(day, 0, checked_in=False)])
+        row = self.Daily.search([('employee_id', '=', self.marwan.id),
+                                 ('date', '=', day)])
+        self.assertFalse(row.shift_ended)
+        self.assertEqual((row.absent_days, row.missed_punches), (0, 0))
+        att = self.env['courier.kpi.dashboard'].get_data(
+            day.isoformat(), day.isoformat())['attendance']
+        self.assertEqual((att['absent'], att['upcoming']), (0, 1))
+        self.assertEqual(att['rows'][0]['status'], 'upcoming')
+
+        # بعد نهاية الوردية (2 فجر اليوم التالي) يُعدّ الغياب.
+        self.Daily._cron_close_shifts(now=row.shift_end
+                                      + dt.timedelta(minutes=5))
+        self.assertTrue(row.shift_ended)
+        self.assertEqual(row.absent_days, 1)
+
+    def test_a_missing_check_out_waits_for_the_end_of_the_shift(self):
+        day = dt.date.today() + dt.timedelta(days=30)
+        self._daily([self._attendance(day, 5)])
+        row = self.Daily.search([('employee_id', '=', self.marwan.id),
+                                 ('date', '=', day)])
+        self.assertEqual(row.missed_punches, 0)
+        self.Daily._cron_close_shifts(now=row.shift_end
+                                      + dt.timedelta(minutes=5))
+        self.assertEqual((row.missed_punches, row.absent_days), (1, 0))

@@ -22,6 +22,8 @@ def token_digest(token):
 
 class CourierKpiPlatform(models.Model):
     _name = 'courier.kpi.platform'
+    _inherit = ['courier.kpi.recompute.mixin']
+    _recompute_fields = ('orders_basis',)
     _description = 'Delivery Platform'
     _order = 'sequence, name'
 
@@ -38,6 +40,17 @@ class CourierKpiPlatform(models.Model):
         help='How the rows of this platform are read. Keeta understands the '
              'portal fields and its exported files; Generic expects columns '
              'named like the fields of the daily performance.')
+    # وردية 2 م - 2 ص سلّم فيها 20 طلباً قبل منتصف الليل و7 بعده: بالوردية
+    # 27 في يومها، وبالتقويم 20 و7 على يومين - فلا يبلغ تارقتاً بلغه.
+    orders_basis = fields.Selection(
+        [('day', 'Calendar day (delivery dashboard)'),
+         ('shift', 'Shift (attendance record)')],
+        string='Count Orders By', required=True, default='day',
+        help='Shift: the orders of a shift count on the day it started, even '
+             'those delivered after midnight - productivity, the daily target '
+             'and pay use them. Calendar day: the delivered orders of each '
+             'day as the delivery dashboard reports them. Delivery quality '
+             'rates always use the delivery dashboard.')
     token_digest = fields.Char(
         copy=False, groups='courier_kpi.group_kpi_manager')
     token_hint = fields.Char(

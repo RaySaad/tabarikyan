@@ -54,7 +54,7 @@ class TestImportFile(KpiCase):
         row = self.env['courier.kpi.daily'].search(
             [('batch_id', '=', action['res_id'])])
         self.assertEqual(row.date, dt.date(2026, 12, 3))
-        self.assertEqual(row.orders_delivered, 17)
+        self.assertEqual(row.kpi_orders, 17)
 
     def test_a_bad_row_does_not_sink_the_file(self):
         content = base64.b64encode(

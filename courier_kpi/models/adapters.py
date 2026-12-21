@@ -47,9 +47,13 @@ DAILY_KEYS = {
     'external_ref': ('riderid', 'courierid', 'externalref'),
     'name': ('ridername', 'name', 'couriername', 'courier'),
     'date': ('date', 'attendancedate', 'statdate', 'day'),
-    'orders_delivered': ('totaldeliveryorders', 'deliveryordercount',
-                         'finishordercount', 'ordersdelivered',
+    'orders_delivered': ('finishordercount', 'ordersdelivered',
                          'deliveredorders', 'transportendordernum'),
+    # طلبات الوردية كما يعدّها سجلُّ الحضور (والعمود نفسه في ملفه المصدَّر):
+    # وردية 2 م - 2 ص تحمل طلباتها كلَّها على يوم بدايتها، ولوحة التوصيل
+    # تقسمها على يومين بالتقويم.
+    'shift_orders': ('deliveryordercount', 'totaldeliveryorders',
+                     'shiftorders'),
     'orders_cancelled': ('cancelordercount', 'orderscancelled',
                          'cancelledorders'),
     'required_days': ('requiredattendancedays', 'requireddays'),
@@ -118,7 +122,8 @@ INTEGER_FIELDS = {'orders_delivered', 'orders_cancelled', 'leave_count',
                   'orders_pushed', 'late_orders', 'major_delay_orders',
                   'premarked_orders', 'negative_feedback_orders',
                   'positive_feedback_orders', 'complaint_orders',
-                  'orders_15min', 'orders_20min', 'orders_30min'}
+                  'orders_15min', 'orders_20min', 'orders_30min',
+                  'shift_orders'}
 
 
 def name_key(name):
@@ -295,14 +300,44 @@ def _safe_time(value, near=None):
         return None
 
 
-def keeta_attendance(row, day, vals, today=None):
+_CLOCK = re.compile(r'(\d{1,2})(?::(\d{2}))?\s*(ص|م|am|pm)?', re.I)
+
+
+def shift_window(text, day):
+    """«2:00 م-2:00 ص» أو «14:00-02:00» ليوم `day` ← (البداية، النهاية)
+    بتوقيت UTC بلا منطقة. نهايةٌ قبل البداية أو عندها في اليوم التالي:
+    الوردية الليلية تعبر منتصف الليل. ما لا يُقرأ (None, None)."""
+    text = clean_text(text).translate(_ARABIC_DIGITS)
+    clocks = []
+    for match in _CLOCK.finditer(text):
+        hour, minute, marker = match.groups()
+        hour, minute = int(hour), int(minute or 0)
+        if marker:
+            pm = _AMPM[marker.lower()] == 'PM'
+            hour = hour % 12 + (12 if pm else 0)
+        if hour > 23 or minute > 59:
+            return None, None
+        clocks.append(dt.time(hour, minute))
+    if len(clocks) != 2 or not day:
+        return None, None
+    start = dt.datetime.combine(day, clocks[0])
+    end = dt.datetime.combine(day, clocks[1])
+    if end <= start:
+        end += dt.timedelta(days=1)
+    utc = lambda moment: RIYADH.localize(moment).astimezone(
+        pytz.utc).replace(tzinfo=None)
+    return utc(start), utc(end)
+
+
+def keeta_attendance(row, day, vals, today=None, now=None):
     """صف «التجميع اليومي» من Keeta ← الأعداد التي لا يعطيها.
 
     - مجدول: له ساعاتٌ مطلوبة. حاضر: له بصمة دخول أو ساعات حضور.
     - التأخير والخروج المبكر يأتيان بالساعات فيُحفظان دقائق، وكلُّ يومٍ
       فيه تأخيرٌ مرةُ تأخيرٍ واحدة.
-    - بصمةٌ ناقصة: دخل ولم يسجّل انصرافاً - في يومٍ انتهى فقط، فاليوم
-      الجاري لم ينتهِ دوامه بعد.
+    - الوردية تنتهي بنهاية نافذتها («2:00 م-2:00 ص» تنتهي الثانية فجر
+      الغد)، أو بانتهاء اليوم إن لم تُقرأ النافذة. قبل نهايتها لا غياب
+      ولا بصمةٌ ناقصة: من ورديته الرابعة عصراً ليس غائباً ظهراً.
     """
     if 'arrangetimeduration' not in row and 'startworktime' not in row:
         return vals
@@ -314,6 +349,9 @@ def keeta_attendance(row, day, vals, today=None):
     late_hours = to_number(row.get('arrivelateduration'))
     early_hours = to_number(row.get('leaveearlyduration'))
     today = today or dt.datetime.now(RIYADH).date()
+    now = now or dt.datetime.utcnow()
+    shift_start, shift_end = shift_window(row.get('arrangerange'), day)
+    ended = shift_end <= now if shift_end else day < today
     vals.update({
         'required_days': 1.0 if vals.get('required_hours') else 0.0,
         'present_days': 1.0 if (started or vals.get('worked_hours'))
@@ -323,7 +361,10 @@ def keeta_attendance(row, day, vals, today=None):
         'early_leave_minutes': round(early_hours * 60, 1),
         'early_leave_count': 1 if early_hours > 0 else 0,
         'missed_punches': 1 if (started and not clean_text(
-            row.get('endworktime')) and day < today) else 0,
+            row.get('endworktime')) and ended) else 0,
+        'shift_start': shift_start or False,
+        'shift_end': shift_end or False,
+        'shift_ended': ended,
         'check_in': check_in or False,
         'check_out': check_out or False,
         'shift': _ref(row.get('arrangerange')) or False,
@@ -332,7 +373,7 @@ def keeta_attendance(row, day, vals, today=None):
     return vals
 
 
-def daily_values(raw, default_date=None, today=None):
+def daily_values(raw, default_date=None, today=None, now=None):
     """صف أداء ← (رقم المندوب، اسمه، التاريخ، قيم courier.kpi.daily)."""
     row = {norm_key(k): v for k, v in (raw or {}).items()}
     ref = _ref(_pick(row, DAILY_KEYS['external_ref']))
@@ -363,5 +404,7 @@ def daily_values(raw, default_date=None, today=None):
         average = _pick(row, aliases)
         if average is not None:
             vals[field] = round(to_number(average) * delivered, 2)
-    vals = keeta_attendance(row, day, vals, today)
+    if 'shift_orders' in vals:
+        vals['has_shift_orders'] = True
+    vals = keeta_attendance(row, day, vals, today, now)
     return ref, name, day, vals

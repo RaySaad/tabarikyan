@@ -364,8 +364,19 @@ export class CourierKpiDashboard extends Component {
             late: _t("late"),
             absent: _t("absent"),
             missing_out: _t("without check-out"),
+            waiting: _t("not checked in yet"),
+            upcoming: _t("shift not started"),
             no_out: _t("No check-out"),
         }[key];
+    }
+
+    /** قبل نهاية الوردية نصُّنا لا نصُّ المنصة: قد تكتب «غائب» لمن لم
+     *  تبدأ ورديته بعد. */
+    attStatusText(row) {
+        if (row.status === "waiting" || row.status === "upcoming") {
+            return this.attLabel(row.status);
+        }
+        return row.status_text || this.attLabel(row.status);
     }
 
     minutes(value) {
@@ -731,7 +742,12 @@ export class CourierKpiDashboard extends Component {
     }
 
     attendanceLabel(state) {
-        return { present: _t("present"), late: _t("late"), absent: _t("absent") }[state] || "—";
+        return {
+            present: _t("present"),
+            late: _t("late"),
+            absent: _t("absent"),
+            upcoming: _t("shift not ended"),
+        }[state] || "—";
     }
 
     lineValue(line) {

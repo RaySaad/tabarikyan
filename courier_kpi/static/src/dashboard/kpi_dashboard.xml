@@ -130,6 +130,12 @@
                                 <span class="o_kpi_att_chip o_ok">✓ <b t-esc="d.attendance.present"/> <t t-esc="attLabel('present')"/></span>
                                 <span class="o_kpi_att_chip o_warn">⏱ <b t-esc="d.attendance.late"/> <t t-esc="attLabel('late')"/></span>
                                 <span class="o_kpi_att_chip o_bad">✕ <b t-esc="d.attendance.absent"/> <t t-esc="attLabel('absent')"/></span>
+                                <span t-if="d.attendance.waiting" class="o_kpi_att_chip o_warn">
+                                    … <b t-esc="d.attendance.waiting"/> <t t-esc="attLabel('waiting')"/>
+                                </span>
+                                <span t-if="d.attendance.upcoming" class="o_kpi_att_chip">
+                                    ◷ <b t-esc="d.attendance.upcoming"/> <t t-esc="attLabel('upcoming')"/>
+                                </span>
                                 <span t-if="d.attendance.missing_out" class="o_kpi_att_chip o_warn">
                                     ⚠ <b t-esc="d.attendance.missing_out"/> <t t-esc="attLabel('missing_out')"/>
                                 </span>
@@ -160,7 +166,7 @@
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="text-center text-muted small o_kpi_ltr" t-esc="row.shift or '—'"/>
+                                        <td class="text-center text-muted small o_kpi_ltr" t-esc="row.shift_window or row.shift or '—'"/>
                                         <td class="text-center fw-semibold o_kpi_ltr" t-esc="row.check_in or '—'"/>
                                         <td class="text-center o_kpi_ltr">
                                             <span t-if="row.check_out" t-esc="row.check_out"/>
@@ -176,7 +182,7 @@
                                             <span t-else="" class="text-muted">—</span>
                                         </td>
                                         <td class="text-center">
-                                            <span t-attf-class="o_kpi_att_status o_#{row.status}" t-esc="row.status_text or attLabel(row.status)"/>
+                                            <span t-attf-class="o_kpi_att_status o_#{row.status}" t-esc="attStatusText(row)"/>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -777,7 +783,7 @@
                                 <td class="text-center" t-esc="optMinutes(day.avg_minutes)"/>
                                 <td class="text-center">
                                     <span t-if="day.attendance" t-attf-class="o_kpi_att_status o_#{day.attendance}"
-                                          t-esc="day.status or attendanceLabel(day.attendance)"/>
+                                          t-esc="day.attendance === 'upcoming' ? attendanceLabel('upcoming') : (day.status or attendanceLabel(day.attendance))"/>
                                     <span t-else="" class="text-muted">—</span>
                                 </td>
                             </tr>

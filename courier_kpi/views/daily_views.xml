@@ -18,7 +18,9 @@
                 <field name="check_in" optional="show"/>
                 <field name="check_out" optional="show"/>
                 <field name="attendance_status" optional="show"/>
-                <field name="orders_delivered" sum="Total"/>
+                <field name="kpi_orders" sum="Total"/>
+                <field name="orders_delivered" sum="Total" optional="hide"/>
+                <field name="shift_orders" sum="Total" optional="hide"/>
                 <field name="orders_cancelled" optional="hide" sum="Total"/>
                 <field name="orders_pushed" optional="hide" sum="Total"/>
                 <field name="late_orders" optional="show" sum="Total"/>
@@ -64,8 +66,10 @@
                             <field name="batch_id" readonly="1"/>
                         </group>
                         <group string="Orders">
+                            <field name="kpi_orders"/>
                             <field name="orders_pushed"/>
                             <field name="orders_delivered"/>
+                            <field name="shift_orders"/>
                             <field name="orders_cancelled"/>
                             <field name="late_orders"/>
                             <field name="major_delay_orders"/>
@@ -85,6 +89,9 @@
                         </group>
                         <group string="Attendance">
                             <field name="shift"/>
+                            <field name="shift_start"/>
+                            <field name="shift_end"/>
+                            <field name="shift_ended"/>
                             <field name="check_in"/>
                             <field name="check_out"/>
                             <field name="attendance_status"/>
@@ -119,7 +126,7 @@
             <pivot>
                 <field name="employee_id" type="row"/>
                 <field name="date" interval="month" type="col"/>
-                <field name="orders_delivered" type="measure"/>
+                <field name="kpi_orders" type="measure"/>
                 <field name="present_days" type="measure"/>
                 <field name="worked_hours" type="measure"/>
             </pivot>
@@ -132,7 +139,7 @@
         <field name="arch" type="xml">
             <graph type="bar">
                 <field name="date" interval="day"/>
-                <field name="orders_delivered" type="measure"/>
+                <field name="kpi_orders" type="measure"/>
             </graph>
         </field>
     </record>
