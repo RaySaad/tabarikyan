@@ -70,6 +70,14 @@ class TestDashboardUi(HttpCase):
                 if (!document.querySelector('.o_kpi_notice_warn button')) {
                     throw new Error('the unlinked accounts alert is missing');
                 }
+                await wait('.o_kpi_pill');
+                // ملف المندوب: النقرة على الصدارة تفتحه، و«رجوع» تعيد اللوحة.
+                document.querySelector('.o_kpi_podium_row').click();
+                await wait('.o_kpi_profile .o_kpi_badge');
+                await wait('.o_kpi_profile .o_kpi_q_stat');
+                await wait('.o_kpi_profile .o_kpi_chart svg .o_kpi_bar');
+                document.querySelector('.o_kpi_back').click();
+                await wait('.o_courier_kpi_dashboard .o_kpi_tile');
                 console.log('test successful');
             })().catch((e) => console.error(e.message));
         """

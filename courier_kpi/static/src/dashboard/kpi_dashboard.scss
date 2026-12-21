@@ -295,11 +295,211 @@ $o-kpi-radius: 12px;
         gap: 16px;
     }
 
+    .o_kpi_row2b {
+        display: grid;
+        grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+        gap: 16px;
+    }
+
     @media (max-width: 1100px) {
         .o_kpi_row2,
+        .o_kpi_row2b,
         .o_kpi_row3 {
             grid-template-columns: minmax(0, 1fr);
         }
+    }
+
+    // ------------------------------------------------------------ الأزرار السريعة
+    .o_kpi_pills {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-bottom: 12px;
+    }
+
+    .o_kpi_pill {
+        border: 1px solid var(--bs-border-color, #e5e7eb);
+        background-color: var(--bs-body-bg, #fff);
+        color: var(--bs-body-color, #1f2937);
+        border-radius: 999px;
+        padding: 3px 12px;
+        font-size: 0.85rem;
+
+        &.active {
+            background-color: $o-kpi-series;
+            border-color: $o-kpi-series;
+            color: #fff;
+
+            .o_kpi_pill_count {
+                background-color: rgba(255, 255, 255, 0.25);
+                color: #fff;
+            }
+        }
+    }
+
+    .o_kpi_pill_count {
+        display: inline-block;
+        min-width: 1.6em;
+        margin-inline-start: 4px;
+        border-radius: 999px;
+        padding: 0 6px;
+        background-color: var(--bs-secondary-bg, #eef0f3);
+        color: var(--bs-secondary-color, #6b7280);
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    // ------------------------------------------------------------ ملف المندوب
+    .o_kpi_profile {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+    }
+
+    .o_kpi_profile_head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 16px 24px;
+    }
+
+    .o_kpi_flip {
+        [dir="rtl"] & {
+            transform: scaleX(-1);
+        }
+    }
+
+    .o_kpi_profile_id {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        flex: 1 1 280px;
+    }
+
+    .o_kpi_avatar_lg {
+        width: 56px;
+        height: 56px;
+        font-size: 1.15rem;
+    }
+
+    .o_kpi_profile_name {
+        font-size: 1.35rem;
+        font-weight: 700;
+        margin: 0 0 4px;
+    }
+
+    .o_kpi_profile_meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+    }
+
+    .o_kpi_chip {
+        border-radius: 999px;
+        padding: 1px 10px;
+        font-size: 0.8rem;
+        background-color: var(--bs-secondary-bg, #eef0f3);
+        color: var(--bs-secondary-color, #4b5563);
+    }
+
+    .o_kpi_profile_kpis {
+        display: flex;
+        gap: 12px;
+    }
+
+    .o_kpi_profile_big {
+        min-width: 110px;
+        padding: 8px 14px;
+        border-radius: 10px;
+        background-color: var(--bs-tertiary-bg, #f4f6f9);
+        text-align: center;
+    }
+
+    .o_kpi_profile_progress {
+        margin: 12px 0 4px;
+
+        .o_kpi_bar_track {
+            height: 10px;
+        }
+    }
+
+    .o_kpi_fill_good {
+        background-color: #2e9e5b !important;
+    }
+
+    .o_kpi_fill_bad {
+        background-color: #d9822b !important;
+    }
+
+    .o_kpi_badges {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        gap: 10px;
+    }
+
+    .o_kpi_badge {
+        display: flex;
+        gap: 10px;
+        align-items: flex-start;
+        padding: 10px 12px;
+        border-radius: 10px;
+        border: 1px solid var(--bs-border-color, #e5e7eb);
+
+        &.o_locked {
+            .o_kpi_badge_icon {
+                background-color: var(--bs-secondary-bg, #eef0f3);
+                color: var(--bs-secondary-color, #9ca3af);
+            }
+
+            .o_kpi_badge_title {
+                color: var(--bs-secondary-color, #6b7280);
+            }
+        }
+
+        &.o_tier_gold .o_kpi_badge_icon {
+            background-color: #fff3d6;
+            color: #a86b00;
+        }
+
+        &.o_tier_silver .o_kpi_badge_icon {
+            background-color: #e8eef7;
+            color: #3b5b8a;
+        }
+
+        &.o_tier_bronze .o_kpi_badge_icon {
+            background-color: #f7e9de;
+            color: #8a4b1f;
+        }
+
+        .o_kpi_bar_track {
+            margin-top: 6px;
+        }
+    }
+
+    .o_kpi_badge_icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: none;
+        font-size: 1rem;
+    }
+
+    .o_kpi_badge_main {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .o_kpi_badge_title {
+        font-weight: 600;
+    }
+
+    .o_kpi_badge_desc {
+        font-size: 0.8rem;
+        color: var(--bs-secondary-color, #6b7280);
     }
 
     // ------------------------------------------------------------ حضور اليوم

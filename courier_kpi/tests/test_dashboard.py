@@ -1,0 +1,155 @@
+# -*- coding: utf-8 -*-
+"""ما أُضيف إلى اللوحة من لوحة متابعة التشغيل (Google Sheets): التارقت
+اليومي وتحقيقه، والمتجر، وسهم كل مندوبٍ عن فترته السابقة، وملفُّه."""
+import datetime as dt
+
+from odoo.exceptions import UserError
+from odoo.tests import tagged
+
+from .common import KEETA_STAFF, KpiCase
+
+DAY1, DAY2, DAY3 = (dt.date(2032, 3, 1), dt.date(2032, 3, 2),
+                    dt.date(2032, 3, 3))
+
+
+def _day(ref, orders, late=0, present=1):
+    return {'riderId': ref, 'Total Delivery Orders': orders,
+            'Required Attendance Days': 1, 'Actual Attendance Days': present,
+            'Required Attendance Duration (hours)': 10,
+            'Actual Attendance Duration (hours)': 10 if present else 0,
+            'Late arrival count': late}
+
+
+def _delivery(ref, pushed, delivered, late=0, major=0, fast30=None,
+              negative=0):
+    return {'rider_id': str(ref), 'transport_push_order_num': str(pushed),
+            'transport_end_order_num': str(delivered),
+            'transport_supplier_timeout_order_num': str(late),
+            'transport_supplier_serious_timeout_order_num': str(major),
+            'fast_transport_end_30min_order_num':
+                str(delivered if fast30 is None else fast30),
+            'transport_supplier_delivery_bad_comment_order_num':
+                str(negative)}
+
+
+@tagged('post_install', '-at_install')
+class TestDashboard(KpiCase):
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        quiet = cls.env(context=dict(cls.env.context, kpi_no_recompute=True))
+        # التارقت اليومي 20 أينما كانت قاعدة الاختبار: أهدافٌ أضافها
+        # مستخدمٌ في قاعدة التطوير لا تُغيّر أرقام الاختبار.
+        quiet.ref('courier_kpi.indicator_orders_per_day').target = 20
+        quiet['courier.kpi.target'].search([]).unlink()
+        cls.marwan = cls._employee('Marwan', '2612345606')
+        cls.ali = cls._employee('Ali', '2799999911')
+        cls.env['courier.kpi.batch']._receive(cls.keeta, 'staff', [
+            KEETA_STAFF,
+            dict(KEETA_STAFF, riderId=777, staffId=2, name='ALI',
+                 identityId='27******11', mobile=''),
+        ], 'file')
+        Account = cls.env['courier.kpi.account']
+        cls.acc_marwan = Account.search([('external_ref', '=', '421155')])
+        cls.acc_ali = Account.search([('external_ref', '=', '777')])
+        cls.acc_marwan.store = 'Ghirnatah'
+        cls.acc_ali.store = 'Malqa'
+        cls.Dashboard = cls.env['courier.kpi.dashboard']
+
+    def _seed(self):
+        self._daily([_day(421155, 25), _day(777, 12, late=1)], DAY2)
+        self._daily([_day(421155, 18), _day(777, 14)], DAY3)
+        self._daily([_delivery(421155, 18, 18),
+                     _delivery(777, 15, 14, late=4, major=2, fast30=10)],
+                    DAY3)
+
+    def test_daily_target_attainment_and_days_on_target(self):
+        self._seed()
+        data = self.Dashboard.get_data(DAY2.isoformat(), DAY3.isoformat())
+        rows = {c['employee_id']: c for c in data['couriers']}
+        marwan, ali = rows[self.marwan.id], rows[self.ali.id]
+        self.assertEqual(marwan['target'], 20)
+        # 43 طلباً في يومين أمام 40: فوق التارقت بثلاثة، ويومٌ واحد بلغه.
+        self.assertEqual((marwan['target_gap'], marwan['hit'],
+                          marwan['days_hit']), (3, True, 1))
+        self.assertEqual((ali['target_gap'], ali['hit'], ali['days_hit']),
+                         (-14, False, 0))
+        t = data['totals']
+        self.assertEqual(t['daily_target'], 20)
+        self.assertEqual((t['target_couriers'], t['target_hit']), (2, 1))
+        self.assertEqual(t['team_gap'], -11)
+        self.assertEqual(t['attainment'], round(69 / 80 * 100, 1))
+        self.assertEqual(ali['major_delay_orders'], 2)
+        self.assertEqual(marwan['fast30_rate'], 100.0)
+
+    def test_the_store_filter_and_the_store_breakdown(self):
+        self._seed()
+        data = self.Dashboard.get_data(DAY2.isoformat(), DAY3.isoformat())
+        self.assertTrue({'Ghirnatah', 'Malqa'} <= set(data['store_options']))
+        self.assertEqual([(s['name'], s['orders']) for s in data['stores']],
+                         [('Ghirnatah', 43), ('Malqa', 26)])
+        only = self.Dashboard.get_data(DAY2.isoformat(), DAY3.isoformat(),
+                                       False, 'Malqa')
+        self.assertEqual([c['employee_id'] for c in only['couriers']],
+                         [self.ali.id])
+        self.assertEqual(only['totals']['orders'], 26)
+        self.assertEqual(only["delivery"]["totals"]["pushed"], 15)
+        self.assertEqual([r['name'] for r in only['attendance']['rows']],
+                         ['Ali'])
+
+    def test_each_courier_carries_his_trend_against_the_previous_period(self):
+        # الفترة السابقة (يوم 1): علي 4 طلبات ومروان 30 - فعليٌّ صعد ومروان نزل.
+        self._daily([_day(421155, 30), _day(777, 4)], DAY1)
+        self._daily([_day(421155, 20), _day(777, 16)], DAY2)
+        data = self.Dashboard.get_data(DAY2.isoformat(), DAY2.isoformat())
+        rows = {c['employee_id']: c for c in data['couriers']}
+        self.assertEqual(rows[self.ali.id]['trend'], 12.0)
+        self.assertEqual(rows[self.marwan.id]['trend'], -10.0)
+        self.assertEqual(rows[self.ali.id]['prev_orders_per_day'], 4.0)
+        self.assertEqual([c['employee_id'] for c in data['trending']],
+                         [self.ali.id], 'النازل لا يدخل قائمة الصاعدين')
+
+    def test_the_courier_profile(self):
+        self._seed()
+        p = self.Dashboard.get_courier(self.marwan.id, DAY2.isoformat(),
+                                       DAY3.isoformat())
+        self.assertEqual((p['name'], p['store'], p['rank'], p['ranked']),
+                         ('Marwan', 'Ghirnatah', 1, 2))
+        self.assertEqual((p['active_days'], p['best_day'],
+                          p['best_day_date']), (2, 25, DAY2.isoformat()))
+        self.assertEqual([d['date'] for d in p['history']],
+                         [DAY3.isoformat(), DAY2.isoformat()],
+                         'الأحدث أولاً')
+        self.assertEqual([d['hit'] for d in p['history']], [False, True])
+        self.assertEqual(p['delivery']['completion_rate'], 100.0)
+        self.assertEqual(p['attendance']['present_days'], 2)
+        self.assertTrue(p['lines'])
+        productivity = next(line for line in p['lines']
+                            if line['metric'] == 'orders_per_day')
+        self.assertEqual((productivity['value'], productivity['target']),
+                         (21.5, 20))
+        badges = {b['key']: b for b in p['badges']}
+        self.assertEqual(len(badges), 8)
+        self.assertTrue(badges['target']['unlocked'])
+        self.assertTrue(badges['top']['unlocked'])
+        self.assertTrue(badges['clean']['unlocked'])
+        self.assertTrue(badges['fast']['unlocked'])
+        self.assertFalse(badges['punctual']['unlocked'],
+                         'يومان فقط - الانضباط يحتاج خمسة أيام')
+        self.assertEqual(badges['punctual']['progress'], 40)
+        self.assertEqual(p['badges_unlocked'],
+                         sum(b['unlocked'] for b in p['badges']))
+
+        ali = self.Dashboard.get_courier(self.ali.id, DAY2.isoformat(),
+                                         DAY3.isoformat())
+        ali_badges = {b['key']: b for b in ali['badges']}
+        self.assertFalse(ali_badges['clean']['unlocked'])
+        self.assertFalse(ali_badges['target']['unlocked'])
+        self.assertEqual(ali_badges['target']['progress'], 65)
+
+    def test_a_courier_without_data_in_the_period_is_refused(self):
+        self._seed()
+        with self.assertRaises(UserError):
+            self.Dashboard.get_courier(self.ali.id, DAY1.isoformat(),
+                                       DAY1.isoformat())

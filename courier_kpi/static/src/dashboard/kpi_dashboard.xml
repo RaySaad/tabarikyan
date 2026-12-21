@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="courier_kpi.Dashboard">
-        <div class="o_courier_kpi_dashboard o_action h-100 overflow-auto">
+        <div class="o_courier_kpi_dashboard o_action h-100 overflow-auto" t-ref="root">
             <div class="o_kpi_page">
                 <!-- ======================= الرأس والمرشّحات ======================= -->
                 <div class="o_kpi_head">
@@ -46,6 +46,20 @@
                                 </t>
                             </t>
                         </select>
+                        <select t-if="state.data and state.data.store_options.length" class="form-select form-select-sm o_kpi_platform"
+                                aria-label="Store" t-on-change="onStore">
+                            <option value="" t-att-selected="!state.store">All stores</option>
+                            <t t-foreach="state.data.store_options" t-as="s" t-key="s">
+                                <option t-att-value="s" t-att-selected="state.store === s"><t t-esc="s"/></option>
+                            </t>
+                        </select>
+                        <button t-if="state.data" class="btn btn-light btn-sm" t-on-click="() => this.copySummary()" title="Copy a text summary of the period">
+                            <i class="fa fa-clipboard me-1" aria-hidden="true"/>Copy summary
+                        </button>
+                        <button t-if="state.data and !state.profile" class="btn btn-light btn-sm" t-on-click="() => this.exportCsv()"
+                                title="Download the couriers table as shown">
+                            <i class="fa fa-file-excel-o me-1" aria-hidden="true"/>Export CSV
+                        </button>
                         <button t-if="state.data and state.data.sync.has_agent" class="btn btn-sm o_kpi_update"
                                 t-on-click="() => this.requestSync()" t-att-disabled="state.data.sync.pending">
                             <i class="fa fa-cloud-download me-1" aria-hidden="true"/>Update now
@@ -61,7 +75,10 @@
                     <span t-esc="state.error"/>
                 </div>
 
-                <t t-if="state.data">
+                <t t-if="state.data and state.profile">
+                    <t t-call="courier_kpi.DashboardProfile"/>
+                </t>
+                <t t-elif="state.data">
                     <t t-set="d" t-value="state.data"/>
 
                     <!-- ======================= التنبيهات ======================= -->
@@ -207,7 +224,10 @@
                                             <th class="text-center">Late</th>
                                             <th class="text-center">Major delay</th>
                                             <th class="text-center">Within 30 min</th>
+                                            <th class="text-center">Within 20 min</th>
                                             <th class="text-center">Avg. time</th>
+                                            <th class="text-center">Pickup</th>
+                                            <th class="text-center">In transit</th>
                                             <th class="text-center">Negative feedback</th>
                                             <th class="text-center">Pre-marked</th>
                                         </tr>
@@ -222,6 +242,7 @@
                                                         <div class="fw-semibold" t-esc="row.name"/>
                                                         <div class="text-muted small">
                                                             <t t-esc="row.platform"/>
+                                                            <t t-if="row.store"> · <t t-esc="row.store"/></t>
                                                             <span t-if="!row.employee_id" class="o_kpi_q_unlinked">· Not linked</span>
                                                         </div>
                                                     </div>
@@ -244,7 +265,10 @@
                                                 <span t-else="" class="text-muted">0</span>
                                             </td>
                                             <td class="text-center" t-esc="fmt(row.fast30_rate, '%')"/>
-                                            <td class="text-center" t-esc="row.avg_delivery_minutes === null ? '—' : decimalMinutes(row.avg_delivery_minutes)"/>
+                                            <td class="text-center" t-esc="fmt(row.fast20_rate, '%')"/>
+                                            <td class="text-center" t-esc="optMinutes(row.avg_delivery_minutes)"/>
+                                            <td class="text-center text-muted" t-esc="optMinutes(row.avg_pickup_minutes)"/>
+                                            <td class="text-center text-muted" t-esc="optMinutes(row.avg_transit_minutes)"/>
                                             <td class="text-center">
                                                 <span t-if="row.negative_feedback_orders" class="o_kpi_att_missing fw-semibold" t-esc="fmt(row.negative_feedback_orders)"/>
                                                 <span t-else="" class="text-muted">0</span>
@@ -292,11 +316,104 @@
                                     <span class="o_kpi_avatar" t-esc="initials(row.name)"/>
                                     <div class="o_kpi_podium_main">
                                         <div class="o_kpi_podium_name" t-esc="row.name"/>
-                                        <div class="o_kpi_podium_meta" t-esc="podiumMeta(row)"/>
+                                        <div class="o_kpi_podium_meta">
+                                            <t t-esc="podiumMeta(row)"/>
+                                            <span t-if="row.rank_change" t-attf-class="o_kpi_delta ms-1 #{row.rank_change > 0 ? 'o_up_good' : 'o_down_bad'}"
+                                                  title="Compared with the previous period of the same length" t-esc="rankChangeText(row)"/>
+                                        </div>
                                     </div>
                                     <div class="o_kpi_podium_score">
                                         <b t-esc="fmt(row.score)"/>
                                         <span t-attf-class="o_tag o_tag_color_#{row.band_color} o_kpi_band_chip" t-esc="row.band"/>
+                                    </div>
+                                </div>
+                            </t>
+                        </div>
+                    </div>
+
+                    <!-- ======================= الأكثر صعوداً + المتاجر ======================= -->
+                    <div class="o_kpi_row2b">
+                        <div class="o_kpi_card">
+                            <div class="o_kpi_card_head">
+                                <div>
+                                    <div class="o_kpi_card_title">
+                                        <i class="fa fa-line-chart me-1 o_kpi_accent" aria-hidden="true"/>Top 10 trending couriers
+                                    </div>
+                                    <div class="o_kpi_card_sub">Biggest rise in orders per day against the previous period of the same length</div>
+                                </div>
+                            </div>
+                            <div t-if="!d.trending.length" class="o_kpi_empty">
+                                <i class="fa fa-line-chart" aria-hidden="true"/>
+                                <div>No courier improved on the previous period.</div>
+                            </div>
+                            <div t-else="" class="o_kpi_att_scroll">
+                                <table class="table align-middle mb-0 o_kpi_table">
+                                    <thead>
+                                        <tr>
+                                            <th>Courier</th>
+                                            <th class="text-center">Per day</th>
+                                            <th class="text-center">Gap vs target</th>
+                                            <th class="text-center">Trend</th>
+                                            <th class="text-center">On time</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr t-foreach="d.trending" t-as="row" t-key="row.employee_id" class="o_kpi_row"
+                                            t-on-click="() => this.openEmployee(row)">
+                                            <td>
+                                                <div class="d-flex align-items-center gap-2">
+                                                    <span class="o_kpi_avatar" t-esc="initials(row.name)"/>
+                                                    <div>
+                                                        <div class="fw-semibold" t-esc="row.name"/>
+                                                        <div class="text-muted small" t-esc="row.store or row.platforms"/>
+                                                    </div>
+                                                </div>
+                                            </td>
+                                            <td class="text-center fw-semibold" t-esc="fmt(row.orders_per_day)"/>
+                                            <td class="text-center">
+                                                <span t-if="row.target_gap !== null" t-attf-class="o_kpi_q_badge #{row.hit ? 'o_good' : 'o_bad'}"
+                                                      t-esc="signed(row.target_gap)"/>
+                                                <span t-else="" class="text-muted">—</span>
+                                            </td>
+                                            <td class="text-center">
+                                                <t t-set="tr" t-value="trendState(row)"/>
+                                                <span t-if="tr" t-attf-class="o_kpi_delta #{tr.cls}" t-att-title="trendTitle(row)">
+                                                    <t t-esc="tr.arrow"/> <t t-esc="tr.text"/>
+                                                </span>
+                                            </td>
+                                            <td class="text-center" t-esc="fmt(row.ontime_rate, '%')"/>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <div class="o_kpi_card">
+                            <div class="o_kpi_card_head">
+                                <div>
+                                    <div class="o_kpi_card_title">
+                                        <i class="fa fa-building-o me-1 o_kpi_accent" aria-hidden="true"/>By store
+                                    </div>
+                                    <div class="o_kpi_card_sub">The platform store each courier works from</div>
+                                </div>
+                            </div>
+                            <div t-if="!d.stores.length" class="o_kpi_empty">
+                                <i class="fa fa-building-o" aria-hidden="true"/>
+                                <div>No store on the courier accounts yet.</div>
+                            </div>
+                            <t t-foreach="d.stores" t-as="s" t-key="s.name">
+                                <div class="o_kpi_platform_row o_kpi_row" role="button"
+                                     t-on-click="() => this.pickStore(s)">
+                                    <span class="o_kpi_platform_badge o_kpi_c_4" t-esc="initials(s.name or '—')"/>
+                                    <div class="o_kpi_platform_main">
+                                        <div class="d-flex justify-content-between">
+                                            <b t-esc="s.name or noStoreLabel"/>
+                                            <b t-esc="platformOrders(s)"/>
+                                        </div>
+                                        <div class="o_kpi_bar_track">
+                                            <div class="o_kpi_bar_fill" t-attf-style="width: #{s.share or 0}%"/>
+                                        </div>
+                                        <div class="o_kpi_platform_meta" t-esc="storeMeta(s)"/>
                                     </div>
                                 </div>
                             </t>
@@ -379,17 +496,27 @@
                                        t-att-value="state.search" t-on-input="(ev) => { this.state.search = ev.target.value; }"/>
                             </div>
                         </div>
+                        <div class="o_kpi_pills" role="group" aria-label="Quick filters">
+                            <t t-foreach="pills" t-as="pill" t-key="pill.key">
+                                <button type="button" t-attf-class="o_kpi_pill #{state.pill === pill.key ? 'active' : ''}"
+                                        t-on-click="() => this.setPill(pill.key)">
+                                    <t t-esc="pill.label"/> <span class="o_kpi_pill_count" t-esc="pill.count"/>
+                                </button>
+                            </t>
+                        </div>
                         <div class="table-responsive">
                             <table class="table align-middle mb-0 o_kpi_table">
                                 <thead>
                                     <tr>
-                                        <t t-foreach="['rank', 'name', 'orders', 'orders_per_day', 'ontime_rate', 'hours_rate', 'late_count', 'score']"
+                                        <t t-foreach="['rank', 'name', 'orders', 'orders_per_day', 'target_gap', 'trend', 'ontime_rate', 'hours_rate', 'late_count', 'score']"
                                            t-as="col" t-key="col">
                                             <th t-attf-class="o_kpi_th #{col === 'name' ? '' : 'text-center'}" t-on-click="() => this.sortBy(col)">
                                                 <t t-if="col === 'rank'">Rank</t>
                                                 <t t-elif="col === 'name'">Courier</t>
                                                 <t t-elif="col === 'orders'">Orders</t>
                                                 <t t-elif="col === 'orders_per_day'">Per day</t>
+                                                <t t-elif="col === 'target_gap'">Gap vs target</t>
+                                                <t t-elif="col === 'trend'">Trend</t>
                                                 <t t-elif="col === 'ontime_rate'">On time</t>
                                                 <t t-elif="col === 'hours_rate'">Hours</t>
                                                 <t t-elif="col === 'late_count'">Late</t>
@@ -401,7 +528,7 @@
                                 </thead>
                                 <tbody>
                                     <tr t-if="!couriers.length">
-                                        <td colspan="8" class="text-center text-muted py-4">No linked couriers with data in this period.</td>
+                                        <td colspan="10" class="text-center text-muted py-4">No linked couriers with data in this period.</td>
                                     </tr>
                                     <tr t-foreach="couriers" t-as="row" t-key="row.employee_id"
                                         class="o_kpi_row" t-on-click="() => this.openEmployee(row)">
@@ -414,12 +541,28 @@
                                                 <span class="o_kpi_avatar" t-esc="initials(row.name)"/>
                                                 <div>
                                                     <div class="fw-semibold" t-esc="row.name"/>
-                                                    <div class="text-muted small" t-esc="row.platforms"/>
+                                                    <div class="text-muted small">
+                                                        <t t-esc="row.platforms"/>
+                                                        <t t-if="row.store"> · <t t-esc="row.store"/></t>
+                                                    </div>
                                                 </div>
                                             </div>
                                         </td>
                                         <td class="text-center fw-semibold" t-esc="fmt(row.orders)"/>
                                         <td class="text-center" t-esc="fmt(row.orders_per_day)"/>
+                                        <td class="text-center">
+                                            <span t-if="row.target_gap !== null" t-attf-class="o_kpi_q_badge #{row.hit ? 'o_good' : 'o_bad'}">
+                                                <t t-esc="row.hit ? '✓' : '✕'"/> <t t-esc="signed(row.target_gap)"/>
+                                            </span>
+                                            <span t-else="" class="text-muted">—</span>
+                                        </td>
+                                        <td class="text-center">
+                                            <t t-set="tr" t-value="trendState(row)"/>
+                                            <span t-if="tr" t-attf-class="o_kpi_delta #{tr.cls}" t-att-title="trendTitle(row)">
+                                                <t t-esc="tr.arrow"/> <t t-esc="tr.text"/>
+                                            </span>
+                                            <span t-else="" class="text-muted">—</span>
+                                        </td>
                                         <td class="text-center" t-esc="fmt(row.ontime_rate, '%')"/>
                                         <td class="text-center" t-esc="fmt(row.hours_rate, '%')"/>
                                         <td class="text-center" t-esc="fmt(row.late_count)"/>
@@ -438,6 +581,209 @@
                         </div>
                     </div>
                 </t>
+            </div>
+        </div>
+    </t>
+
+    <!-- ======================= ملف المندوب ======================= -->
+    <t t-name="courier_kpi.DashboardProfile">
+        <t t-set="p" t-value="state.profile"/>
+        <div class="o_kpi_profile">
+            <div class="o_kpi_card o_kpi_profile_head">
+                <button class="btn btn-light btn-sm o_kpi_back" t-on-click="() => this.closeProfile()">
+                    <i class="fa fa-arrow-left me-1 o_kpi_flip" aria-hidden="true"/>Back to all couriers
+                </button>
+                <div class="o_kpi_profile_id">
+                    <span class="o_kpi_avatar o_kpi_avatar_lg" t-esc="initials(p.name)"/>
+                    <div>
+                        <h2 class="o_kpi_profile_name" t-esc="p.name"/>
+                        <div class="o_kpi_profile_meta">
+                            <span t-if="p.identification" class="o_kpi_chip o_kpi_ltr">ID <t t-esc="p.identification"/></span>
+                            <span t-if="p.platforms" class="o_kpi_chip" t-esc="p.platforms"/>
+                            <span t-if="p.store" class="o_kpi_chip"><i class="fa fa-building-o me-1" aria-hidden="true"/><t t-esc="p.store"/></span>
+                            <span t-if="p.city" class="o_kpi_chip"><i class="fa fa-map-marker me-1" aria-hidden="true"/><t t-esc="p.city"/></span>
+                            <span t-if="p.band" t-attf-class="o_tag o_tag_color_#{p.band_color} o_kpi_band_chip" t-esc="p.band"/>
+                        </div>
+                    </div>
+                </div>
+                <div class="o_kpi_profile_kpis">
+                    <div class="o_kpi_profile_big">
+                        <div class="o_kpi_q_label" t-esc="profileRankText"/>
+                        <div class="o_kpi_q_value"><t t-if="p.rank">#<t t-esc="p.rank"/></t><t t-else="">—</t></div>
+                        <div t-if="p.rank_change" t-attf-class="o_kpi_delta #{p.rank_change > 0 ? 'o_up_good' : 'o_down_bad'}" t-esc="rankChangeText(p)"/>
+                    </div>
+                    <div class="o_kpi_profile_big">
+                        <div class="o_kpi_q_label">Score</div>
+                        <div class="o_kpi_q_value" t-esc="fmt(p.score)"/>
+                        <div class="o_kpi_tile_note">100 = on target</div>
+                    </div>
+                    <div class="o_kpi_profile_big">
+                        <div class="o_kpi_q_label">Achievements</div>
+                        <div class="o_kpi_q_value"><t t-esc="p.badges_unlocked"/> / <t t-esc="p.badges.length"/></div>
+                        <div class="o_kpi_tile_note" t-esc="rangeLabel"/>
+                    </div>
+                </div>
+                <button class="btn btn-light btn-sm" t-on-click="() => this.openProfileDays()">
+                    <i class="fa fa-list me-1" aria-hidden="true"/>Open daily rows
+                </button>
+            </div>
+
+            <!-- الإنجازات -->
+            <div class="o_kpi_card">
+                <div class="o_kpi_card_head">
+                    <div>
+                        <div class="o_kpi_card_title"><i class="fa fa-certificate me-1 o_kpi_gold" aria-hidden="true"/>Achievements</div>
+                        <div class="o_kpi_card_sub" t-esc="profileBadgesText"/>
+                    </div>
+                </div>
+                <div class="o_kpi_badges">
+                    <t t-foreach="p.badges" t-as="badge" t-key="badge.key">
+                        <t t-set="bt" t-value="badgeText(badge)"/>
+                        <div t-attf-class="o_kpi_badge #{badge.unlocked ? 'o_unlocked o_tier_' + badge.tier : 'o_locked'}">
+                            <span class="o_kpi_badge_icon"><i t-attf-class="fa #{badgeIcon(badge)}" aria-hidden="true"/></span>
+                            <div class="o_kpi_badge_main">
+                                <div class="o_kpi_badge_title">
+                                    <t t-esc="bt[0]"/>
+                                    <span t-if="badge.unlocked" class="o_kpi_q_badge o_good ms-1">✓ Unlocked</span>
+                                </div>
+                                <div class="o_kpi_badge_desc" t-esc="bt[1]"/>
+                                <div t-if="!badge.unlocked" class="o_kpi_bar_track" t-att-title="badge.progress + '%'">
+                                    <div class="o_kpi_bar_fill" t-attf-style="width: #{badge.progress}%"/>
+                                </div>
+                            </div>
+                        </div>
+                    </t>
+                </div>
+            </div>
+
+            <!-- التوصيل والتارقت -->
+            <div class="o_kpi_card">
+                <div class="o_kpi_card_head">
+                    <div class="o_kpi_card_title"><i class="fa fa-motorcycle me-1 o_kpi_accent" aria-hidden="true"/>Deliveries and target</div>
+                </div>
+                <div class="o_kpi_q_stats">
+                    <div t-foreach="profileTiles" t-as="stat" t-key="stat.key" class="o_kpi_q_stat">
+                        <div class="o_kpi_q_label" t-esc="stat.label"/>
+                        <div class="o_kpi_q_value" t-esc="stat.value"/>
+                        <div class="o_kpi_tile_note" t-esc="stat.note"/>
+                    </div>
+                </div>
+                <div t-if="p.target" class="o_kpi_profile_progress">
+                    <div class="o_kpi_bar_track">
+                        <div t-attf-class="o_kpi_bar_fill #{p.hit ? 'o_kpi_fill_good' : 'o_kpi_fill_bad'}"
+                             t-attf-style="width: #{scoreWidth(p.attainment)}%"/>
+                    </div>
+                </div>
+                <KpiChart t-if="profilePoints.length" points="profilePoints" kind="'bar'"/>
+            </div>
+
+            <!-- الحضور -->
+            <div class="o_kpi_card">
+                <div class="o_kpi_card_head">
+                    <div class="o_kpi_card_title"><i class="fa fa-id-badge me-1 o_kpi_accent" aria-hidden="true"/>Attendance and shifts</div>
+                </div>
+                <div class="o_kpi_q_stats">
+                    <div t-foreach="profileAttendance" t-as="stat" t-key="stat.key" class="o_kpi_q_stat">
+                        <div class="o_kpi_q_label" t-esc="stat.label"/>
+                        <div class="o_kpi_q_value" t-esc="stat.value"/>
+                        <div class="o_kpi_tile_note" t-esc="stat.note"/>
+                    </div>
+                </div>
+            </div>
+
+            <!-- المؤشرات بأهدافها -->
+            <div class="o_kpi_card">
+                <div class="o_kpi_card_head">
+                    <div>
+                        <div class="o_kpi_card_title"><i class="fa fa-tasks me-1 o_kpi_accent" aria-hidden="true"/>Indicators and their targets</div>
+                        <div class="o_kpi_card_sub">How the score is built: each indicator against the target in force for his platform and city</div>
+                    </div>
+                </div>
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0 o_kpi_table">
+                        <thead>
+                            <tr>
+                                <th>Indicator</th>
+                                <th class="text-center">Actual</th>
+                                <th class="text-center">Target</th>
+                                <th class="text-center">Achievement</th>
+                                <th class="text-center">Weight</th>
+                                <th class="text-center">Points</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="p.lines" t-as="line" t-key="line_index">
+                                <td class="fw-semibold" t-esc="line.name"/>
+                                <td class="text-center" t-esc="lineValue(line)"/>
+                                <td class="text-center text-muted" t-esc="fmt(line.target)"/>
+                                <td class="text-center">
+                                    <span t-if="line.achievement !== null" t-attf-class="o_kpi_q_badge #{line.achievement >= 100 ? 'o_good' : line.achievement >= 90 ? 'o_warn' : 'o_bad'}"
+                                          t-esc="fmt(line.achievement, '%')"/>
+                                    <span t-else="" class="text-muted">—</span>
+                                </td>
+                                <td class="text-center text-muted" t-esc="fmt(line.weight)"/>
+                                <td class="text-center fw-semibold" t-esc="fmt(line.contribution)"/>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- الأيام -->
+            <div class="o_kpi_card">
+                <div class="o_kpi_card_head">
+                    <div class="o_kpi_card_title"><i class="fa fa-calendar me-1 o_kpi_accent" aria-hidden="true"/>Day by day</div>
+                </div>
+                <div class="o_kpi_att_scroll">
+                    <table class="table align-middle mb-0 o_kpi_table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th class="text-center">Shift</th>
+                                <th class="text-center">Check-in</th>
+                                <th class="text-center">Check-out</th>
+                                <th class="text-center">Late</th>
+                                <th class="text-center">Hours</th>
+                                <th class="text-center">Delivered</th>
+                                <th class="text-center">Gap vs target</th>
+                                <th class="text-center">On time</th>
+                                <th class="text-center">Major delay</th>
+                                <th class="text-center">Avg. time</th>
+                                <th class="text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="p.history" t-as="day" t-key="day.date">
+                                <td class="o_kpi_ltr fw-semibold" t-esc="day.date"/>
+                                <td class="text-center text-muted small o_kpi_ltr" t-esc="day.shift or '—'"/>
+                                <td class="text-center o_kpi_ltr" t-esc="day.check_in or '—'"/>
+                                <td class="text-center o_kpi_ltr" t-esc="day.check_out or '—'"/>
+                                <td class="text-center">
+                                    <span t-if="day.late_minutes" class="o_kpi_att_late" t-esc="minutes(day.late_minutes)"/>
+                                    <span t-else="" class="text-muted">—</span>
+                                </td>
+                                <td class="text-center" t-esc="fmt(day.worked_hours)"/>
+                                <td class="text-center fw-semibold" t-esc="fmt(day.orders)"/>
+                                <td class="text-center">
+                                    <span t-if="p.target" t-attf-class="o_kpi_q_badge #{day.hit ? 'o_good' : 'o_bad'}"
+                                          t-esc="signed(day.orders - p.target)"/>
+                                    <span t-else="" class="text-muted">—</span>
+                                </td>
+                                <td class="text-center" t-esc="fmt(day.ontime_rate, '%')"/>
+                                <td class="text-center">
+                                    <span t-if="day.major" class="o_kpi_att_missing fw-semibold" t-esc="fmt(day.major)"/>
+                                    <span t-else="" class="text-muted">0</span>
+                                </td>
+                                <td class="text-center" t-esc="optMinutes(day.avg_minutes)"/>
+                                <td class="text-center">
+                                    <span t-if="day.attendance" t-attf-class="o_kpi_att_status o_#{day.attendance}"
+                                          t-esc="day.status or attendanceLabel(day.attendance)"/>
+                                    <span t-else="" class="text-muted">—</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
     </t>

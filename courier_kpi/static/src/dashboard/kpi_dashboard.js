@@ -1,5 +1,5 @@
 /** @odoo-module **/
-import { Component, onWillStart, useState } from "@odoo/owl";
+import { Component, onWillStart, useRef, useState } from "@odoo/owl";
 import { registry } from "@web/core/registry";
 import { useService } from "@web/core/utils/hooks";
 import { _t } from "@web/core/l10n/translation";
@@ -34,11 +34,37 @@ const SORTERS = {
     name: (c) => c.name.toLowerCase(),
     orders: (c) => c.orders,
     orders_per_day: (c) => c.orders_per_day ?? -1,
+    target_gap: (c) => c.target_gap ?? -Infinity,
+    trend: (c) => c.trend ?? -Infinity,
     ontime_rate: (c) => c.ontime_rate ?? -1,
     hours_rate: (c) => c.hours_rate ?? -1,
     late_count: (c) => c.late_count,
     score: (c) => c.score ?? -1,
 };
+
+const PILLS = {
+    all: () => true,
+    below: (c) => c.target_gap !== null && c.target_gap < 0,
+    major: (c) => c.major_delay_orders > 0,
+    sla: (c) => c.fast30_rate === 100,
+    rising: (c) => (c.trend || 0) > 0,
+};
+
+// نسبٌ تُعدّ «لكل 100» لا نسبةً مئوية: تُكتب بلا علامة %.
+const LOWER_RATES = new Set(["late_rate", "missed_punch_rate", "major_delay_rate", "negative_feedback_rate", "premark_rate"]);
+
+// علامة الاقتباس برمزها: مستخرج الترجمة يقرأ تعبيراً منتظماً فيه اقتباسٌ
+// بدايةَ نص، فيُسقط ما بعده من عبارات الملف.
+const QUOTE = String.fromCharCode(34);
+
+/** خلية CSV: الفاصلة والاقتباس والسطر الجديد داخل علامتي اقتباس. */
+function csvCell(value) {
+    const text = value === null || value === undefined ? "" : String(value);
+    if ([",", ";", "\n", QUOTE].some((ch) => text.includes(ch))) {
+        return QUOTE + text.split(QUOTE).join(QUOTE + QUOTE) + QUOTE;
+    }
+    return text;
+}
 
 export class CourierKpiDashboard extends Component {
     static template = "courier_kpi.Dashboard";
@@ -49,18 +75,23 @@ export class CourierKpiDashboard extends Component {
         this.orm = useService("orm");
         this.action = useService("action");
         this.notification = useService("notification");
+        this.root = useRef("root");
         const [dateFrom, dateTo] = presetRange("this_month");
         this.state = useState({
             preset: "this_month",
             dateFrom,
             dateTo,
             platformId: "",
+            store: "",
             data: null,
             loading: false,
             error: "",
             search: "",
+            pill: "all",
             sortKey: "rank",
             sortAsc: true,
+            profile: null,
+            profileLoading: false,
         });
         this.presets = [
             ["today", _t("Today")],
@@ -79,8 +110,12 @@ export class CourierKpiDashboard extends Component {
             this.state.data = await this.orm.call("courier.kpi.dashboard", "get_data", [
                 this.state.dateFrom,
                 this.state.dateTo,
-                this.state.platformId ? parseInt(this.state.platformId, 10) : false,
+                this.platformArg,
+                this.state.store || false,
             ]);
+            if (this.state.profile) {
+                await this.loadProfile(this.state.profile.employee_id);
+            }
         } catch (error) {
             this.state.error = (error && error.data && error.data.message) || _t("The dashboard could not be loaded.");
         } finally {
@@ -106,7 +141,17 @@ export class CourierKpiDashboard extends Component {
 
     onPlatform(ev) {
         this.state.platformId = ev.target.value;
+        this.state.store = "";
         this.load();
+    }
+
+    onStore(ev) {
+        this.state.store = ev.target.value;
+        this.load();
+    }
+
+    get platformArg() {
+        return this.state.platformId ? parseInt(this.state.platformId, 10) : false;
     }
 
     get rangeLabel() {
@@ -191,7 +236,14 @@ export class CourierKpiDashboard extends Component {
             { key: "orders", icon: "fa-cubes", label: _t("Delivered orders"), value: this.fmt(t.orders),
               note: _t("%(n)s active days", { n: this.fmt(t.active_days) }), delta: this.delta("orders") },
             { key: "orders_per_day", icon: "fa-tachometer", label: _t("Orders per day"), value: this.fmt(t.orders_per_day),
-              note: _t("per courier"), delta: this.delta("orders_per_day") },
+              note: t.daily_target ? _t("per courier · target %(n)s", { n: this.fmt(t.daily_target) }) : _t("per courier"),
+              delta: this.delta("orders_per_day") },
+            { key: "attainment", icon: "fa-bullseye", label: _t("Target attainment"), value: this.fmt(t.attainment, "%"),
+              note: t.target_couriers
+                  ? _t("%(hit)s of %(n)s hit the daily target · team gap %(gap)s", {
+                        hit: t.target_hit, n: t.target_couriers, gap: this.signed(t.team_gap) })
+                  : _t("Set a target for Orders per attended day"),
+              delta: this.delta("attainment", { points: true }) },
             { key: "hours_rate", icon: "fa-clock-o", label: _t("Attended hours"), value: this.fmt(t.hours_rate, "%"),
               note: t.hours_rate === null ? _t("No attendance data yet") : _t("Attended days %(p)s", { p: this.fmt(t.presence_rate, "%") }),
               delta: this.delta("hours_rate", { points: true }) },
@@ -267,12 +319,31 @@ export class CourierKpiDashboard extends Component {
         });
     }
 
+    storeMeta(s) {
+        return _t("%(n)s accounts · %(per)s per day · On time %(o)s", {
+            n: this.fmt(s.couriers),
+            per: this.fmt(s.orders_per_day),
+            o: this.fmt(s.ontime_rate, "%"),
+        });
+    }
+
+    pickStore(s) {
+        if (s.name) {
+            this.state.store = s.name;
+            this.load();
+        }
+    }
+
+    get noStoreLabel() {
+        return _t("No store");
+    }
+
     get bandsSub() {
         return _t("%(n)s scored", { n: this.bandTotal });
     }
 
     get couriersSub() {
-        return _t("%(n)s couriers · click a courier to open his days", {
+        return _t("%(n)s couriers · click a courier to open his profile", {
             n: this.state.data.couriers.length,
         });
     }
@@ -334,11 +405,15 @@ export class CourierKpiDashboard extends Component {
                   late: this.fmt(t.late_orders), n: this.fmt(t.pushed), target: this.fmt(q.ontime_target, "%") }),
               delta: vs("ontime_rate", { points: true }) },
             { key: "fast30", label: _t("Delivered within 30 min"), value: this.fmt(t.fast30_rate, "%"),
-              note: _t("of %(n)s delivered", { n: this.fmt(t.delivered) }),
+              note: _t("Within 20 min %(p)s · of %(n)s delivered", {
+                  p: this.fmt(t.fast20_rate, "%"), n: this.fmt(t.delivered) }),
               delta: vs("fast30_rate", { points: true }) },
             { key: "avg", label: _t("Average delivery time"),
               value: t.avg_delivery_minutes === null ? "—" : this.decimalMinutes(t.avg_delivery_minutes),
-              note: _t("per delivered order"),
+              note: t.avg_pickup_minutes === null && t.avg_transit_minutes === null
+                  ? _t("per delivered order")
+                  : _t("Pickup %(p)s · In transit %(t)s", {
+                        p: this.optMinutes(t.avg_pickup_minutes), t: this.optMinutes(t.avg_transit_minutes) }),
               delta: vs("avg_delivery_minutes", { lowerIsBetter: true }) },
             { key: "major", label: _t("Major delays"), value: this.fmt(t.major_delay_orders),
               note: _t("%(p)s of assigned orders", { p: this.fmt(t.major_delay_rate, "%") }),
@@ -355,6 +430,46 @@ export class CourierKpiDashboard extends Component {
 
     decimalMinutes(value) {
         return _t("%(n)s min", { n: this.fmt(value) });
+    }
+
+    optMinutes(value) {
+        return value === null || value === undefined ? "—" : this.decimalMinutes(value);
+    }
+
+    /** +3 / −5 بإشارةٍ صريحة: الفجوة عن التارقت تُقرأ من إشارتها. */
+    signed(value) {
+        if (value === null || value === undefined) {
+            return "—";
+        }
+        return (value > 0 ? "+" : value < 0 ? "−" : "") + this.fmt(Math.abs(value));
+    }
+
+    trendState(row) {
+        if (row.trend === null || row.trend === undefined) {
+            return null;
+        }
+        if (Math.abs(row.trend) < 0.05) {
+            return { cls: "o_flat", arrow: "•", text: "0" };
+        }
+        return row.trend > 0
+            ? { cls: "o_up_good", arrow: "▲", text: this.fmt(row.trend) }
+            : { cls: "o_down_bad", arrow: "▼", text: this.fmt(Math.abs(row.trend)) };
+    }
+
+    rankChangeText(row) {
+        if (!row.rank_change) {
+            return "";
+        }
+        return row.rank_change > 0
+            ? _t("▲ %(n)s places", { n: row.rank_change })
+            : _t("▼ %(n)s places", { n: -row.rank_change });
+    }
+
+    trendTitle(row) {
+        return _t("Orders per day: %(now)s now, %(before)s in the previous period", {
+            now: this.fmt(row.orders_per_day),
+            before: this.fmt(row.prev_orders_per_day),
+        });
     }
 
     /** الحالة بالرمز والنص لا باللون وحده. */
@@ -394,10 +509,29 @@ export class CourierKpiDashboard extends Component {
         return (this.state.data ? this.state.data.couriers : []).filter((c) => c.rank !== null).slice(0, 5);
     }
 
+    /** الأزرار السريعة فوق الجدول: سؤال المشرف المعتاد بنقرةٍ واحدة. */
+    get pills() {
+        const all = this.state.data ? this.state.data.couriers : [];
+        return [
+            ["all", _t("All couriers")],
+            ["below", _t("Below the daily target")],
+            ["major", _t("Has major delays")],
+            ["sla", _t("100% within 30 min")],
+            ["rising", _t("Improving")],
+        ].map(([key, label]) => ({ key, label, count: all.filter(PILLS[key]).length }));
+    }
+
+    setPill(key) {
+        this.state.pill = key;
+    }
+
     get couriers() {
         const all = this.state.data ? this.state.data.couriers : [];
         const term = this.state.search.trim().toLowerCase();
-        const rows = term ? all.filter((c) => c.name.toLowerCase().includes(term)) : all.slice();
+        const pill = PILLS[this.state.pill] || PILLS.all;
+        const rows = all.filter(
+            (c) => pill(c) && (!term || c.name.toLowerCase().includes(term) || (c.store || "").toLowerCase().includes(term))
+        );
         const key = SORTERS[this.state.sortKey];
         const dir = this.state.sortAsc ? 1 : -1;
         return rows.sort((a, b) => (key(a) > key(b) ? dir : key(a) < key(b) ? -dir : 0));
@@ -474,9 +608,215 @@ export class CourierKpiDashboard extends Component {
         return _t("The %(platform)s agent has not reported yet.", { platform: alert.platform });
     }
 
+    // ------------------------------------------------------------ ملف المندوب
+    /** النقرة على مندوب تفتح ملفه في المدى نفسه: مركزه، ومؤشراته بأهدافها،
+     *  وأيامه، وإنجازاته - ومنه إلى سطوره اليومية إن أراد المصدر. */
+    async openEmployee(row) {
+        this.state.profileLoading = true;
+        try {
+            await this.loadProfile(row.employee_id);
+            this.root.el && this.root.el.scrollTo(0, 0);
+        } finally {
+            this.state.profileLoading = false;
+        }
+    }
+
+    async loadProfile(employeeId) {
+        try {
+            this.state.profile = await this.orm.call("courier.kpi.dashboard", "get_courier", [
+                employeeId,
+                this.state.dateFrom,
+                this.state.dateTo,
+                this.platformArg,
+                this.state.store || false,
+            ]);
+        } catch (error) {
+            this.state.profile = null;
+            this.notification.add((error && error.data && error.data.message) || _t("The courier profile could not be loaded."), {
+                type: "warning",
+            });
+        }
+    }
+
+    closeProfile() {
+        this.state.profile = null;
+    }
+
+    get profileTiles() {
+        const p = this.state.profile;
+        const q = p.delivery;
+        const tiles = [
+            { key: "attainment", label: _t("Target attainment"), value: this.fmt(p.attainment, "%"),
+              note: p.target
+                  ? _t("%(orders)s of %(expected)s · gap %(gap)s", {
+                        orders: this.fmt(p.orders), expected: this.fmt(p.target * p.days), gap: this.signed(p.target_gap) })
+                  : _t("No daily target set") },
+            { key: "days_hit", label: _t("Days on target"), value: p.target ? `${p.days_hit} / ${p.active_days}` : "—",
+              note: p.target ? _t("days with %(n)s orders or more", { n: this.fmt(p.target) }) : "" },
+            { key: "per_day", label: _t("Orders per day"), value: this.fmt(p.orders_per_day),
+              note: p.best_day ? _t("Best day %(n)s (%(day)s)", { n: this.fmt(p.best_day), day: p.best_day_date }) : "" },
+            { key: "per_hour", label: _t("Orders per hour"), value: this.fmt(p.orders_per_hour), note: _t("per effective hour") },
+            { key: "ontime", label: _t("On-time delivery"), value: this.fmt(q.ontime_rate, "%"),
+              note: _t("Within 30 min %(a)s · 20 min %(b)s", { a: this.fmt(q.fast30_rate, "%"), b: this.fmt(q.fast20_rate, "%") }) },
+            { key: "completion", label: _t("Completion rate"), value: this.fmt(q.completion_rate, "%"),
+              note: _t("%(d)s delivered of %(n)s assigned", { d: this.fmt(q.delivered), n: this.fmt(q.pushed) }) },
+            { key: "late", label: _t("Late / major delay"), value: `${this.fmt(q.late_orders)} / ${this.fmt(q.major_delay_orders)}`,
+              note: _t("Pre-marked %(a)s · Negative feedback %(b)s", {
+                  a: this.fmt(q.premarked_orders), b: this.fmt(q.negative_feedback_orders) }) },
+            { key: "duration", label: _t("Average delivery time"), value: this.optMinutes(q.avg_delivery_minutes),
+              note: _t("Pickup %(p)s · In transit %(t)s", {
+                  p: this.optMinutes(q.avg_pickup_minutes), t: this.optMinutes(q.avg_transit_minutes) }) },
+        ];
+        return tiles;
+    }
+
+    get profileAttendance() {
+        const a = this.state.profile.attendance;
+        return [
+            { key: "presence", label: _t("Attended days"), value: `${this.fmt(a.present_days)} / ${this.fmt(a.required_days)}`,
+              note: _t("%(p)s of scheduled days", { p: this.fmt(a.presence_rate, "%") }) },
+            { key: "absent", label: _t("Unexcused absences"), value: this.fmt(a.absent_days),
+              note: _t("%(n)s missed check-ins/outs", { n: this.fmt(a.missed_punches) }) },
+            { key: "late", label: _t("Late arrivals"), value: this.fmt(a.late_days),
+              note: _t("%(t)s min in total · %(a)s min on average", {
+                  t: this.fmt(a.late_minutes), a: this.fmt(a.avg_late_minutes) }) },
+            { key: "worked", label: _t("Attended hours per day"), value: this.fmt(a.avg_worked_hours),
+              note: _t("%(n)s hours in total", { n: this.fmt(a.worked_hours) }) },
+            { key: "effective", label: _t("Effective hours per day"), value: this.fmt(a.avg_effective_hours),
+              note: _t("%(n)s hours in total", { n: this.fmt(a.effective_hours) }) },
+        ];
+    }
+
+    badgeText(badge) {
+        const p = this.state.profile;
+        const target = this.fmt(p.target);
+        return {
+            target: [_t("On target"), _t("Average of %(n)s orders a day or more", { n: target })],
+            streak: [_t("Consistent"), _t("On target on 80% of active days (5 days at least)")],
+            top: [_t("Top 3"), _t("Among the three best scores of the period")],
+            ontime: [_t("Always on time"), _t("98% of orders on time or better")],
+            fast: [_t("Fast delivery"), _t("95% of orders delivered within 30 minutes")],
+            clean: [_t("Clean record"), _t("No major delay, no negative feedback, no pre-marked order")],
+            punctual: [_t("Punctual"), _t("No late arrival over 5 attended days or more")],
+            attendance: [_t("Full attendance"), _t("Every scheduled day attended, no absence")],
+        }[badge.key];
+    }
+
+    badgeIcon(badge) {
+        return {
+            target: "fa-bullseye",
+            streak: "fa-calendar-check-o",
+            top: "fa-trophy",
+            ontime: "fa-clock-o",
+            fast: "fa-bolt",
+            clean: "fa-shield",
+            punctual: "fa-hourglass-start",
+            attendance: "fa-id-badge",
+        }[badge.key];
+    }
+
+    get profileBadgesText() {
+        const p = this.state.profile;
+        return _t("%(n)s of %(t)s unlocked", { n: p.badges_unlocked, t: p.badges.length });
+    }
+
+    get profileRankText() {
+        const p = this.state.profile;
+        return p.rank ? _t("Rank %(r)s of %(n)s", { r: p.rank, n: p.ranked }) : _t("Not ranked");
+    }
+
+    get profilePoints() {
+        const history = this.state.profile ? this.state.profile.history.slice().reverse() : [];
+        return history.map((d) => ({ label: d.date.slice(8), tip: d.date, value: d.orders }));
+    }
+
+    attendanceLabel(state) {
+        return { present: _t("present"), late: _t("late"), absent: _t("absent") }[state] || "—";
+    }
+
+    lineValue(line) {
+        if (line.value === null) {
+            return "—";
+        }
+        return this.fmt(line.value, line.metric.endsWith("_rate") && !LOWER_RATES.has(line.metric) ? "%" : "");
+    }
+
+    openProfileDays() {
+        this.openEmployeeDays(this.state.profile);
+    }
+
+    // ------------------------------------------------------------ النسخ والتصدير
+    /** ملخصٌ نصيٌّ للفترة يُلصق في واتساب أو بريد. */
+    get summaryText() {
+        const d = this.state.data;
+        const t = d.totals;
+        const q = d.delivery.totals;
+        const lines = [
+            _t("Courier KPI · %(range)s", { range: this.rangeLabel }),
+            _t("Active couriers: %(n)s", { n: this.fmt(t.couriers) }),
+            _t("Delivered orders: %(n)s · %(p)s per courier a day", { n: this.fmt(t.orders), p: this.fmt(t.orders_per_day) }),
+        ];
+        if (t.target_couriers) {
+            lines.push(
+                _t("Daily target %(target)s: %(hit)s of %(n)s couriers hit it · attainment %(a)s · team gap %(gap)s", {
+                    target: this.fmt(t.daily_target), hit: t.target_hit, n: t.target_couriers,
+                    a: this.fmt(t.attainment, "%"), gap: this.signed(t.team_gap) })
+            );
+        }
+        if (d.delivery.has_data) {
+            lines.push(
+                _t("On time %(o)s · Within 30 min %(f)s · Major delays %(m)s · Negative feedback %(n)s", {
+                    o: this.fmt(q.ontime_rate, "%"), f: this.fmt(q.fast30_rate, "%"),
+                    m: this.fmt(q.major_delay_orders), n: this.fmt(q.negative_feedback_orders) })
+            );
+        }
+        if (t.hours_rate !== null) {
+            lines.push(_t("Attended hours %(h)s · Late arrivals %(l)s", { h: this.fmt(t.hours_rate, "%"), l: this.fmt(t.late_count) }));
+        }
+        const top = this.podium.slice(0, 3);
+        if (top.length) {
+            lines.push(_t("Top performers:"));
+            top.forEach((c) => lines.push(`${c.rank}. ${c.name} · ${this.fmt(c.score)} · ${this.podiumMeta(c)}`));
+        }
+        return lines.join("\n");
+    }
+
+    async copySummary() {
+        try {
+            await navigator.clipboard.writeText(this.summaryText);
+            this.notification.add(_t("Summary copied. Paste it in WhatsApp or an email."), { type: "success" });
+        } catch {
+            this.notification.add(_t("The browser did not allow copying."), { type: "warning" });
+        }
+    }
+
+    /** الجدول كما يُرى - بمرشّحه وبحثه وترتيبه - ملفَّ CSV يفتحه Excel بالعربية. */
+    exportCsv() {
+        const header = [
+            _t("Rank"), _t("Courier"), _t("Store"), _t("Platforms"), _t("Orders"), _t("Days"), _t("Per day"),
+            _t("Daily target"), _t("Gap vs target"), _t("Days on target"), _t("Trend"), _t("On time %"),
+            _t("Within 30 min %"), _t("Major delays"), _t("Attended hours %"), _t("Late arrivals"), _t("Score"), _t("Band"),
+        ];
+        const rows = this.couriers.map((c) => [
+            c.rank, c.name, c.store, c.platforms, c.orders, c.days, c.orders_per_day, c.target, c.target_gap,
+            c.days_hit, c.trend, c.ontime_rate, c.fast30_rate, c.major_delay_orders, c.hours_rate, c.late_count,
+            c.score, c.band,
+        ]);
+        const csv = [header, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n");
+        const blob = new Blob(["﻿" + csv], { type: "text/csv;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `courier-kpi-${this.state.data.date_from}-${this.state.data.date_to}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+    }
+
     // ------------------------------------------------------------ التنقّل
-    /** النقرة على مندوب تفتح أيامه في المدى نفسه - من الرقم إلى مصدره. */
-    openEmployee(row) {
+    /** سطور المندوب اليومية في المدى نفسه - من الرقم إلى مصدره. */
+    openEmployeeDays(row) {
         const domain = [
             ["employee_id", "=", row.employee_id],
             ["date", ">=", this.state.data.date_from],
@@ -484,6 +824,9 @@ export class CourierKpiDashboard extends Component {
         ];
         if (this.state.platformId) {
             domain.push(["platform_id", "=", parseInt(this.state.platformId, 10)]);
+        }
+        if (this.state.store) {
+            domain.push(["account_id.store", "=", this.state.store]);
         }
         this.action.doAction({
             type: "ir.actions.act_window",

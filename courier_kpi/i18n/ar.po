@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-18 11:37+0000\n"
-"PO-Revision-Date: 2026-12-18 11:37+0000\n"
+"POT-Creation-Date: 2026-12-21 23:22+0000\n"
+"PO-Revision-Date: 2026-12-21 23:22+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -39,6 +39,18 @@ msgstr "%(count)s من حسابات المناديب غير مربوطة بمو�
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "%(d)s delivered of %(n)s assigned"
+msgstr "%(d)s مسلَّم من %(n)s مسند"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "%(hit)s of %(n)s hit the daily target · team gap %(gap)s"
+msgstr "%(hit)s من %(n)s بلغوا التارقت اليومي · فجوة الفريق %(gap)s"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "%(late)s late of %(n)s · target %(target)s"
 msgstr "%(late)s متأخر من %(n)s · الهدف %(target)s"
 
@@ -47,6 +59,12 @@ msgstr "%(late)s متأخر من %(n)s · الهدف %(target)s"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "%(n)s accounts"
 msgstr "%(n)s حساب"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "%(n)s accounts · %(per)s per day · On time %(o)s"
+msgstr "%(n)s حساب · %(per)s يومياً · في الوقت %(o)s"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -69,8 +87,14 @@ msgstr "%(n)s مندوب · %(orders)s طلب مسند · الأضعف في ال
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
-msgid "%(n)s couriers · click a courier to open his days"
-msgstr "%(n)s مندوب · انقر على المندوب لفتح أيامه"
+msgid "%(n)s couriers · click a courier to open his profile"
+msgstr "%(n)s مندوب · اضغط على المندوب لفتح ملفه"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "%(n)s hours in total"
+msgstr "%(n)s ساعة إجمالاً"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -83,6 +107,12 @@ msgstr "%(n)s د"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "%(n)s missed check-ins/outs"
 msgstr "%(n)s بصمة ناقصة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "%(n)s of %(t)s unlocked"
+msgstr "%(n)s من %(t)s محقَّقة"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -111,6 +141,12 @@ msgstr "%(n)s لهم درجة"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "%(orders)s of %(expected)s · gap %(gap)s"
+msgstr "%(orders)s من %(expected)s · الفجوة %(gap)s"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "%(orders)s orders · %(per)s per day"
 msgstr "%(orders)s طلب · %(per)s في اليوم"
 
@@ -119,6 +155,18 @@ msgstr "%(orders)s طلب · %(per)s في اليوم"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "%(p)s of assigned orders"
 msgstr "%(p)s من الطلبات المسندة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "%(p)s of scheduled days"
+msgstr "%(p)s من الأيام المجدولة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "%(t)s min in total · %(a)s min on average"
+msgstr "%(t)s دقيقة إجمالاً · %(a)s دقيقة في المتوسط"
 
 #. module: courier_kpi
 #. odoo-python
@@ -141,14 +189,33 @@ msgstr "%s: لا توجد بيانات، فلم يُطبَّق الشرط."
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "100 = on target"
 msgstr "100 = تحقيق الهدف"
 
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "100% within 30 min"
+msgstr "100% خلال 30 دقيقة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "7 days"
 msgstr "7 أيام"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "95% of orders delivered within 30 minutes"
+msgstr "95% من الطلبات مسلَّمة خلال 30 دقيقة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "98% of orders on time or better"
+msgstr "98% من الطلبات في الوقت أو أكثر"
 
 #. module: courier_kpi
 #: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_pay_tier_from_positive
@@ -219,9 +286,21 @@ msgid "Accounts to Link"
 msgstr "حسابات تحتاج ربطاً"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Achievement"
+msgstr "التحقيق"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__achievement
 msgid "Achievement %"
 msgstr "نسبة التحقيق %"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Achievements"
+msgstr "الإنجازات"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__active
@@ -242,6 +321,14 @@ msgid "Active couriers"
 msgstr "المناديب النشطون"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Active couriers: %(n)s"
+msgstr "المناديب النشطون: %(n)s"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__value
 msgid "Actual"
 msgstr "الفعلي"
@@ -293,6 +380,7 @@ msgstr "كل الشركات"
 
 #. module: courier_kpi
 #. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "All couriers"
 msgstr "كل المناديب"
@@ -313,9 +401,27 @@ msgid "All platforms"
 msgstr "كل المنصات"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "All stores"
+msgstr "كل المتاجر"
+
+#. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__fixed_rule__always
 msgid "Always in full"
 msgstr "كاملاً دائماً"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Always on time"
+msgstr "دائماً في الوقت"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Among the three best scores of the period"
+msgstr "من أعلى ثلاث درجات في الفترة"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_band__amount
@@ -392,6 +498,12 @@ msgstr "حالة الحضور"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Attendance and shifts"
+msgstr "الحضور والورديات"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "Attendance arrives from the agent or from an imported daily file."
 msgstr "يصل الحضور من الوكيل أو من ملف يومي مستورد."
 
@@ -420,6 +532,12 @@ msgid "Attended day"
 msgstr "يوم حضور"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Attended days"
+msgstr "أيام الحضور"
+
+#. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__presence_rate
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__quality_metric__presence_rate
 msgid "Attended days %"
@@ -443,6 +561,8 @@ msgid "Attended hours"
 msgstr "ساعات الحضور"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__hours_rate
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__quality_metric__hours_rate
 msgid "Attended hours %"
@@ -453,6 +573,18 @@ msgstr "نسبة ساعات الحضور %"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "Attended hours % per day"
 msgstr "نسبة ساعات الحضور لكل يوم"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Attended hours %(h)s · Late arrivals %(l)s"
+msgstr "ساعات الحضور %(h)s · التأخير %(l)s"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Attended hours per day"
+msgstr "ساعات الحضور في اليوم"
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_scorecard_list
@@ -473,6 +605,12 @@ msgstr "متوسط مدة التوصيل"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Average of %(n)s orders a day or more"
+msgstr "متوسط %(n)s طلباً في اليوم أو أكثر"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Average score"
 msgstr "متوسط الدرجة"
 
@@ -483,6 +621,14 @@ msgid "Avg. time"
 msgstr "متوسط المدة"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Back to all couriers"
+msgstr "العودة إلى كل المناديب"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__band_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_band__band_id
@@ -515,8 +661,28 @@ msgstr "دون حد الجودة"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Below the daily target"
+msgstr "دون التارقت اليومي"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Best day %(best)s (%(day)s) · Average active day %(avg)s"
 msgstr "أفضل يوم %(best)s (%(day)s) · متوسط يوم النشاط %(avg)s"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Best day %(n)s (%(day)s)"
+msgstr "أفضل يوم %(n)s (%(day)s)"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid ""
+"Biggest rise in orders per day against the previous period of the same "
+"length"
+msgstr "أكبر زيادة في الطلبات اليومية مقارنةً بالفترة السابقة المساوية لها"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__tier_mode
@@ -542,6 +708,12 @@ msgstr "الشرائح بأرقام الطلبات نفسها: من الطلب 6
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "By platform"
 msgstr "حسب المنصة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "By store"
+msgstr "حسب المتجر"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__details
@@ -628,6 +800,12 @@ msgid "City"
 msgstr "المدينة"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Clean record"
+msgstr "سجل نظيف"
+
+#. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_period_form
 msgid "Close Period"
 msgstr "إقفال الفترة"
@@ -677,6 +855,12 @@ msgid "Complaint Orders"
 msgstr "طلبات الشكاوى"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Completion rate"
+msgstr "نسبة الإتمام"
+
+#. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_period_form
 msgid "Compute Scorecards"
 msgstr "حساب البطاقات"
@@ -685,6 +869,12 @@ msgstr "حساب البطاقات"
 #: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_config
 msgid "Configuration"
 msgstr "الإعدادات"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Consistent"
+msgstr "منتظم"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__contribution
@@ -699,6 +889,18 @@ msgid ""
 msgstr "ينسخ هذه الخطة بدايةً من الشهر القادم: عدّل فيها ما تغيّر فقط. يبقى هذا الشهر وما قبله على هذه الخطة."
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Copy a text summary of the period"
+msgstr "نسخ ملخص نصي للفترة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Copy summary"
+msgstr "نسخ الملخص"
+
+#. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_token_wizard_form
 msgid ""
 "Copy this token into the agent now. It is shown only once:\n"
@@ -707,6 +909,7 @@ msgstr "انسخ هذا الرمز إلى الوكيل الآن. يُعرض مر
 
 #. module: courier_kpi
 #. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "Courier"
 msgstr "المندوب"
@@ -747,6 +950,12 @@ msgstr "مؤشرات أداء المناديب"
 #: model:ir.model,name:courier_kpi.model_courier_kpi_dashboard
 msgid "Courier KPI Dashboard"
 msgstr "لوحة مؤشرات أداء المناديب"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Courier KPI · %(range)s"
+msgstr "مؤشرات المناديب · %(range)s"
 
 #. module: courier_kpi
 #: model:ir.actions.server,name:courier_kpi.cron_compute_current_period_ir_actions_server
@@ -895,6 +1104,20 @@ msgid ""
 msgstr "لن تُحسب أيام هذا الحساب للموظف بعد الآن. هل تتابع؟"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Daily target"
+msgstr "التارقت اليومي"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid ""
+"Daily target %(target)s: %(hit)s of %(n)s couriers hit it · attainment %(a)s"
+" · team gap %(gap)s"
+msgstr "التارقت اليومي %(target)s: بلغه %(hit)s من %(n)s مندوب · التحقيق %(a)s · فجوة الفريق %(gap)s"
+
+#. module: courier_kpi
 #: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_dashboard
 msgid "Dashboard"
 msgstr "لوحة المتابعة"
@@ -912,6 +1135,8 @@ msgid "Data Format"
 msgstr "صيغة البيانات"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__date
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_search
 msgid "Date"
@@ -923,6 +1148,24 @@ msgstr "التاريخ"
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_search
 msgid "Day"
 msgstr "اليوم"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Day by day"
+msgstr "يوماً بيوم"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Days"
+msgstr "الأيام"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Days on target"
+msgstr "أيام بلوغ التارقت"
 
 #. module: courier_kpi
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__shortfall_amount
@@ -988,6 +1231,12 @@ msgstr "الطلبات المسلّمة لكل يوم"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Delivered orders: %(n)s · %(p)s per courier a day"
+msgstr "الطلبات المسلَّمة: %(n)s · %(p)s لكل مندوب يومياً"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Delivered within 30 min"
 msgstr "التسليم خلال 30 دقيقة"
 
@@ -996,6 +1245,12 @@ msgstr "التسليم خلال 30 دقيقة"
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__quality_metric__fast30_rate
 msgid "Delivered within 30 min %"
 msgstr "نسبة التسليم خلال 30 دقيقة %"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Deliveries and target"
+msgstr "التوصيل والتارقت"
 
 #. module: courier_kpi
 #: model:ir.model,name:courier_kpi.model_courier_kpi_platform
@@ -1059,6 +1314,12 @@ msgid "Done"
 msgstr "تم"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Download the couriers table as shown"
+msgstr "تنزيل جدول المناديب كما يظهر"
+
+#. module: courier_kpi
 #: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_target
 msgid ""
 "Each line changes one KPI's target from its date, for one platform, one\n"
@@ -1099,6 +1360,12 @@ msgstr "يسري من"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__effective_hours
 msgid "Effective Hours"
 msgstr "الساعات الفعّالة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Effective hours per day"
+msgstr "الساعات الفعّالة في اليوم"
 
 #. module: courier_kpi
 #: model:ir.model,name:courier_kpi.model_hr_employee
@@ -1156,6 +1423,12 @@ msgid ""
 msgstr "كل ليلة يُحسب الشهر الجاري بخطة الراتب السارية لمنصة كل مندوب ومدينته. والفترة المقفلة تحتفظ بمستحقاتها."
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Every scheduled day attended, no absence"
+msgstr "حضر كل الأيام المجدولة بلا غياب"
+
+#. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
 msgid ""
 "Example: 50 for each attended day, or -20 for each late\n"
@@ -1193,9 +1466,21 @@ msgid "Excused Absences"
 msgstr "غياب بإذن"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Export CSV"
+msgstr "تصدير CSV"
+
+#. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__state__failed
 msgid "Failed"
 msgstr "فشلت"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Fast delivery"
+msgstr "توصيل سريع"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_import_wizard__file
@@ -1273,6 +1558,19 @@ msgid "Full Name on Platform"
 msgstr "الاسم الكامل في المنصة"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Full attendance"
+msgstr "حضور كامل"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Gap vs target"
+msgstr "الفجوة عن التارقت"
+
+#. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
 msgid "Generate Agent Token"
 msgstr "توليد رمز الوكيل"
@@ -1286,6 +1584,12 @@ msgstr "أعمدة عامة"
 #: model:courier.kpi.band,name:courier_kpi.band_good
 msgid "Good"
 msgstr "جيد"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Has major delays"
+msgstr "لديه تأخير كبير"
 
 #. module: courier_kpi
 #: model:courier.kpi.indicator,name:courier_kpi.indicator_premark
@@ -1307,6 +1611,16 @@ msgid ""
 msgstr "طريقة قراءة صفوف هذه المنصة. صيغة Keeta تفهم حقول البوابة وملفاتها المصدَّرة، والصيغة العامة تتوقع أعمدة بأسماء حقول الأداء اليومي."
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid ""
+"How the score is built: each indicator against the target in force for his "
+"platform and city"
+msgstr "كيف تُبنى الدرجة: كل مؤشر أمام الهدف الساري لمنصته ومدينته"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_band__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__id
@@ -1364,6 +1678,12 @@ msgid "Import Platform File"
 msgstr "استيراد ملف منصة"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Improving"
+msgstr "في تحسّن"
+
+#. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
 msgid "In Odoo"
 msgstr "في أودو"
@@ -1377,6 +1697,24 @@ msgstr "بنسبة أيام الحضور إلى الأيام المجدولة"
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__fixed_rule__orders
 msgid "In proportion to orders ÷ target"
 msgstr "بنسبة الطلبات إلى التارقت"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "In transit"
+msgstr "في الطريق"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Indicator"
+msgstr "المؤشر"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Indicators and their targets"
+msgstr "المؤشرات وأهدافها"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__identity_masked
@@ -1515,6 +1853,12 @@ msgstr "الشهر الماضي"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "Late"
 msgstr "التأخير"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Late / major delay"
+msgstr "متأخر / تأخير كبير"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__late_count
@@ -1805,10 +2149,22 @@ msgid "No courier accounts yet"
 msgstr "لا توجد حسابات مناديب بعد"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "No courier improved on the previous period."
+msgstr "لم يتحسّن أي مندوب عن الفترة السابقة."
+
+#. module: courier_kpi
 #. odoo-python
 #: code:addons/courier_kpi/models/batch.py:0
 msgid "No courier named \"%s\" on this platform yet - import the couriers first."
 msgstr "لا يوجد مندوب باسم \"%s\" في هذه المنصة بعد - استورد المناديب أولاً."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "No daily target set"
+msgstr "لا يوجد تارقت يومي"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1824,9 +2180,21 @@ msgstr "لا مؤشرات توصيل في هذه الفترة."
 
 #. module: courier_kpi
 #. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "No late arrival over 5 attended days or more"
+msgstr "لا تأخير في 5 أيام حضور أو أكثر"
+
+#. module: courier_kpi
+#. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "No linked couriers with data in this period."
 msgstr "لا مناديب مربوطون لهم بيانات في هذه الفترة."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "No major delay, no negative feedback, no pre-marked order"
+msgstr "لا تأخير كبير ولا تقييم سلبي ولا تسليم مسبق"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1862,6 +2230,18 @@ msgid "No scores yet in this period."
 msgstr "لا درجات بعد في هذه الفترة."
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "No store"
+msgstr "بلا متجر"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "No store on the courier accounts yet."
+msgstr "لا يوجد متجر في حسابات المناديب بعد."
+
+#. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_account__link_state__unlinked
 msgid "Not Linked"
 msgstr "غير مربوط"
@@ -1872,10 +2252,28 @@ msgid "Not Linked to an Employee"
 msgstr "غير مربوط بموظف"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Not ranked"
+msgstr "غير مرتَّب"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__note
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
 msgid "Notes"
 msgstr "ملاحظات"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "On target"
+msgstr "بلغ التارقت"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "On target on 80% of active days (5 days at least)"
+msgstr "بلغ التارقت في 80% من أيام نشاطه (5 أيام على الأقل)"
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
@@ -1887,6 +2285,20 @@ msgstr "في المنصة"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "On time"
 msgstr "في الوقت"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "On time %"
+msgstr "في الوقت %"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid ""
+"On time %(o)s · Within 30 min %(f)s · Major delays %(m)s · Negative feedback"
+" %(n)s"
+msgstr "في الوقت %(o)s · خلال 30 دقيقة %(f)s · تأخير كبير %(m)s · تقييم سلبي %(n)s"
 
 #. module: courier_kpi
 #: model:courier.kpi.indicator,name:courier_kpi.indicator_ontime
@@ -1916,6 +2328,12 @@ msgid "Open"
 msgstr "مفتوحة"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Open daily rows"
+msgstr "فتح السطور اليومية"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__tier_ids
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
 msgid "Order Brackets"
@@ -1929,6 +2347,7 @@ msgstr "شرائح الطلبات دون التارقت"
 
 #. module: courier_kpi
 #. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_form
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
@@ -1955,6 +2374,18 @@ msgstr "الطلبات لكل يوم حضور"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Orders per day"
 msgstr "الطلبات في اليوم"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Orders per day: %(now)s now, %(before)s in the previous period"
+msgstr "الطلبات اليومية: %(now)s الآن، و%(before)s في الفترة السابقة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Orders per hour"
+msgstr "الطلبات في الساعة"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__orders_15min
@@ -2033,6 +2464,7 @@ msgstr "المستحقات تُحسب مع بطاقات الأداء"
 
 #. module: courier_kpi
 #. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "Per day"
 msgstr "لكل يوم"
@@ -2083,6 +2515,18 @@ msgid ""
 "Periods starting on or after this date use this target. Empty: from the "
 "beginning."
 msgstr "الفترات التي تبدأ في هذا التاريخ أو بعده تُقاس بهذا الهدف. فارغ: من البداية."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Pickup"
+msgstr "الاستلام"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Pickup %(p)s · In transit %(t)s"
+msgstr "الاستلام %(p)s · في الطريق %(t)s"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_band__plan_id
@@ -2138,11 +2582,19 @@ msgid "Platform Login"
 msgstr "اسم الدخول في المنصة"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 #: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_platform
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__platform_names
 #: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_platforms
 msgid "Platforms"
 msgstr "المنصات"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Points"
+msgstr "النقاط"
 
 #. module: courier_kpi
 #: model:courier.kpi.band,name:courier_kpi.band_poor
@@ -2179,6 +2631,12 @@ msgstr "الموظفون المحتملون"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "Pre-marked"
 msgstr "قبل الوصول"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Pre-marked %(a)s · Negative feedback %(b)s"
+msgstr "تسليم مسبق %(a)s · تقييم سلبي %(b)s"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__premarked_orders
@@ -2222,6 +2680,12 @@ msgid "Productivity"
 msgstr "الإنتاجية"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Punctual"
+msgstr "منضبط"
+
+#. module: courier_kpi
 #: model:courier.kpi.indicator,name:courier_kpi.indicator_late
 msgid "Punctuality"
 msgstr "الالتزام بالمواعيد"
@@ -2245,9 +2709,22 @@ msgstr "شرط الجودة"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Quick filters"
+msgstr "تصفية سريعة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__rank
 msgid "Rank"
 msgstr "الترتيب"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Rank %(r)s of %(n)s"
+msgstr "الترتيب %(r)s من %(n)s"
 
 #. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__state__new
@@ -2317,6 +2794,7 @@ msgstr "الساعات المجدولة"
 
 #. module: courier_kpi
 #. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__score
 msgid "Score"
@@ -2369,6 +2847,12 @@ msgstr "التسلسل"
 
 #. module: courier_kpi
 #. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Set a target for Orders per attended day"
+msgstr "حدِّد هدفاً لمؤشر الطلبات لكل يوم حضور"
+
+#. module: courier_kpi
+#. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__shift
 msgid "Shift"
@@ -2398,11 +2882,22 @@ msgid "Status on Platform"
 msgstr "الحالة في المنصة"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__store
 msgid "Store"
 msgstr "المتجر"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Summary copied. Paste it in WhatsApp or an email."
+msgstr "نُسخ الملخص. الصقه في واتساب أو في بريد."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__target
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__target
 msgid "Target"
@@ -2412,6 +2907,12 @@ msgstr "الهدف"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__target_ids
 msgid "Target Changes"
 msgstr "تغييرات الهدف"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Target attainment"
+msgstr "تحقيق التارقت"
 
 #. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_tier__when__missed
@@ -2454,6 +2955,12 @@ msgid ""
 msgstr "تمتد الشريحة من هذا الطلب إلى ما قبل بداية الشريحة التالية."
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "The browser did not allow copying."
+msgstr "لم يسمح المتصفح بالنسخ."
+
+#. module: courier_kpi
 #: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_indicator_cap_positive
 msgid "The cap must be at least 100%."
 msgstr "يجب ألا يقل السقف عن 100%."
@@ -2469,6 +2976,12 @@ msgstr "الشركة التي يعمل مناديبها على هذه المنص
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_account__external_ref
 msgid "The courier number on the platform. Daily data is matched by it."
 msgstr "رقم المندوب في المنصة، وبه تُطابَق البيانات اليومية."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "The courier profile could not be loaded."
+msgstr "تعذّر تحميل ملف المندوب."
 
 #. module: courier_kpi
 #: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_period
@@ -2537,6 +3050,12 @@ msgstr "لا يمكن أن تنتهي الفترة قبل أن تبدأ."
 #: code:addons/courier_kpi/models/pay.py:0
 msgid "The plan cannot end before it starts."
 msgstr "لا يمكن أن تنتهي الخطة قبل أن تبدأ."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "The platform store each courier works from"
+msgstr "متجر المنصة الذي يعمل منه كل مندوب"
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_batch_form
@@ -2610,6 +3129,18 @@ msgid "This courier account already has a row for this day."
 msgstr "لحساب المندوب هذا سطر في هذا اليوم بالفعل."
 
 #. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/dashboard.py:0
+msgid "This courier has no data in this period."
+msgstr "لا توجد بيانات لهذا المندوب في هذه الفترة."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/dashboard.py:0
+msgid "This courier no longer exists."
+msgstr "هذا المندوب لم يعد موجوداً."
+
+#. module: courier_kpi
 #: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_account_employee_uniq
 msgid "This employee is already linked to another account on this platform."
 msgstr "هذا الموظف مربوط بحساب آخر في هذه المنصة بالفعل."
@@ -2661,6 +3192,24 @@ msgid "Token Digest"
 msgstr "بصمة الرمز"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Top 10 trending couriers"
+msgstr "أكثر 10 مناديب صعوداً"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Top 3"
+msgstr "من الثلاثة الأوائل"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Top performers:"
+msgstr "الأفضل أداءً:"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__total
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_list
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_list
@@ -2689,6 +3238,13 @@ msgid "Total Pickup Minutes"
 msgstr "إجمالي دقائق الاستلام"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Trend"
+msgstr "الاتجاه"
+
+#. module: courier_kpi
 #: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_pay_tier_from_uniq
 msgid "Two brackets of the plan start from the same order."
 msgstr "شريحتان في الخطة تبدآن من الطلب نفسه."
@@ -2701,6 +3257,12 @@ msgstr "غياب بلا إذن"
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_daily_search
 msgid "Unexcused Absences"
+msgstr "غياب بلا إذن"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Unexcused absences"
 msgstr "غياب بلا إذن"
 
 #. module: courier_kpi
@@ -2801,6 +3363,8 @@ msgid "Viewer"
 msgstr "متابع"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__weight
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__weight
 msgid "Weight"
@@ -2809,8 +3373,32 @@ msgstr "الوزن"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Within 20 min"
+msgstr "خلال 20 دقيقة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Within 20 min %(p)s · of %(n)s delivered"
+msgstr "خلال 20 دقيقة %(p)s · من %(n)s مسلَّم"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "Within 30 min"
 msgstr "خلال 30 دقيقة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Within 30 min %"
+msgstr "خلال 30 دقيقة %"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "Within 30 min %(a)s · 20 min %(b)s"
+msgstr "خلال 30 دقيقة %(a)s · 20 دقيقة %(b)s"
 
 #. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_account__platform_state__active
@@ -2851,6 +3439,12 @@ msgstr "المدينة %s"
 #: code:addons/courier_kpi/models/pay.py:0
 msgid "company %s"
 msgstr "الشركة %s"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "days with %(n)s orders or more"
+msgstr "أيام فيها %(n)s طلباً أو أكثر"
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_period_form
@@ -2900,20 +3494,26 @@ msgstr "بلا تغيير"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
-msgid "of %(n)s delivered"
-msgstr "من %(n)s طلب مسلَّم"
-
-#. module: courier_kpi
-#. odoo-javascript
-#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "per courier"
 msgstr "لكل مندوب"
 
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "per courier · target %(n)s"
+msgstr "لكل مندوب · التارقت %(n)s"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "per delivered order"
 msgstr "لكل طلب مسلَّم"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "per effective hour"
+msgstr "لكل ساعة فعّالة"
 
 #. module: courier_kpi
 #. odoo-python
@@ -2956,3 +3556,21 @@ msgstr "بلا انصراف"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "· Not linked"
 msgstr "· غير مربوط"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "▲ %(n)s places"
+msgstr "▲ %(n)s مراكز"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid "▼ %(n)s places"
+msgstr "▼ %(n)s مراكز"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "✓ Unlocked"
+msgstr "✓ محقَّق"
