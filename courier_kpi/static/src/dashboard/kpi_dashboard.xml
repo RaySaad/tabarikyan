@@ -227,8 +227,9 @@
                                     <thead>
                                         <tr>
                                             <th>Courier</th>
+                                            <th class="text-center" title="Orders in the shift, counted on the day the shift started">Shift orders</th>
                                             <th class="text-center">Assigned</th>
-                                            <th class="text-center">Delivered</th>
+                                            <th class="text-center" title="As the platform's delivery dashboard counts them: midnight to midnight">Delivered (calendar day)</th>
                                             <th class="text-center">On time</th>
                                             <th class="text-center">Late</th>
                                             <th class="text-center">Major delay</th>
@@ -257,8 +258,12 @@
                                                     </div>
                                                 </div>
                                             </td>
+                                            <td class="text-center fw-semibold">
+                                                <t t-esc="fmt(row.orders)"/>
+                                                <span t-if="row.running" class="o_kpi_running" title="A shift is still running: its orders are not final yet">running</span>
+                                            </td>
                                             <td class="text-center" t-esc="fmt(row.pushed)"/>
-                                            <td class="text-center fw-semibold" t-esc="fmt(row.delivered)"/>
+                                            <td class="text-center text-muted" t-esc="fmt(row.delivered)"/>
                                             <td class="text-center">
                                                 <t t-set="st" t-value="ontimeState(row.ontime_rate)"/>
                                                 <span t-attf-class="o_kpi_q_badge #{st.cls}">
@@ -557,7 +562,10 @@
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="text-center fw-semibold" t-esc="fmt(row.orders)"/>
+                                        <td class="text-center fw-semibold">
+                                            <t t-esc="fmt(row.orders)"/>
+                                            <span t-if="row.running" class="o_kpi_running" title="A shift is still running: its orders are not final yet">running</span>
+                                        </td>
                                         <td class="text-center" t-esc="fmt(row.orders_per_day)"/>
                                         <td class="text-center">
                                             <span t-if="row.target_gap !== null" t-attf-class="o_kpi_q_badge #{row.hit ? 'o_good' : 'o_bad'}">
@@ -753,7 +761,8 @@
                                 <th class="text-center">Check-out</th>
                                 <th class="text-center">Late</th>
                                 <th class="text-center">Hours</th>
-                                <th class="text-center">Delivered</th>
+                                <th class="text-center" title="Orders in the shift, counted on the day the shift started">Shift orders</th>
+                                <th class="text-center" title="As the platform's delivery dashboard counts them: midnight to midnight">Calendar day</th>
                                 <th class="text-center">Gap vs target</th>
                                 <th class="text-center">On time</th>
                                 <th class="text-center">Major delay</th>
@@ -772,7 +781,11 @@
                                     <span t-else="" class="text-muted">—</span>
                                 </td>
                                 <td class="text-center" t-esc="fmt(day.worked_hours)"/>
-                                <td class="text-center fw-semibold" t-esc="fmt(day.orders)"/>
+                                <td class="text-center fw-semibold">
+                                    <t t-esc="fmt(day.orders)"/>
+                                    <span t-if="day.running" class="o_kpi_running" title="A shift is still running: its orders are not final yet">running</span>
+                                </td>
+                                <td class="text-center text-muted" t-esc="day.delivered or day.pushed ? fmt(day.delivered) : '—'"/>
                                 <td class="text-center">
                                     <span t-if="p.target" t-attf-class="o_kpi_q_badge #{day.hit ? 'o_good' : 'o_bad'}"
                                           t-esc="signed(day.orders - p.target)"/>

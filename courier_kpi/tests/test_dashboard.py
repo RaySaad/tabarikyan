@@ -200,6 +200,24 @@ class TestShifts(KpiCase):
         self.assertEqual(data['delivery']['totals']['delivered'], 27,
                          'جودة التوصيل تبقى على لوحة التوصيل')
 
+        # فلتر يوم البداية وحده: كل اللوحة تعرض 27 - جدول التوصيل وملف
+        # المندوب - ومسلَّم اليوم التقويمي (20) عمودٌ ثانوي.
+        Dashboard = self.env['courier.kpi.dashboard']
+        # يوم الاختبار في المستقبل: نُنهي الوردية، وإلا ظهرت «جارية».
+        self.Daily._cron_close_shifts(now=rows[0].shift_end
+                                      + dt.timedelta(minutes=5))
+        one = Dashboard.get_data(DAY1.isoformat(), DAY1.isoformat())
+        self.assertEqual(one['couriers'][0]['orders'], 27)
+        [line] = one['delivery']['rows']
+        self.assertEqual((line['orders'], line['delivered'], line['running']),
+                         (27, 20, False))
+        self.assertEqual(one['delivery']['totals']['orders'], 27)
+        profile = Dashboard.get_courier(self.marwan.id, DAY1.isoformat(),
+                                        DAY1.isoformat())
+        [day] = profile['history']
+        self.assertEqual((day['orders'], day['delivered'], day['running']),
+                         (27, 20, False))
+
         # بيوم التقويم: 20 ثم 7 - لا يبلغ التارقت في أي يوم.
         self.keeta.with_context(kpi_no_recompute=True).orders_basis = 'day'
         self.assertEqual(rows.mapped('kpi_orders'), [20, 7])
@@ -228,9 +246,20 @@ class TestShifts(KpiCase):
         row = self.Daily.search([('employee_id', '=', self.marwan.id),
                                  ('date', '=', day)])
         self.assertEqual(row.missed_punches, 0)
+        # بدأ ورديته ولم تنتهِ: رقمه «جارٍ» لا نهائي.
+        Dashboard = self.env['courier.kpi.dashboard']
+        data = Dashboard.get_data(day.isoformat(), day.isoformat())
+        self.assertTrue(data['couriers'][0]['running'])
+        self.assertEqual(data['totals']['running'], 1)
+        [history] = Dashboard.get_courier(self.marwan.id, day.isoformat(),
+                                          day.isoformat())['history']
+        self.assertTrue(history['running'])
         self.Daily._cron_close_shifts(now=row.shift_end
                                       + dt.timedelta(minutes=5))
         self.assertEqual((row.missed_punches, row.absent_days), (1, 0))
+        data = Dashboard.get_data(day.isoformat(), day.isoformat())
+        self.assertFalse(data['couriers'][0]['running'])
+        self.assertEqual(data['totals']['running'], 0)
 
     def test_last_nights_running_shift_shows_in_todays_attendance(self):
         """الثالثة فجراً: وردية الأمس 16:00-04:00 جارية وورديات اليوم لم

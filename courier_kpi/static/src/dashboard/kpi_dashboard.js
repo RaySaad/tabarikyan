@@ -234,7 +234,10 @@ export class CourierKpiDashboard extends Component {
             { key: "couriers", icon: "fa-users", label: _t("Active couriers"), value: this.fmt(t.couriers),
               note: _t("%(n)s platform accounts", { n: this.fmt(t.accounts) }), delta: this.delta("couriers") },
             { key: "orders", icon: "fa-cubes", label: _t("Delivered orders"), value: this.fmt(t.orders),
-              note: _t("%(n)s active days", { n: this.fmt(t.active_days) }), delta: this.delta("orders") },
+              note: t.running
+                  ? _t("%(n)s active days · %(r)s shifts still running", { n: this.fmt(t.active_days), r: this.fmt(t.running) })
+                  : _t("%(n)s active days", { n: this.fmt(t.active_days) }),
+              delta: this.delta("orders") },
             { key: "orders_per_day", icon: "fa-tachometer", label: _t("Orders per day"), value: this.fmt(t.orders_per_day),
               note: t.daily_target ? _t("per courier · target %(n)s", { n: this.fmt(t.daily_target) }) : _t("per courier"),
               delta: this.delta("orders_per_day") },
@@ -407,7 +410,7 @@ export class CourierKpiDashboard extends Component {
         if (!q.has_data) {
             return _t("From the platform's delivery dashboard");
         }
-        return _t("%(n)s couriers · %(orders)s assigned orders · weakest on-time first", {
+        return _t("%(n)s couriers · %(orders)s assigned orders · weakest on-time first · rates by calendar day, as the platform reports them", {
             n: this.fmt(q.totals.couriers),
             orders: this.fmt(q.totals.pushed),
         });

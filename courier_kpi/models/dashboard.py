@@ -33,6 +33,9 @@ DELIVERY_FIELDS = ('orders_pushed', 'orders_delivered', 'late_orders',
                    'complaint_orders', 'orders_30min', 'orders_20min',
                    'delivery_minutes', 'pickup_minutes', 'transit_minutes')
 
+# سطر ورديةٍ بدأها المندوب ولم تنتهِ بعد.
+RUNNING = [('shift_ended', '=', False), ('check_in', '!=', False)]
+
 # الإنجازات في ملف المندوب: (المفتاح، المستوى للّون).
 BADGES = ('target', 'streak', 'top', 'ontime', 'fast', 'clean', 'punctual',
           'attendance')
@@ -285,6 +288,14 @@ class CourierKpiDashboard(models.AbstractModel):
         for card in couriers:
             card['fast30_rate'] = fast.get(card['employee_id'])
 
+        # وردياتٌ بدأت ولم تنتهِ: رقمها جزئيٌّ حتى تنتهي.
+        running = {employee.id for (employee,) in Daily._read_group(
+            domain + [('employee_id', '!=', False)] + RUNNING,
+            ['employee_id'])}
+        for card in couriers:
+            card['running'] = card['employee_id'] in running
+        totals['running'] = len(running)
+
         series = {day: (0, 0.0, 0.0, 0) for day in self._days(start, end)}
         for day, orders, worked, required, active in Daily._read_group(
                 domain, ['date:day'],
@@ -396,6 +407,14 @@ class CourierKpiDashboard(models.AbstractModel):
         totals['couriers'] = total[-1]
         if light:
             return {'totals': totals}
+        # طلبات الوردية بجانب مسلَّم اليوم التقويمي: فلتر اليوم يعني يوم
+        # بداية الوردية في اللوحة كلها، ولوحة المنصة تعدّ باليوم التقويمي.
+        base = self._domain(start, end, platform_id, store)
+        counted = {account.id: orders for account, orders in Daily._read_group(
+            base, ['account_id'], ['kpi_orders:sum'])}
+        running = {account.id for (account,) in Daily._read_group(
+            base + RUNNING, ['account_id'])}
+        totals['orders'] = sum(counted.values())
         rows = []
         for row in Daily._read_group(domain, ['account_id'], sums,
                                      limit=MAX_COURIERS):
@@ -404,6 +423,8 @@ class CourierKpiDashboard(models.AbstractModel):
                 dict(zip(DELIVERY_FIELDS, row[1:])))
             rows.append(dict(
                 numbers,
+                orders=counted.get(account.id, 0),
+                running=account.id in running,
                 account_id=account.id,
                 employee_id=account.employee_id.id or False,
                 name=account.employee_id.display_name or account.full_name
@@ -493,7 +514,7 @@ class CourierKpiDashboard(models.AbstractModel):
             day = days.setdefault(line.date, {
                 'date': fields.Date.to_string(line.date), 'store': set(),
                 'orders': 0, 'delivered': 0, 'pushed': 0, 'late_orders': 0,
-                'major': 0, 'ended': True,
+                'major': 0, 'ended': True, 'running': False,
                 'fast30': 0, 'delivery_minutes': 0.0, 'worked_hours': 0.0,
                 'effective_hours': 0.0, 'late_minutes': 0.0, 'present': 0.0,
                 'required': 0.0, 'absent': 0.0, 'check_in': False,
@@ -502,6 +523,8 @@ class CourierKpiDashboard(models.AbstractModel):
             day['orders'] += line.kpi_orders
             day['delivered'] += line.orders_delivered
             day['ended'] = day['ended'] and line.shift_ended
+            day['running'] = day['running'] or bool(
+                line.check_in and not line.shift_ended)
             day['pushed'] += line.orders_pushed
             day['late_orders'] += line.late_orders
             day['major'] += line.major_delay_orders

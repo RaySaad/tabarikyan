@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 00:01+0000\n"
-"PO-Revision-Date: 2026-12-22 00:01+0000\n"
+"POT-Creation-Date: 2026-12-22 01:58+0000\n"
+"PO-Revision-Date: 2026-12-22 01:58+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -81,8 +81,16 @@ msgstr "%(n)s يوم نشاط"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
-msgid "%(n)s couriers · %(orders)s assigned orders · weakest on-time first"
-msgstr "%(n)s مندوب · %(orders)s طلب مسند · الأضعف في الوقت أولاً"
+msgid "%(n)s active days · %(r)s shifts still running"
+msgstr "%(n)s يوم عمل · %(r)s ورديات ما زالت جارية"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
+msgid ""
+"%(n)s couriers · %(orders)s assigned orders · weakest on-time first · rates "
+"by calendar day, as the platform reports them"
+msgstr "%(n)s مندوب · %(orders)s طلب مُسند · الأضعف في الوقت أولاً · النسب باليوم التقويمي كما تعرضها المنصة"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -249,6 +257,12 @@ msgid ""
 "               changes, start a new version from next month: past months keep\n"
 "               their plan."
 msgstr "خطة لكل منصة ومدينة، ولها تاريخ بداية. إذا تغيّر الراتب فابدأ نسخة جديدة من الشهر القادم، وتبقى الأشهر السابقة على خطتها."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "A shift is still running: its orders are not final yet"
+msgstr "وردية ما زالت جارية: طلباتها ليست نهائية بعد"
 
 #. module: courier_kpi
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_platform__code
@@ -483,6 +497,12 @@ msgstr "كما تعرضه المنصة، وغالباً يكون مخفياً ب
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_target__city
 msgid "As the platform writes it, e.g. Riyadh. Empty: all cities."
 msgstr "كما تكتبها المنصة، مثل Riyadh. فارغة: كل المدن."
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "As the platform's delivery dashboard counts them: midnight to midnight"
+msgstr "كما تعدّها لوحة التوصيل في المنصة: من منتصف الليل إلى منتصف الليل"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -726,6 +746,12 @@ msgstr "حسب المتجر"
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_form
 msgid "Calculation"
 msgstr "طريقة الحساب"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Calendar day"
+msgstr "اليوم التقويمي"
 
 #. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__orders_basis__day
@@ -1229,8 +1255,8 @@ msgstr "حدّد طريقة حساب رواتب المناديب"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
-msgid "Delivered"
-msgstr "المسلّمة"
+msgid "Delivered (calendar day)"
+msgstr "المُسلَّم (اليوم التقويمي)"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__orders_delivered
@@ -2409,6 +2435,12 @@ msgid "Orders in Shift"
 msgstr "طلبات الوردية"
 
 #. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Orders in the shift, counted on the day the shift started"
+msgstr "طلبات الوردية، محسوبة على يوم بداية الوردية"
+
+#. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_indicator__metric__orders_per_day
 msgid "Orders per attended day"
 msgstr "الطلبات لكل يوم حضور"
@@ -2928,6 +2960,12 @@ msgstr "انتهت الوردية"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__shift_start
 msgid "Shift Start"
 msgstr "بداية الوردية"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "Shift orders"
+msgstr "طلبات الوردية"
 
 #. module: courier_kpi
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_platform__orders_basis
@@ -3625,6 +3663,12 @@ msgstr "حاضر"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "pts"
 msgstr "نقطة"
+
+#. module: courier_kpi
+#. odoo-javascript
+#: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+msgid "running"
+msgstr "جارية"
 
 #. module: courier_kpi
 #. odoo-javascript

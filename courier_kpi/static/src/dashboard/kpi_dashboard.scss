@@ -562,6 +562,19 @@ $o-kpi-radius: 12px;
         color: #7a5200;
     }
 
+    // رقم ورديةٍ لم تنتهِ: جزئي.
+    .o_kpi_running {
+        display: inline-block;
+        margin-inline-start: 4px;
+        border-radius: 999px;
+        padding: 0 7px;
+        font-size: 0.7rem;
+        font-weight: 600;
+        background-color: #e6f0fb;
+        color: #1c5596;
+        white-space: nowrap;
+    }
+
     .o_kpi_att_late {
         color: #a15c00;
         font-weight: 600;
