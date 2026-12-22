@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 02:20+0000\n"
-"PO-Revision-Date: 2026-12-22 02:20+0000\n"
+"POT-Creation-Date: 2026-12-22 02:58+0000\n"
+"PO-Revision-Date: 2026-12-22 02:58+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -1255,6 +1255,7 @@ msgstr "حدّد طريقة حساب رواتب المناديب"
 #. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
 msgid "Delivered (calendar day)"
 msgstr "المُسلَّم (اليوم التقويمي)"
 
