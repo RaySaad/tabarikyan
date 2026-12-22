@@ -80,7 +80,9 @@
                             <field name="daily_ids" readonly="1">
                                 <list>
                                     <field name="date"/>
-                                    <field name="orders_delivered"/>
+                                    <field name="kpi_orders"/>
+                                    <field name="orders_delivered" string="Delivered (calendar day)" optional="show"/>
+                                    <field name="shift_ended" optional="hide"/>
                                     <field name="present_days"/>
                                     <field name="worked_hours" widget="float_time"/>
                                     <field name="late_count"/>
