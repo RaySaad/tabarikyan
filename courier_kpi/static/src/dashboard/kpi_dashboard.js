@@ -365,9 +365,18 @@ export class CourierKpiDashboard extends Component {
             absent: _t("absent"),
             missing_out: _t("without check-out"),
             waiting: _t("not checked in yet"),
+            carried: _t("yesterday's shift"),
             upcoming: _t("shift not started"),
             no_out: _t("No check-out"),
         }[key];
+    }
+
+    get attendanceSub() {
+        const carried = this.state.data.attendance.carried;
+        if (carried) {
+            return _t("Check-in and check-out times as the platform recorded them · including %(n)s night shifts from yesterday still running", { n: carried });
+        }
+        return _t("Check-in and check-out times as the platform recorded them");
     }
 
     /** قبل نهاية الوردية نصُّنا لا نصُّ المنصة: قد تكتب «غائب» لمن لم

@@ -18,6 +18,7 @@ import asyncio
 import datetime as dt
 import json
 import logging
+from collections import Counter
 from urllib.parse import urljoin
 
 from playwright.async_api import Error as PWError, async_playwright
@@ -550,6 +551,13 @@ class KeetaSync:
                 summary['days'][day.isoformat()] = len(rows)
                 self.log('attendance %s: %d rows, %s errors in Odoo'
                          % (day.isoformat(), len(rows), result.get('errors')))
+                # نصوص الورديات كما تكتبها البوابة - بلا أسماء: يُعرف منها
+                # أتُقرأ نوافذ الورديات صحيحة في أودو.
+                shifts = Counter(str(r.get('arrangeRange') or '')
+                                 for r in rows)
+                self.log('attendance %s shifts: %s' % (
+                    day.isoformat(), ', '.join(
+                        '%r×%d' % item for item in shifts.most_common())))
                 if result.get('errors') and result.get('first_error'):
                     self.log('Odoo says: %s' % result['first_error'],
                              'error')

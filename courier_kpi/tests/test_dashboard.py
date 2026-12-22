@@ -3,6 +3,7 @@
 اليومي وتحقيقه، والمتجر، وسهم كل مندوبٍ عن فترته السابقة، وملفُّه."""
 import datetime as dt
 
+from odoo import fields
 from odoo.exceptions import UserError
 from odoo.tests import tagged
 
@@ -230,3 +231,26 @@ class TestShifts(KpiCase):
         self.Daily._cron_close_shifts(now=row.shift_end
                                       + dt.timedelta(minutes=5))
         self.assertEqual((row.missed_punches, row.absent_days), (1, 0))
+
+    def test_last_nights_running_shift_shows_in_todays_attendance(self):
+        """الثالثة فجراً: وردية الأمس 16:00-04:00 جارية وورديات اليوم لم
+        تبدأ - فتظهر وردية الأمس في حضور اليوم، لا قائمةٌ كلُّها «لم تبدأ»."""
+        Dashboard = self.env['courier.kpi.dashboard']._local()
+        today = fields.Date.context_today(Dashboard)
+        now = fields.Datetime.now()
+        self._daily([self._attendance(today - dt.timedelta(days=1), 9)])
+        row = self.Daily.search([('employee_id', '=', self.marwan.id)])
+        row.write({'shift_start': now - dt.timedelta(hours=10),
+                   'shift_end': now + dt.timedelta(hours=2),
+                   'shift_ended': False})
+        att = Dashboard.get_data(today.isoformat(),
+                                 today.isoformat())['attendance']
+        self.assertEqual(att['carried'], 1)
+        self.assertEqual((att['rows'][0]['status'], att['rows'][0]['carried']),
+                         ('present', True))
+        # انتهت ورديته: لا تبقى في حضور اليوم.
+        row.write({'shift_end': now - dt.timedelta(minutes=1),
+                   'shift_ended': True})
+        att = Dashboard.get_data(today.isoformat(),
+                                 today.isoformat())['attendance']
+        self.assertEqual(att['scheduled'], 0)

@@ -123,7 +123,7 @@
                                     <i class="fa fa-id-badge me-1 o_kpi_accent" aria-hidden="true"/>
                                     <t t-esc="attendanceTitle"/>
                                 </div>
-                                <div class="o_kpi_card_sub">Check-in and check-out times as the platform recorded them</div>
+                                <div class="o_kpi_card_sub" t-esc="attendanceSub"/>
                             </div>
                             <div class="o_kpi_att_chips">
                                 <span class="o_kpi_att_chip"><b t-esc="d.attendance.scheduled"/> <t t-esc="attLabel('scheduled')"/></span>
@@ -166,7 +166,10 @@
                                                 </div>
                                             </div>
                                         </td>
-                                        <td class="text-center text-muted small o_kpi_ltr" t-esc="row.shift_window or row.shift or '—'"/>
+                                        <td class="text-center text-muted small">
+                                            <div class="o_kpi_ltr" t-esc="row.shift_window or row.shift or '—'"/>
+                                            <div t-if="row.carried" class="o_kpi_carried" t-esc="attLabel('carried')"/>
+                                        </td>
                                         <td class="text-center fw-semibold o_kpi_ltr" t-esc="row.check_in or '—'"/>
                                         <td class="text-center o_kpi_ltr">
                                             <span t-if="row.check_out" t-esc="row.check_out"/>

@@ -57,6 +57,7 @@ class CourierKpiDashboard(models.AbstractModel):
     # ------------------------------------------------------------ المدخل
     @api.model
     def get_data(self, date_from, date_to, platform_id=False, store=False):
+        self = self._local()
         start, end = self._range(date_from, date_to)
         platform_id = int(platform_id) if platform_id else False
         store = store or False
@@ -112,6 +113,12 @@ class CourierKpiDashboard(models.AbstractModel):
                 for p in self.env['courier.kpi.platform'].search([])],
             'store_options': self._store_options(platform_id),
         }
+
+    def _local(self):
+        """مستخدمٌ بلا منطقةٍ زمنية يرى الأوقات واليوم بتوقيت الرياض لا UTC:
+        وإلا صار «اليوم» عنده أمسَ حتى الثالثة فجراً."""
+        tz = self.env.context.get('tz') or self.env.user.tz or 'Asia/Riyadh'
+        return self.with_context(tz=tz)
 
     @staticmethod
     def _range(date_from, date_to):
@@ -447,6 +454,7 @@ class CourierKpiDashboard(models.AbstractModel):
                     store=False):
         """ملف المندوب في المدى: مركزه ودرجته، وكل مؤشرٍ بهدفه، وأيامه يوماً
         بيوم، وإنجازاته. الأرقام من الدوال نفسها التي تبني اللوحة."""
+        self = self._local()
         start, end = self._range(date_from, date_to)
         platform_id = int(platform_id) if platform_id else False
         store = store or False
@@ -660,14 +668,22 @@ class CourierKpiDashboard(models.AbstractModel):
         سؤال المشرف كل صباح، فلا يُترك لقائمةٍ تُفتح وتُرشَّح.
         """
         Daily = self.env['courier.kpi.daily']
-        domain = [('date', '=', day),
-                  ('company_id', 'in', self.env.companies.ids),
-                  '|', ('required_days', '>', 0), ('present_days', '>', 0)]
+        now = fields.Datetime.now()
+        # الثالثة فجراً: ورديات اليوم كلها لم تبدأ، ومن يعمل الآن في وردية
+        # الأمس الليلية (16:00-04:00). فاليوم الجاري يضمّ ورديات الأمس التي
+        # لم تنتهِ - وإلا بدت اللوحة فارغةً والمناديب في الشارع.
+        dates = [('date', '=', day)]
+        if day == fields.Date.context_today(self):
+            dates = ['|', ('date', '=', day),
+                     '&', ('date', '=', day - timedelta(days=1)),
+                     ('shift_end', '>', now)]
+        domain = dates + [('company_id', 'in', self.env.companies.ids),
+                          '|', ('required_days', '>', 0),
+                          ('present_days', '>', 0)]
         if platform_id:
             domain.append(('platform_id', '=', platform_id))
         if store:
             domain.append(('account_id.store', '=', store))
-        now = fields.Datetime.now()
         rows = []
         for line in Daily.search(domain, limit=500):
             # من لم يبصم ووردتيه لم تنتهِ ليس غائباً بعد: لم تبدأ، أو بدأت
@@ -698,6 +714,8 @@ class CourierKpiDashboard(models.AbstractModel):
                 'shift_window': '%s–%s' % (local(line.shift_start),
                                            local(line.shift_end))
                 if line.shift_start else '',
+                # وردية الأمس التي ما زالت جارية.
+                'carried': line.date != day,
                 'late_minutes': line.late_minutes,
                 'early_minutes': line.early_leave_minutes,
                 'worked_hours': line.worked_hours,
@@ -720,6 +738,7 @@ class CourierKpiDashboard(models.AbstractModel):
             'absent': count('absent'),
             'waiting': count('waiting'),
             'upcoming': count('upcoming'),
+            'carried': sum(1 for r in rows if r['carried']),
             'missing_out': sum(1 for r in rows if r['missing_out']),
         }
 

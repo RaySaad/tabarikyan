@@ -264,6 +264,8 @@ $o-kpi-radius: 12px;
         padding: 1px 8px;
         font-weight: 600;
         font-variant-numeric: tabular-nums;
+        // أودو يقلب الاتجاه في العربية (rtlcss)، وهذا يجب أن يبقى من اليسار.
+        /*rtl:ignore*/
         direction: ltr;
 
         &.o_up_good {
@@ -508,6 +510,8 @@ $o-kpi-radius: 12px;
     }
 
     .o_kpi_ltr {
+        // أودو يقلب الاتجاه في العربية (rtlcss)، وهذا يجب أن يبقى من اليسار.
+        /*rtl:ignore*/
         direction: ltr;
         unicode-bidi: isolate;
     }
@@ -551,6 +555,11 @@ $o-kpi-radius: 12px;
             background-color: var(--bs-body-bg, #fff);
             z-index: 1;
         }
+    }
+
+    .o_kpi_carried {
+        font-size: 0.72rem;
+        color: #7a5200;
     }
 
     .o_kpi_att_late {
@@ -639,6 +648,8 @@ $o-kpi-radius: 12px;
         font-size: 0.8rem;
         font-weight: 600;
         white-space: nowrap;
+        // أودو يقلب الاتجاه في العربية (rtlcss)، وهذا يجب أن يبقى من اليسار.
+        /*rtl:ignore*/
         direction: ltr;
         unicode-bidi: isolate;
 
@@ -928,6 +939,8 @@ $o-kpi-radius: 12px;
 // ------------------------------ الرسم ------------------------------
 .o_kpi_chart {
     // الرسم يُقرأ من اليسار إلى اليمين كالأرقام، حتى في واجهةٍ عربية.
+    // أودو يقلب الاتجاه في العربية (rtlcss)، وهذا يجب أن يبقى من اليسار.
+    /*rtl:ignore*/
     direction: ltr;
 
     text {
