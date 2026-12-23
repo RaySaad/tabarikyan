@@ -3,8 +3,12 @@
 
 أودو يسجّل الدخول بنفسه باسم المستخدم وكلمة المرور، ويأخذ رمز دخولٍ يصلح
 للخوادم الثلاثة: جاهز على عنوان الموقع نفسه، وكيتا على api-<الموقع>،
-وهنقرستيشن على api-<الموقع>-hunger. إن انتهى الرمز (ردٌّ 401) سجّل الدخول
-من جديد مرةً واحدة وأعاد الطلب - لا يحتاج أحداً.
+وهنقرستيشن على api-<الموقع>-hunger. خادم كيتا يريد الرمز مسجَّلاً عنده
+(register_login) كما يفعل الموقع بعد الدخول. إن انتهى الرمز (ردٌّ 401)
+سجّل الدخول من جديد مرةً واحدة وأعاد الطلب - لا يحتاج أحداً.
+
+ملاحظة: يبدو أن رابح يُبقي جلسةً واحدة للمستخدم، فدخول أودو يُخرج الموقع
+المفتوح بالحساب نفسه والعكس. الأفضل مستخدمٌ خاصٌّ لأودو.
 
 ما يُسحب (عُرف من صفحات رابح، 2026-12-23):
 - جاهز: «بيانات السائقين» (الإقامة كاملة والجوال)، و«المستهدف» ليومٍ
@@ -277,7 +281,34 @@ class CourierKpiRabeh(models.Model):
         if not token:
             raise RabehError(_('Rabeh logged in but sent no access token.'))
         me.token = token
+        self._register_keeta(token)
         return token
+
+    def _register_keeta(self, token):
+        """كما يفعل موقع رابح بعد الدخول: خادم كيتا لا يقبل الرمز حتى يُسجَّل
+        عنده (register_login)، وإلا ردّ بـ401. يُسجَّل إن كانت للشركة كيتا
+        في «company_access»، أو إن لم يُعرف ذلك."""
+        if not self.keeta_platform_id:
+            return
+        headers = {'Authorization': 'Bearer ' + token}
+        access = {}
+        try:
+            reply = requests.get(self.jahez_url + '/api/company_access',
+                                 headers=headers, timeout=TIMEOUT)
+            if reply.status_code < 400:
+                access = (reply.json() or {}).get('access_map') or {}
+        except (requests.RequestException, ValueError, AttributeError):
+            access = {}
+        if access and not access.get('keeta'):
+            return
+        try:
+            reply = requests.get(self.keeta_url + '/api/register_login',
+                                 headers=headers, timeout=TIMEOUT)
+            if reply.status_code >= 400:
+                _logger.warning('Rabeh: Keeta register_login answered %s',
+                                reply.status_code)
+        except requests.RequestException as exc:
+            _logger.warning('Rabeh: Keeta register_login failed: %s', exc)
 
     def _get(self, base, path, params=None):
         """طلبٌ برمز الدخول، وتسجيل دخولٍ جديد مرةً واحدة إن انتهى الرمز."""
@@ -294,6 +325,10 @@ class CourierKpiRabeh(models.Model):
             if reply.status_code == 401 and attempt == 1:
                 me.token = False
                 continue
+            if reply.status_code == 401 and base == self.keeta_url:
+                raise RabehError(_(
+                    'Keeta refused this Rabeh user even after a new login: '
+                    'check that the user opens Keeta on the Rabeh site.'))
             if reply.status_code >= 400:
                 raise RabehError(_('Rabeh answered %(code)s on %(path)s.',
                                    code=reply.status_code, path=path))

@@ -26,10 +26,12 @@ class Reply:
 class FakeRabeh:
     """يردّ كما يردّ رابح، وينهي الرمز الأول بعد أول طلب (401)."""
 
-    def __init__(self, day):
+    def __init__(self, day, keeta_access=True):
         self.day = day.isoformat()
         self.logins = 0
         self.expired = set()
+        self.registered = set()
+        self.keeta_access = keeta_access
 
     def post(self, url, json=None, timeout=None):
         assert url.endswith('/api/login'), url
@@ -41,6 +43,17 @@ class FakeRabeh:
 
     def get(self, url, params=None, headers=None, timeout=None):
         token = headers['Authorization'].split()[-1]
+        if url.endswith('/api/company_access'):
+            return Reply(200, {'access_map': {'keeta': self.keeta_access,
+                                              'jahez': True}})
+        if url.endswith('/api/register_login'):
+            assert url.startswith('https://api-tabarikyan.nozomtech.com'), url
+            self.registered.add(token)
+            return Reply(200, {'msg': 'ok'})
+        # خادم كيتا لا يقبل رمزاً لم يُسجَّل عنده.
+        if url.startswith('https://api-tabarikyan.nozomtech.com/') \
+                and token not in self.registered:
+            return Reply(401, {'message': 'not registered'})
         if token == 'T1' and self.expired:
             return Reply(401, {'message': 'expired'})
         self.expired.add(token)
@@ -135,6 +148,8 @@ class TestRabeh(KpiCase):
         self._sync(server)
         self.assertEqual(self.rabeh.state, 'ok', self.rabeh.message)
         self.assertEqual(server.logins, 2, 'انتهى الرمز فسجّل الدخول ثانيةً')
+        self.assertEqual(server.registered, {'T1', 'T2'},
+                         'كل دخولٍ يُسجَّل عند خادم كيتا')
 
         jahez = self._row(self.rabeh.jahez_platform_id, self.marwan)
         self.assertEqual((jahez.orders_delivered, jahez.kpi_orders), (37, 37),
@@ -159,6 +174,13 @@ class TestRabeh(KpiCase):
         self._sync(FakeRabeh(self.today))
         self.assertEqual(len(self._row(self.rabeh.jahez_platform_id,
                                        self.marwan)), 1)
+
+    def test_keeta_closed_to_the_user_says_so_and_the_others_still_come(self):
+        self._sync(FakeRabeh(self.today, keeta_access=False))
+        self.assertEqual(self.rabeh.state, 'error')
+        self.assertIn('Keeta refused this Rabeh user', self.rabeh.message)
+        self.assertTrue(self._row(self.rabeh.jahez_platform_id, self.marwan))
+        self.assertTrue(self._row(self.rabeh.hunger_platform_id, self.saeed))
 
     def test_a_refused_password_says_so(self):
         self.rabeh.password = 'wrong'

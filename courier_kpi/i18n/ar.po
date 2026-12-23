@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 04:16+0000\n"
-"PO-Revision-Date: 2026-12-23 04:16+0000\n"
+"POT-Creation-Date: 2026-12-23 08:56+0000\n"
+"PO-Revision-Date: 2026-12-23 08:56+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -1992,6 +1992,14 @@ msgstr "منصة كيتا"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__keeta_url
 msgid "Keeta Server"
 msgstr "خادم كيتا"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/rabeh.py:0
+msgid ""
+"Keeta refused this Rabeh user even after a new login: check that the user "
+"opens Keeta on the Rabeh site."
+msgstr "رفضت كيتا مستخدم رابح هذا حتى بعد تسجيل دخولٍ جديد: تأكد أن المستخدم يفتح كيتا في موقع رابح."
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__computed_at
