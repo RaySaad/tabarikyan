@@ -108,6 +108,30 @@ class TestPay(KpiCase):
         self.assertEqual(pay.orders_amount, 0)
         self.assertEqual(pay.shortfall_amount, -50)
 
+    def test_the_keemart_plan_comes_back_when_deleted_or_archived(self):
+        old = self.env.ref('courier_kpi.pay_plan_keemart',
+                           raise_if_not_found=False)
+        if old:
+            old.with_context(kpi_no_recompute=True).unlink()
+        plan = self.Plan._ensure_keemart_plan()
+        self.assertEqual(plan, self.env.ref('courier_kpi.pay_plan_keemart'))
+        self.assertTrue(plan.active)
+        self.assertFalse(plan.company_id, 'لكل الشركات')
+        self.assertEqual(plan.platform_id.adapter, 'keeta')
+        self.assertEqual((plan.orders_target, plan.fixed_amount,
+                          plan.fixed_rule), (650, 2300, 'target'))
+        self.assertEqual(plan.tier_ids.mapped('from_order'), [651, 701, 801])
+        self.assertEqual(plan.missed_tier_ids.mapped('from_order'),
+                         [1, 501, 551, 601])
+        self.assertEqual((plan.quality_metric, plan.quality_min,
+                          plan.quality_amount), ('ontime_rate', 90, 1.5))
+        self.assertEqual(sorted(plan.unit_ids.mapped('amount')), [-300, -100])
+
+        plan.with_context(kpi_no_recompute=True).active = False
+        self.assertEqual(self.Plan._ensure_keemart_plan(), plan,
+                         'المؤرشفة تُفعَّل ولا تُنشأ نسخةٌ ثانية')
+        self.assertTrue(plan.active)
+
     def test_a_day_on_target_earns_the_daily_wage_below_it_pays_per_order(self):
         # تارقت 25 يومياً: يومية 150، ودونه 5 للطلب.
         self.riyadh.write({

@@ -59,6 +59,39 @@ QUALITY_METRICS = [(key, label) for key, label in METRICS
                               'hours_rate')]
 
 
+# هيكل رواتب كيمارت كما أرسله التشغيل (الأمثلة التي أكّدها المستخدم في
+# TestKeemartPolicy).
+KEEMART_PLAN = {
+    'name': 'Keemart - هيكل رواتب المناديب',
+    'company_id': False,
+    'orders_target': 650,
+    'fixed_amount': 2300,
+    'fixed_rule': 'target',
+    'tier_mode': 'progressive',
+    'tier_ids': [(0, 0, {'when': 'reached', 'from_order': n, 'amount': a})
+                 for n, a in ((651, 4.0), (701, 4.5), (801, 5.0))],
+    'missed_tier_mode': 'flat',
+    'missed_tier_ids': [(0, 0, {'when': 'missed', 'from_order': n,
+                                'amount': a})
+                        for n, a in ((1, 1.0), (501, 2.0), (551, 2.5),
+                                     (601, 3.0))],
+    'quality_metric': 'ontime_rate',
+    'quality_min': 90.0,
+    'quality_amount': 1.5,
+    'unit_ids': [(0, 0, {'measure': 'late_count', 'amount': -100.0}),
+                 (0, 0, {'measure': 'absent_days', 'amount': -300.0})],
+    'note': 'مع التارقت (650 طلباً = 25 يومياً × 26 يوماً): 2,300 '
+            '(أساسي 500 + بدل ساعات وحافز 1,800)، ثم كل طلبٍ بسعر '
+            'شريحته: 651-700 بـ4، 701-800 بـ4.5، 801 فأكثر بـ5.\n'
+            'دون التارقت (نموذج 2): كل الطلبات بسعر الشريحة التي بلغها: '
+            'حتى 500 بـ1، 501-550 بـ2، 551-600 بـ2.5، 601-649 بـ3.\n'
+            'التسليم في الوقت دون 90%: 1.50 لكل توصيلة ناجحة، وتبقى '
+            'الخصومات.\n'
+            'خصم 100 لكل تأخير، و300 لكل يوم غيابٍ بلا إذن (يُعفي '
+            'المشرف المأذون من الأداء اليومي).',
+}
+
+
 def tier_amount(count, tiers, mode):
     """مبلغ `count` طلباً على الشرائح [(من الطلب رقم، السعر)] مرتّبةً.
 
@@ -372,6 +405,54 @@ class CourierKpiPayPlan(models.Model):
 
     def _money(self, amount):
         return '{:,.2f}'.format(amount)
+
+    @api.model
+    def _ensure_keemart_plan(self):
+        """خطة «هيكل رواتب المناديب - كيمارت» كما أرسلها التشغيل: تُنشأ إن
+        لم تكن، وتُفعَّل إن كانت مؤرشفةً ولا خطةَ فعّالة تتعارض معها.
+        لكل الشركات، وعلى منصة Keeta التي عليها حسابات المناديب."""
+        Plan = self.sudo().with_context(active_test=False,
+                                        kpi_no_recompute=True)
+        plan = self.env.ref('courier_kpi.pay_plan_keemart',
+                            raise_if_not_found=False)
+        platform = plan.platform_id if plan else self._keemart_platform()
+        if not platform:
+            return Plan
+        start = plan.date_from if plan else \
+            fields.Date.context_today(self).replace(day=1)
+        clash = Plan.search([
+            ('active', '=', True), ('platform_id', '=', platform.id),
+            ('date_from', '=', start),
+        ]).filtered(lambda p: p != plan and not (p.city or '').strip())
+        if plan:
+            if not plan.active and not clash:
+                plan.with_context(kpi_no_recompute=True).active = True
+            return plan
+        plan = Plan.create(dict(KEEMART_PLAN, platform_id=platform.id,
+                                date_from=start, active=not clash))
+        # مرجعٌ بقي بعد حذف الخطة يمنع إعادة إنشائه.
+        self.env['ir.model.data'].sudo().search([
+            ('module', '=', 'courier_kpi'),
+            ('name', '=', 'pay_plan_keemart')]).unlink()
+        self.env['ir.model.data'].sudo().create({
+            'module': 'courier_kpi', 'name': 'pay_plan_keemart',
+            'model': plan._name, 'res_id': plan.id, 'noupdate': True,
+        })
+        return plan
+
+    @api.model
+    def _keemart_platform(self):
+        """منصة Keeta التي عليها أكثر حسابات المناديب، وإلا منصة Keeta
+        الأصلية في الموديول."""
+        counts = self.env['courier.kpi.account'].sudo()._read_group(
+            [('platform_id.adapter', '=', 'keeta')], ['platform_id'],
+            ['__count'])
+        if counts:
+            return max(counts, key=lambda r: r[1])[0]
+        return self.env.ref('courier_kpi.platform_keeta',
+                            raise_if_not_found=False) \
+            or self.env['courier.kpi.platform'].sudo().search(
+                [('adapter', '=', 'keeta')], limit=1)
 
     @api.model
     def _for(self, company, day, platform_id, city, plans=None):

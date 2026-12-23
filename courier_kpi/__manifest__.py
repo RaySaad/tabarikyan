@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'Courier KPI',
-    'version': '19.0.1.12.0',
+    'version': '19.0.1.12.1',
     'author': 'Tabarikyan',
     'category': 'Human Resources',
     'summary': 'مؤشرات أداء المناديب من كل تطبيقات التوصيل - Keeta وغيرها - '
@@ -39,6 +39,7 @@
     # openpyxl يأتي مع أودو 19 (requirements.txt)، والتصريح به يُظهر
     # العطل صريحاً على بيئةٍ مقلّصة بدل خطأ استيرادٍ وقت رفع الملف.
     'external_dependencies': {'python': ['openpyxl']},
+    'post_init_hook': 'post_init_hook',
     'installable': True,
     'application': True,
     'license': 'LGPL-3',
