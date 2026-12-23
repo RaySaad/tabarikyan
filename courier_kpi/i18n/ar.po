@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-22 02:58+0000\n"
-"PO-Revision-Date: 2026-12-22 02:58+0000\n"
+"POT-Creation-Date: 2026-12-23 03:30+0000\n"
+"PO-Revision-Date: 2026-12-23 03:30+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -244,6 +244,12 @@ msgid ""
 msgstr "الفترة المقفلة تحتفظ ببطاقاتها كما هي ولا يُعاد حسابها. هل تتابع؟"
 
 #. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__daily_order_amount
+msgid ""
+"A day below the daily target is paid per order instead of the daily wage."
+msgstr "اليوم الذي لا يبلغ التارقت اليومي يُدفع بالطلب بدل اليومية."
+
+#. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
 msgid ""
 "A new token stops the agent that uses the current one until it receives the "
@@ -453,6 +459,11 @@ msgstr "المبلغ"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_tier__amount
 msgid "Amount per Order"
 msgstr "المبلغ لكل طلب"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__daily_order_amount
+msgid "Amount per Order Below the Daily Target"
+msgstr "سعر الطلب دون التارقت اليومي"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__quality_amount
@@ -1143,6 +1154,16 @@ msgid "Customer Feedback"
 msgstr "تقييم العملاء"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__daily_target
+msgid "Daily Orders Target"
+msgstr "التارقت اليومي للطلبات"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__daily_amount
+msgid "Daily Pay"
+msgstr "اليومية"
+
+#. module: courier_kpi
 #: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_daily
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__daily_ids
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__kind__daily
@@ -1156,6 +1177,16 @@ msgstr "الأداء اليومي"
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_batch_form
 msgid "Daily Rows"
 msgstr "الأسطر اليومية"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid "Daily Wage"
+msgstr "اليومية"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__daily_amount
+msgid "Daily Wage on Target"
+msgstr "اليومية عند بلوغ التارقت"
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_form
@@ -1222,10 +1253,28 @@ msgid "Days"
 msgstr "الأيام"
 
 #. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid ""
+"Days below the daily target: %(d)s, %(n)s orders × %(rate)s = %(amount)s"
+msgstr "أيام دون التارقت اليومي: %(d)s، و%(n)s طلب × %(rate)s = %(amount)s"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__days_on_target
+msgid "Days on Daily Target"
+msgstr "أيام بلوغ التارقت اليومي"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Days on target"
 msgstr "أيام بلوغ التارقت"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "Days on the daily target of %(t)s: %(n)s × %(rate)s = %(amount)s"
+msgstr "أيام بلوغ التارقت اليومي %(t)s: %(n)s × %(rate)s = %(amount)s"
 
 #. module: courier_kpi
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__shortfall_amount
@@ -1512,6 +1561,16 @@ msgid ""
 msgstr "مثال: إذا نزل التسليم في الوقت عن 90% يُدفع 1.50 لكل طلب مسلَّم بدل الراتب الثابت وشرائح الطلبات، وتبقى خصومات الوحدات."
 
 #. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
+msgid ""
+"Example: target 25 orders a day, daily wage 150, 5 per order\n"
+"                                below the target. A day with 27 orders pays 150; a day with 20\n"
+"                                orders pays 20 × 5 = 100. On platforms counted by shift, the\n"
+"                                day is the shift: its orders after midnight count on the day it\n"
+"                                started."
+msgstr "مثال: التارقت 25 طلباً في اليوم، واليومية 150، و5 للطلب دون التارقت. اليوم الذي فيه 27 طلباً يُدفع 150، واليوم الذي فيه 20 طلباً يُدفع 20 × 5 = 100. وفي المنصات التي تُحتسب بالوردية، اليوم هو الوردية: طلباتها بعد منتصف الليل تُحسب على يوم بدايتها."
+
+#. module: courier_kpi
 #: model:courier.kpi.band,name:courier_kpi.band_excellent
 msgid "Excellent"
 msgstr "ممتاز"
@@ -1713,10 +1772,10 @@ msgstr "المعرّف"
 #. module: courier_kpi
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__quality_metric
 msgid ""
-"If the courier falls below the minimum, his fixed salary and order brackets "
-"are replaced by an amount per delivered order. Amounts per unit and band "
-"amounts still apply."
-msgstr "إذا نزل المندوب عن الحد الأدنى، يُستبدل راتبه الثابت وشرائح الطلبات بمبلغ لكل طلب مسلَّم. وتبقى مبالغ الوحدات ومبالغ الشرائح."
+"If the courier falls below the minimum, his fixed salary, daily pay and "
+"order brackets are replaced by an amount per delivered order. Amounts per "
+"unit and band amounts still apply."
+msgstr "إن نزل المندوب عن الحد الأدنى، يُستبدل راتبه الثابت ويوميته وشرائح الطلبات بمبلغ لكل طلب مسلَّم. وتبقى مبالغ الوحدات ومبالغ الشرائح."
 
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_import_wizard_form
@@ -2436,6 +2495,13 @@ msgid "Orders in Shift"
 msgstr "طلبات الوردية"
 
 #. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__daily_target
+msgid ""
+"Orders in a day - in the shift, on platforms counted by shift - that earn "
+"the full daily wage. Zero: no daily pay."
+msgstr "عدد الطلبات في اليوم - في الوردية، في المنصات التي تُحتسب بالوردية - الذي يستحق به المندوب اليومية كاملة. صفر: بلا يومية."
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "Orders in the shift, counted on the day the shift started"
@@ -2498,6 +2564,11 @@ msgid "Other Items"
 msgstr "بنود أخرى"
 
 #. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__daily_amount
+msgid "Paid for every day the courier reaches the daily target."
+msgstr "تُدفع عن كل يوم يبلغ فيه المندوب التارقت اليومي."
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__pay_ids
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_scorecard_form
 msgid "Pay"
@@ -2506,13 +2577,13 @@ msgstr "المستحقات"
 #. module: courier_kpi
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
 msgid ""
-"Pay = fixed salary + orders amount - missing orders deduction\n"
-"                        + amounts per unit + band amount. Below the quality minimum, the\n"
-"                        fixed salary, brackets and missing orders deduction become an amount\n"
-"                        per delivered order. A courier gets the newest plan\n"
+"Pay = fixed salary + daily pay + orders amount - missing orders\n"
+"                        deduction + amounts per unit + band amount. Below the quality\n"
+"                        minimum, the fixed salary, daily pay, brackets and missing orders\n"
+"                        deduction become an amount per delivered order. A courier gets the newest plan\n"
 "                        that has started for his platform and city; a plan for one\n"
 "                        platform and city comes before a general one."
-msgstr "المستحقات = الراتب الثابت + مبلغ الطلبات - خصم الطلبات الناقصة + مبالغ الوحدات + مبلغ الشريحة. ودون حد الجودة يصير الراتب الثابت والشرائح وخصم الطلبات الناقصة مبلغاً لكل طلب مسلَّم. ويُحسب المندوب بأحدث خطة بدأت لمنصته ومدينته، والخطة الخاصة بمنصة ومدينة تسبق الخطة العامة."
+msgstr "المستحقات = الراتب الثابت + اليومية + مبلغ الطلبات - خصم الطلبات الناقصة + مبالغ الوحدات + مبلغ الشريحة. ودون حد الجودة يصير الراتب الثابت واليومية والشرائح وخصم الطلبات الناقصة مبلغاً لكل طلب مسلَّم. ويُحسب المندوب بأحدث خطة بدأت لمنصته ومدينته، والخطة الخاصة بمنصة ومدينة تسبق الخطة العامة."
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__plan_id
@@ -2626,6 +2697,12 @@ msgstr "الخطة"
 msgid ""
 "Plan %s counts against the orders target: set the monthly orders target."
 msgstr "الخطة %s تحسب على تارقت الطلبات: حدّد تارقت الطلبات الشهري."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/pay.py:0
+msgid "Plan %s has a daily wage: set the daily orders target."
+msgstr "في الخطة %s يومية: حدّد التارقت اليومي للطلبات."
 
 #. module: courier_kpi
 #. odoo-python
@@ -3106,6 +3183,11 @@ msgstr "تعذّر تحميل ملف المندوب."
 #: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_period
 msgid "The current month is created automatically"
 msgstr "الشهر الجاري يُنشأ تلقائياً"
+
+#. module: courier_kpi
+#: model:ir.model.constraint,message:courier_kpi.constraint_courier_kpi_pay_plan_daily_positive
+msgid "The daily target and its amounts cannot be negative."
+msgstr "لا يكون التارقت اليومي ولا مبالغه بالسالب."
 
 #. module: courier_kpi
 #. odoo-javascript

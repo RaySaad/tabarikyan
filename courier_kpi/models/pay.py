@@ -6,6 +6,8 @@
 
 - راتب ثابت: كاملاً دائماً، أو عند بلوغ تارقت الطلبات، أو بنسبة الطلبات
   إلى التارقت، أو بنسبة أيام الحضور.
+- يومية بتارقتٍ يومي: يومٌ بلغ فيه المندوب التارقت (في ورديته على منصات
+  الوردية) باليومية كاملة، ويومٌ دونه بطلباته × سعر الطلب.
 - شرائح سعر الطلب بأرقام الطلبات: جدولٌ عند بلوغ التارقت وجدولٌ دونه،
   وكلٌّ منهما: كل طلبٍ بسعر شريحته، أو كل الطلبات بسعر الشريحة التي بلغها.
 - شرط جودة: دون حدٍّ أدنى (التسليم في الوقت 90% مثلاً) يُحسب المندوب
@@ -18,6 +20,8 @@
 لآخر بخطةٍ جديدة تبدأ من شهرها، والأشهر السابقة تبقى على خطتها. والفترة
 المقفلة لا يُعاد حسابها أصلاً.
 """
+from collections import defaultdict
+
 from dateutil.relativedelta import relativedelta
 
 from odoo import api, fields, models, _
@@ -138,11 +142,25 @@ class CourierKpiPayPlan(models.Model):
         copy=True,
         help='Used instead of the order brackets when the orders target is '
              'missed. Empty: the order brackets apply in both cases.')
+    # يومياً: من بلغ التارقت في يومه (في ورديته على منصات الوردية) أخذ
+    # يوميته كاملة، ومن قصّر عنه حُسب يومُه بالطلب.
+    daily_target = fields.Integer(
+        string='Daily Orders Target',
+        help='Orders in a day - in the shift, on platforms counted by shift - '
+             'that earn the full daily wage. Zero: no daily pay.')
+    daily_amount = fields.Monetary(
+        string='Daily Wage on Target',
+        help='Paid for every day the courier reaches the daily target.')
+    daily_order_amount = fields.Monetary(
+        string='Amount per Order Below the Daily Target',
+        help='A day below the daily target is paid per order instead of the '
+             'daily wage.')
     quality_metric = fields.Selection(
         QUALITY_METRICS, string='Quality Condition',
-        help='If the courier falls below the minimum, his fixed salary and '
-             'order brackets are replaced by an amount per delivered order. '
-             'Amounts per unit and band amounts still apply.')
+        help='If the courier falls below the minimum, his fixed salary, '
+             'daily pay and order brackets are replaced by an amount per '
+             'delivered order. Amounts per unit and band amounts still '
+             'apply.')
     quality_min = fields.Float(string='Minimum %')
     quality_amount = fields.Monetary(
         string='Amount per Order Below the Minimum')
@@ -161,6 +179,10 @@ class CourierKpiPayPlan(models.Model):
         'Write the deduction per missing order as a positive amount.')
     _target_positive = models.Constraint(
         'CHECK(orders_target >= 0)', 'The orders target cannot be negative.')
+    _daily_positive = models.Constraint(
+        'CHECK(daily_target >= 0 AND daily_amount >= 0 '
+        'AND daily_order_amount >= 0)',
+        'The daily target and its amounts cannot be negative.')
 
     @api.depends('company_id')
     def _compute_currency_id(self):
@@ -170,12 +192,18 @@ class CourierKpiPayPlan(models.Model):
 
     @api.constrains('date_from', 'date_to', 'orders_target', 'fixed_rule',
                     'missed_tier_ids', 'platform_id', 'city', 'company_id',
-                    'active')
+                    'active', 'daily_target', 'daily_amount',
+                    'daily_order_amount')
     def _check_plan(self):
         for plan in self:
             if plan.date_to and plan.date_to < plan.date_from:
                 raise ValidationError(
                     _('The plan cannot end before it starts.'))
+            if not plan.daily_target and (plan.daily_amount
+                                          or plan.daily_order_amount):
+                raise ValidationError(_(
+                    'Plan %s has a daily wage: set the daily orders target.',
+                    plan.name))
             if not plan.orders_target and (
                     plan.fixed_rule in ('target', 'orders')
                     or plan.missed_tier_ids):
@@ -214,8 +242,9 @@ class CourierKpiPayPlan(models.Model):
             'target': 'current',
         }
 
-    def _pay(self, agg, band=None):
-        """المستحقات من مجاميع الفترة: {المكوّن: المبلغ} والتفصيل نصّاً."""
+    def _pay(self, agg, band=None, days=()):
+        """المستحقات من مجاميع الفترة: {المكوّن: المبلغ} والتفصيل نصّاً.
+        days: طلبات كل يومٍ من أيام الفترة، لليومية."""
         self.ensure_one()
         get = lambda key: agg.get(key) or 0.0
         # الخطة تُسعّر الطلبات التي يُقاس بها المندوب (بالوردية في Keeta)؛
@@ -235,6 +264,32 @@ class CourierKpiPayPlan(models.Model):
                                 / get('required_days'))
         if self.fixed_amount:
             lines.append(_('Fixed salary: %s', self._money(fixed)))
+
+        # اليومية يوماً بيوم: يومٌ بلغ التارقت باليومية كاملة، ويومٌ دونه
+        # بطلباته × سعر الطلب.
+        daily, days_hit = 0.0, 0
+        if self.daily_target:
+            below_days, below_orders = 0, 0
+            for count in days:
+                if count >= self.daily_target:
+                    days_hit += 1
+                elif count:
+                    below_days += 1
+                    below_orders += count
+            on_target = days_hit * self.daily_amount
+            below = below_orders * self.daily_order_amount
+            daily = on_target + below
+            lines.append(_(
+                'Days on the daily target of %(t)s: %(n)s × %(rate)s = '
+                '%(amount)s', t=self.daily_target, n=days_hit,
+                rate=self._money(self.daily_amount),
+                amount=self._money(on_target)))
+            if below_days:
+                lines.append(_(
+                    'Days below the daily target: %(d)s, %(n)s orders × '
+                    '%(rate)s = %(amount)s', d=below_days, n=below_orders,
+                    rate=self._money(self.daily_order_amount),
+                    amount=self._money(below)))
 
         # الشرائح بأرقام الطلبات نفسها (651، 701...): ما قبل أول شريحةٍ بلا
         # مبلغ. وجدول «دون التارقت» يحلّ محلّ الأول إن وُجد وفات التارقت.
@@ -268,7 +323,7 @@ class CourierKpiPayPlan(models.Model):
                                label))
             elif quality_value < self.quality_min:
                 quality_failed = True
-                fixed, shortfall = 0.0, 0.0
+                fixed, shortfall, daily = 0.0, 0.0, 0.0
                 orders_amount = orders * self.quality_amount
                 lines = [_('%(what)s %(value)s below %(min)s: %(n)s × '
                            '%(rate)s = %(amount)s', what=label,
@@ -302,13 +357,16 @@ class CourierKpiPayPlan(models.Model):
 
         return {
             'fixed_amount': fixed,
+            'daily_amount': daily,
+            'days_on_target': days_hit,
             'orders_amount': orders_amount,
             'shortfall_amount': shortfall,
             'unit_amount': units,
             'band_amount': band_amount,
             'quality_value': quality_value or 0.0,
             'quality_failed': quality_failed,
-            'total': fixed + orders_amount + shortfall + units + band_amount,
+            'total': fixed + daily + orders_amount + shortfall + units
+            + band_amount,
             'details': '\n'.join(lines),
         }
 
@@ -448,6 +506,8 @@ class CourierKpiPay(models.Model):
     present_days = fields.Float(string='Attended Days')
     orders_target = fields.Integer(string='Orders Target')
     fixed_amount = fields.Monetary(string='Fixed Salary')
+    daily_amount = fields.Monetary(string='Daily Pay')
+    days_on_target = fields.Integer(string='Days on Daily Target')
     orders_amount = fields.Monetary(string='Orders Amount')
     shortfall_amount = fields.Monetary(string='Missing Orders Deduction')
     unit_amount = fields.Monetary(string='Other Items')
@@ -465,13 +525,17 @@ class CourierKpiPay(models.Model):
         Plan = self.env['courier.kpi.pay.plan'].sudo()
         plans = Plan.search(Plan._company_domain(period.company_id))
         by_employee = {card.employee_id.id: card for card in cards}
-        rows = Daily._read_group(
-            [('company_id', '=', period.company_id.id),
-             ('date', '>=', period.date_from),
-             ('date', '<=', period.date_to),
-             ('employee_id', 'in', list(by_employee))],
-            ['employee_id', 'account_id'],
-            ['%s:sum' % f for f in SUM_FIELDS])
+        domain = [('company_id', '=', period.company_id.id),
+                  ('date', '>=', period.date_from),
+                  ('date', '<=', period.date_to),
+                  ('employee_id', 'in', list(by_employee))]
+        rows = Daily._read_group(domain, ['employee_id', 'account_id'],
+                                 ['%s:sum' % f for f in SUM_FIELDS])
+        # طلبات كل حسابٍ يوماً بيوم، لليومية. اليوم يوم بداية الوردية.
+        per_day = defaultdict(list)
+        for account, _day, orders in Daily._read_group(
+                domain, ['account_id', 'date:day'], ['kpi_orders:sum']):
+            per_day[account.id].append(orders)
         vals_list = []
         for employee, account, *sums in rows:
             agg = dict(zip(SUM_FIELDS, sums))
@@ -494,7 +558,7 @@ class CourierKpiPay(models.Model):
                 'band_id': band.id,
             }
             if plan:
-                vals.update(plan._pay(agg, band))
+                vals.update(plan._pay(agg, band, per_day[account.id]))
             else:
                 vals['details'] = Plan._why_none(
                     period.company_id, period.date_from, account.platform_id,

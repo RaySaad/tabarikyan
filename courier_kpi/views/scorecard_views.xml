@@ -160,6 +160,7 @@
                                     <field name="orders_delivered"/>
                                     <field name="orders_target"/>
                                     <field name="fixed_amount"/>
+                                    <field name="daily_amount"/>
                                     <field name="orders_amount"/>
                                     <field name="shortfall_amount"/>
                                     <field name="unit_amount"/>

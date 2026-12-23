@@ -12,6 +12,7 @@
                 <field name="date_from"/>
                 <field name="date_to" optional="show"/>
                 <field name="orders_target"/>
+                <field name="daily_target" optional="show"/>
                 <field name="currency_id" column_invisible="1"/>
                 <field name="fixed_amount"/>
                 <field name="company_id" groups="base.group_multi_company"/>
@@ -92,6 +93,24 @@
                                 same brackets in both cases.
                             </p>
                         </page>
+                        <page string="Daily Wage" name="daily">
+                            <group>
+                                <group>
+                                    <field name="daily_target"/>
+                                    <field name="daily_amount"
+                                           invisible="not daily_target"/>
+                                    <field name="daily_order_amount"
+                                           invisible="not daily_target"/>
+                                </group>
+                            </group>
+                            <p class="text-muted">
+                                Example: target 25 orders a day, daily wage 150, 5 per order
+                                below the target. A day with 27 orders pays 150; a day with 20
+                                orders pays 20 × 5 = 100. On platforms counted by shift, the
+                                day is the shift: its orders after midnight count on the day it
+                                started.
+                            </p>
+                        </page>
                         <page string="Fixed Salary" name="fixed">
                             <group>
                                 <group>
@@ -148,10 +167,10 @@
                         </page>
                     </notebook>
                     <div class="alert alert-info mb-0" role="status">
-                        Pay = fixed salary + orders amount - missing orders deduction
-                        + amounts per unit + band amount. Below the quality minimum, the
-                        fixed salary, brackets and missing orders deduction become an amount
-                        per delivered order. A courier gets the newest plan
+                        Pay = fixed salary + daily pay + orders amount - missing orders
+                        deduction + amounts per unit + band amount. Below the quality
+                        minimum, the fixed salary, daily pay, brackets and missing orders
+                        deduction become an amount per delivered order. A courier gets the newest plan
                         that has started for his platform and city; a plan for one
                         platform and city comes before a general one.
                     </div>
@@ -207,6 +226,8 @@
                 <field name="orders_target" optional="show"/>
                 <field name="present_days" optional="hide" sum="Total"/>
                 <field name="fixed_amount" sum="Total"/>
+                <field name="days_on_target" optional="show"/>
+                <field name="daily_amount" sum="Total" optional="show"/>
                 <field name="orders_amount" sum="Total"/>
                 <field name="shortfall_amount" sum="Total"/>
                 <field name="unit_amount" sum="Total"/>
@@ -242,6 +263,8 @@
                             <field name="orders_target"/>
                             <field name="present_days"/>
                             <field name="fixed_amount"/>
+                            <field name="days_on_target"/>
+                            <field name="daily_amount"/>
                             <field name="orders_amount"/>
                             <field name="shortfall_amount"/>
                             <field name="unit_amount"/>

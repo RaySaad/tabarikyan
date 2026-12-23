@@ -108,6 +108,26 @@ class TestPay(KpiCase):
         self.assertEqual(pay.orders_amount, 0)
         self.assertEqual(pay.shortfall_amount, -50)
 
+    def test_a_day_on_target_earns_the_daily_wage_below_it_pays_per_order(self):
+        # تارقت 25 يومياً: يومية 150، ودونه 5 للطلب.
+        self.riyadh.write({
+            'orders_target': 0, 'fixed_amount': 0, 'fixed_rule': 'always',
+            'shortfall_amount': 0, 'tier_ids': [(5, 0, 0)],
+            'daily_target': 25, 'daily_amount': 150,
+            'daily_order_amount': 5})
+        for day, orders in ((1, 30), (2, 25), (3, 20), (4, 12)):
+            self._daily([_day(421155, orders)], dt.date(2031, 1, day))
+        self.jan.action_compute()
+        pay = self._pay_of(self.jan, self.marwan)
+        # يومان بلغاه: 2 × 150، ويومان دونه: (20 + 12) × 5 = 160.
+        self.assertEqual((pay.days_on_target, pay.daily_amount), (2, 460))
+        self.assertEqual(pay.total, 460 + pay.unit_amount + pay.band_amount)
+        self.assertIn('2 × 150.00 = 300.00', pay.details)
+        self.assertIn('32', pay.details)
+
+        with self.assertRaises(ValidationError):
+            self.riyadh.daily_target = 0   # يومية بلا تارقت يومي
+
     def test_a_new_plan_version_changes_pay_from_its_month_only(self):
         self._daily([_day(421155, 45)], JAN)
         self._daily([_day(421155, 45)], FEB)
