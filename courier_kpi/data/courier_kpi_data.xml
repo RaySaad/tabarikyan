@@ -13,7 +13,7 @@
     <!-- نقطة بداية تُعدَّل من الإعدادات، فلا يُعاد كتابتها عند الترقية. -->
     <data noupdate="1">
         <record id="platform_keeta" model="courier.kpi.platform">
-            <field name="name">Keeta</field>
+            <field name="name">Keemart</field>
             <field name="code">keeta</field>
             <field name="adapter">keeta</field>
             <field name="orders_basis">shift</field>

@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_courier_kpi_rabeh_form" model="ir.ui.view">
+        <field name="name">courier.kpi.rabeh.form</field>
+        <field name="model">courier.kpi.rabeh</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_test" type="object" string="Test Login"
+                            class="btn-secondary"/>
+                    <button name="action_sync" type="object" string="Pull Now"
+                            class="btn-primary"
+                            help="Reads couriers and the last days from Rabeh now. The same runs every two hours."/>
+                    <field name="state" widget="statusbar"/>
+                </header>
+                <sheet>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
+                            invisible="active"/>
+                    <field name="active" invisible="1"/>
+                    <div class="oe_title">
+                        <h1><field name="name"/></h1>
+                    </div>
+                    <group>
+                        <group string="Login">
+                            <field name="url" widget="url"/>
+                            <field name="username"/>
+                            <field name="password" password="True"/>
+                            <field name="company_id" groups="base.group_multi_company"/>
+                        </group>
+                        <group string="Platforms">
+                            <field name="jahez_platform_id"/>
+                            <field name="keeta_platform_id"/>
+                            <field name="hunger_platform_id"/>
+                            <field name="days_back"/>
+                        </group>
+                    </group>
+                    <group string="Last Run">
+                        <field name="last_run_at"/>
+                        <field name="message" nolabel="1" colspan="2"/>
+                    </group>
+                    <group string="Pull Past Days">
+                        <group>
+                            <field name="backfill_from"/>
+                            <field name="backfill_to"/>
+                        </group>
+                        <group>
+                            <button name="action_backfill" type="object"
+                                    string="Pull These Days" class="btn-secondary"/>
+                        </group>
+                    </group>
+                    <group string="Servers" groups="base.group_no_one">
+                        <field name="jahez_url"/>
+                        <field name="keeta_url"/>
+                        <field name="hunger_url"/>
+                    </group>
+                    <div class="alert alert-info mb-0" role="status">
+                        Odoo logs in to Rabeh with this username and password, and logs in
+                        again by itself whenever the session ends. Every two hours it reads
+                        the couriers of each platform and their numbers for today and the
+                        days before it: Jahez orders per driver, Keeta orders one by one
+                        (delivered, cancelled, late, delivery time), and HungerStation
+                        completed orders and working hours. Couriers are linked to employees
+                        by iqama, or by mobile number on HungerStation.
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_courier_kpi_rabeh_list" model="ir.ui.view">
+        <field name="name">courier.kpi.rabeh.list</field>
+        <field name="model">courier.kpi.rabeh</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="url"/>
+                <field name="company_id" groups="base.group_multi_company"/>
+                <field name="state"/>
+                <field name="last_run_at"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="action_courier_kpi_rabeh" model="ir.actions.act_window">
+        <field name="name">Rabeh</field>
+        <field name="res_model">courier.kpi.rabeh</field>
+        <field name="view_mode">list,form</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Connect Rabeh</p>
+            <p>Rabeh holds Jahez, Keeta and HungerStation. Enter its username and
+               password once; Odoo reads the couriers and their daily numbers from it.</p>
+        </field>
+    </record>
+</odoo>

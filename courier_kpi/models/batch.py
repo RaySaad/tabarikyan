@@ -33,7 +33,8 @@ class CourierKpiBatch(models.Model):
         [('staff', 'Couriers'), ('daily', 'Daily Performance')],
         string='Data', required=True)
     source = fields.Selection(
-        [('agent', 'Agent'), ('file', 'File')], string='Source',
+        [('agent', 'Agent'), ('file', 'File'), ('api', 'Rabeh')],
+        string='Source',
         required=True, default='file')
     date = fields.Date(
         string='Day',

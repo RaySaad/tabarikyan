@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-23 03:30+0000\n"
-"PO-Revision-Date: 2026-12-23 03:30+0000\n"
+"POT-Creation-Date: 2026-12-23 04:16+0000\n"
+"PO-Revision-Date: 2026-12-23 04:16+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -171,6 +171,12 @@ msgid "%(p)s of scheduled days"
 msgstr "%(p)s من الأيام المجدولة"
 
 #. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/rabeh.py:0
+msgid "%(platform)s: %(staff)s couriers; %(days)s"
+msgstr "%(platform)s: %(staff)s مندوب؛ %(days)s"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "%(t)s min in total · %(a)s min on average"
@@ -332,6 +338,7 @@ msgstr "الإنجازات"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__active
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__active
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__active
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__active
 msgid "Active"
 msgstr "نشط"
 
@@ -495,6 +502,7 @@ msgstr "تسري عند"
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_search
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_platform_form
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_rabeh_form
 msgid "Archived"
 msgstr "مؤرشف"
 
@@ -845,6 +853,12 @@ msgid "Choose a valid date range."
 msgstr "اختر مدى تاريخ صحيحاً."
 
 #. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/rabeh.py:0
+msgid "Choose the first and last day to pull."
+msgstr "اختر أول يوم وآخر يوم للسحب."
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__city
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay__city
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__city
@@ -890,6 +904,7 @@ msgstr "اللون"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_plan__company_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__company_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__company_id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__company_id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__company_id
 msgid "Company"
 msgstr "الشركة"
@@ -925,6 +940,11 @@ msgstr "حساب البطاقات"
 #: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_config
 msgid "Configuration"
 msgstr "الإعدادات"
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_rabeh
+msgid "Connect Rabeh"
+msgstr "اربط رابح"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1034,6 +1054,11 @@ msgid "Courier KPI: compute the current month"
 msgstr "مؤشرات المناديب: حساب الشهر الجاري"
 
 #. module: courier_kpi
+#: model:ir.actions.server,name:courier_kpi.cron_rabeh_sync_ir_actions_server
+msgid "Courier KPI: pull Jahez, Keeta and HungerStation from Rabeh"
+msgstr "مؤشرات المناديب: سحب جاهز وكيتا وهنقرستيشن من رابح"
+
+#. module: courier_kpi
 #: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_pay
 #: model:ir.model,name:courier_kpi.model_courier_kpi_pay
 #: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_pay
@@ -1074,6 +1099,11 @@ msgid "Couriers"
 msgstr "المناديب"
 
 #. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_rabeh__company_id
+msgid "Couriers and daily data from Rabeh are filed under it."
+msgstr "تُسجَّل تحتها مناديب رابح وبياناتهم اليومية."
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 msgid "Couriers by band"
@@ -1104,6 +1134,7 @@ msgstr "أُنشئ"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__create_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__create_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__create_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__create_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__create_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__create_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__create_uid
@@ -1125,6 +1156,7 @@ msgstr "أنشئ بواسطة"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__create_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__create_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__create_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__create_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__create_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__create_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__create_date
@@ -1277,6 +1309,11 @@ msgid "Days on the daily target of %(t)s: %(n)s × %(rate)s = %(amount)s"
 msgstr "أيام بلوغ التارقت اليومي %(t)s: %(n)s × %(rate)s = %(amount)s"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__days_back
+msgid "Days to Refresh"
+msgstr "أيام التحديث"
+
+#. module: courier_kpi
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_plan__shortfall_amount
 msgid "Deducted for every order below the target."
 msgstr "يُخصم عن كل طلب ناقص عن التارقت."
@@ -1409,6 +1446,7 @@ msgstr "الانضباط"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__display_name
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_recompute_mixin__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__display_name
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__display_name
@@ -1442,6 +1480,13 @@ msgstr "كل سطر يغيّر هدف مؤشر واحد ابتداءً من تا
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_pay_plan__tier_mode__progressive
 msgid "Each order at the amount of its bracket"
 msgstr "كل طلب بسعر شريحته"
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_rabeh__days_back
+msgid ""
+"Each run reads today and this many days before it: numbers of a day keep "
+"changing on the platforms for a while."
+msgstr "كل سحب يقرأ اليوم وهذا العدد من الأيام قبله: أرقام اليوم تبقى تتغير في المنصات مدة."
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__early_leave_minutes
@@ -1509,7 +1554,14 @@ msgid "Empty: until a newer plan replaces it."
 msgstr "فارغ: حتى تحلّ محلها خطة أحدث."
 
 #. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/rabeh.py:0
+msgid "Enter the Rabeh username and password."
+msgstr "أدخل اسم المستخدم وكلمة المرور لرابح."
+
+#. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__agent_state__error
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_rabeh__state__error
 msgid "Error"
 msgstr "خطأ"
 
@@ -1730,10 +1782,11 @@ msgstr "الساعات"
 #. module: courier_kpi
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_platform__adapter
 msgid ""
-"How the rows of this platform are read. Keeta understands the portal fields "
-"and its exported files; Generic expects columns named like the fields of the"
-" daily performance."
-msgstr "طريقة قراءة صفوف هذه المنصة. صيغة Keeta تفهم حقول البوابة وملفاتها المصدَّرة، والصيغة العامة تتوقع أعمدة بأسماء حقول الأداء اليومي."
+"How the rows of this platform are read. Keemart is the Keeta fleet portal "
+"the agent reads, and its exported files. Rabeh platforms are read from the "
+"Rabeh system (Configuration > Rabeh). Generic expects columns named like the"
+" fields of the daily performance."
+msgstr "كيف تُقرأ صفوف هذه المنصة. كيمارت بوابة أسطول كيتا التي يقرؤها الوكيل، وملفاتها المصدّرة. ومنصات رابح تُقرأ من نظام رابح (الإعدادات ← رابح). والأعمدة العامة تتوقع أعمدة بأسماء حقول الأداء اليومي."
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1742,6 +1795,16 @@ msgid ""
 "How the score is built: each indicator against the target in force for his "
 "platform and city"
 msgstr "كيف تُبنى الدرجة: كل مؤشر أمام الهدف الساري لمنصته ومدينته"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__hunger_platform_id
+msgid "HungerStation Platform"
+msgstr "منصة هنقرستيشن"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__hunger_url
+msgid "HungerStation Server"
+msgstr "خادم هنقرستيشن"
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -1760,6 +1823,7 @@ msgstr "كيف تُبنى الدرجة: كل مؤشر أمام الهدف الس
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__id
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_recompute_mixin__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__id
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__id
@@ -1847,6 +1911,16 @@ msgid "Iqama on Platform"
 msgstr "الإقامة في المنصة"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__jahez_platform_id
+msgid "Jahez Platform"
+msgstr "منصة جاهز"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__jahez_url
+msgid "Jahez Server"
+msgstr "خادم جاهز"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__joined_on
 msgid "Joined On"
 msgstr "تاريخ الانضمام"
@@ -1900,14 +1974,24 @@ msgid "KPIs"
 msgstr "المؤشرات"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__adapter__keeta
+msgid "Keemart portal (agent)"
+msgstr "بوابة كيمارت (الوكيل)"
+
+#. module: courier_kpi
 #: model:courier.kpi.platform,name:courier_kpi.platform_keeta
 msgid "Keeta"
 msgstr "Keeta"
 
 #. module: courier_kpi
-#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__adapter__keeta
-msgid "Keeta portal"
-msgstr "بوابة Keeta"
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__keeta_platform_id
+msgid "Keeta Platform"
+msgstr "منصة كيتا"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__keeta_url
+msgid "Keeta Server"
+msgstr "خادم كيتا"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__computed_at
@@ -1918,6 +2002,17 @@ msgstr "آخر حساب"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__last_sync_at
 msgid "Last Data Received"
 msgstr "آخر بيانات وصلت"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__message
+msgid "Last Result"
+msgstr "آخر نتيجة"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__last_run_at
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_rabeh_form
+msgid "Last Run"
+msgstr "آخر تشغيل"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__write_uid
@@ -1933,6 +2028,7 @@ msgstr "آخر بيانات وصلت"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__write_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__write_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__write_uid
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__write_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__write_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__write_uid
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__write_uid
@@ -1954,6 +2050,7 @@ msgstr "آخر تحديث بواسطة"
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_pay_unit__write_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__write_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_platform__write_date
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__write_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__write_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard_line__write_date
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_target__write_date
@@ -2087,6 +2184,22 @@ msgid "Log"
 msgstr "السجل"
 
 #. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/rabeh.py:0
+msgid "Logged in to Rabeh."
+msgstr "تم تسجيل الدخول إلى رابح."
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_rabeh_form
+msgid "Login"
+msgstr "تسجيل الدخول"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_rabeh__state__login
+msgid "Login Refused"
+msgstr "رُفض تسجيل الدخول"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_indicator__lower_is_better
 msgid "Lower Is Better"
 msgstr "الأقل أفضل"
@@ -2189,6 +2302,11 @@ msgid ""
 "More than one employee fits this iqama. Pick the right one\n"
 "                        in <b>Employee</b> below."
 msgstr "أكثر من موظف يطابق هذه الإقامة. اختر الصحيح في حقل <b>الموظف</b> أدناه."
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__name
+msgid "Name"
+msgstr "الاسم"
 
 #. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_account__name
@@ -2377,6 +2495,11 @@ msgid "Not Linked to an Employee"
 msgstr "غير مربوط بموظف"
 
 #. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_rabeh__state__new
+msgid "Not Run Yet"
+msgstr "لم يعمل بعد"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Not ranked"
@@ -2387,6 +2510,18 @@ msgstr "غير مرتَّب"
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_pay_plan_form
 msgid "Notes"
 msgstr "ملاحظات"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_rabeh_form
+msgid ""
+"Odoo logs in to Rabeh with this username and password, and logs in\n"
+"                        again by itself whenever the session ends. Every two hours it reads\n"
+"                        the couriers of each platform and their numbers for today and the\n"
+"                        days before it: Jahez orders per driver, Keeta orders one by one\n"
+"                        (delivered, cancelled, late, delivery time), and HungerStation\n"
+"                        completed orders and working hours. Couriers are linked to employees\n"
+"                        by iqama, or by mobile number on HungerStation."
+msgstr "يسجّل أودو الدخول إلى رابح بهذا الاسم وكلمة المرور، ويعيد تسجيل الدخول وحده كلما انتهت الجلسة. وكل ساعتين يقرأ مناديب كل منصة وأرقامهم لليوم وللأيام قبله: طلبات جاهز لكل سائق، وطلبات كيتا طلبًا طلبًا (المسلَّم والملغى والمتأخر ومدة التوصيل)، والطلبات المكتملة وساعات العمل في هنقرستيشن. ويُربط المناديب بالموظفين بالإقامة، أو برقم الجوال في هنقرستيشن."
 
 #. module: courier_kpi
 #. odoo-javascript
@@ -2569,6 +2704,11 @@ msgid "Paid for every day the courier reaches the daily target."
 msgstr "تُدفع عن كل يوم يبلغ فيه المندوب التارقت اليومي."
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__password
+msgid "Password"
+msgstr "كلمة المرور"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__pay_ids
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_scorecard_form
 msgid "Pay"
@@ -2748,6 +2888,7 @@ msgstr "اسم الدخول في المنصة"
 #: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_platform
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_scorecard__platform_names
 #: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_platforms
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_rabeh_form
 msgid "Platforms"
 msgstr "المنصات"
 
@@ -2841,6 +2982,37 @@ msgid "Productivity"
 msgstr "الإنتاجية"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__backfill_from
+msgid "Pull From"
+msgstr "السحب من"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_rabeh_form
+msgid "Pull Now"
+msgstr "اسحب الآن"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_rabeh_form
+msgid "Pull Past Days"
+msgstr "سحب أيام سابقة"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_rabeh_form
+msgid "Pull These Days"
+msgstr "اسحب هذه الأيام"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__backfill_to
+msgid "Pull To"
+msgstr "السحب إلى"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/rabeh.py:0
+msgid "Pull at most %s days at once."
+msgstr "اسحب %s يومًا على الأكثر في المرة."
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Punctual"
@@ -2874,6 +3046,91 @@ msgid "Quick filters"
 msgstr "تصفية سريعة"
 
 #. module: courier_kpi
+#: model:ir.actions.act_window,name:courier_kpi.action_courier_kpi_rabeh
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__source__api
+msgid "Rabeh"
+msgstr "رابح"
+
+#. module: courier_kpi
+#: model:ir.ui.menu,name:courier_kpi.menu_courier_kpi_rabeh
+msgid "Rabeh (Jahez, Keeta, HungerStation)"
+msgstr "رابح (جاهز، كيتا، هنقرستيشن)"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__adapter__rabeh_hunger
+msgid "Rabeh - HungerStation"
+msgstr "رابح - هنقرستيشن"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__adapter__rabeh_jahez
+msgid "Rabeh - Jahez"
+msgstr "رابح - جاهز"
+
+#. module: courier_kpi
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_platform__adapter__rabeh_keeta
+msgid "Rabeh - Keeta"
+msgstr "رابح - كيتا"
+
+#. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__url
+msgid "Rabeh Address"
+msgstr "عنوان رابح"
+
+#. module: courier_kpi
+#: model:ir.model,name:courier_kpi.model_courier_kpi_rabeh
+msgid "Rabeh Connection"
+msgstr "اتصال رابح"
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/rabeh.py:0
+msgid "Rabeh answered %(code)s on %(path)s."
+msgstr "ردّ رابح بـ%(code)s على %(path)s."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/rabeh.py:0
+msgid "Rabeh answered %s to the login."
+msgstr "ردّ رابح بـ%s على تسجيل الدخول."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/rabeh.py:0
+msgid "Rabeh did not answer: %s"
+msgstr "لم يردّ رابح: %s"
+
+#. module: courier_kpi
+#: model_terms:ir.actions.act_window,help:courier_kpi.action_courier_kpi_rabeh
+msgid ""
+"Rabeh holds Jahez, Keeta and HungerStation. Enter its username and\n"
+"               password once; Odoo reads the couriers and their daily numbers from it."
+msgstr "رابح يجمع جاهز وكيتا وهنقرستيشن. أدخل اسم المستخدم وكلمة المرور مرة واحدة، ويقرأ أودو منه المناديب وأرقامهم اليومية."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/rabeh.py:0
+msgid "Rabeh logged in but sent no access token."
+msgstr "سجّل رابح الدخول لكنه لم يرسل رمز الدخول."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/rabeh.py:0
+msgid "Rabeh refused the access token."
+msgstr "رفض رابح رمز الدخول."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/rabeh.py:0
+msgid "Rabeh refused the username or password."
+msgstr "رفض رابح اسم المستخدم أو كلمة المرور."
+
+#. module: courier_kpi
+#. odoo-python
+#: code:addons/courier_kpi/models/rabeh.py:0
+msgid "Rabeh sent an unreadable answer on %s."
+msgstr "أرسل رابح ردًا لا يُقرأ على %s."
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
@@ -2886,6 +3143,13 @@ msgstr "الترتيب"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Rank %(r)s of %(n)s"
 msgstr "الترتيب %(r)s من %(n)s"
+
+#. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_rabeh_form
+msgid ""
+"Reads couriers and the last days from Rabeh now. The same runs every two "
+"hours."
+msgstr "يقرأ المناديب والأيام الأخيرة من رابح الآن. والأمر نفسه يعمل كل ساعتين."
 
 #. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_batch__state__new
@@ -3007,6 +3271,11 @@ msgid "Sequence"
 msgstr "التسلسل"
 
 #. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_rabeh_form
+msgid "Servers"
+msgstr "الخوادم"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "Set a target for Orders per attended day"
@@ -3069,6 +3338,7 @@ msgstr "رقم الموظف في المنصة"
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.xml:0
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_batch__state
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_period__state
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__state
 msgid "Status"
 msgstr "الحالة"
 
@@ -3121,6 +3391,11 @@ msgid "Target reached"
 msgstr "بلوغ التارقت"
 
 #. module: courier_kpi
+#: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_rabeh_form
+msgid "Test Login"
+msgstr "اختبار الدخول"
+
+#. module: courier_kpi
 #. odoo-javascript
 #: code:addons/courier_kpi/static/src/dashboard/kpi_dashboard.js:0
 msgid "The %(platform)s agent has not reported yet."
@@ -3143,6 +3418,13 @@ msgstr "أبلغ وكيل %(platform)s عن خطأ: %(message)s"
 #: code:addons/courier_kpi/wizard/import_wizard.py:0
 msgid "The CSV file encoding is not recognised."
 msgstr "تعذّر التعرف على ترميز ملف CSV."
+
+#. module: courier_kpi
+#: model:ir.model.fields,help:courier_kpi.field_courier_kpi_rabeh__url
+msgid ""
+"The address you open Rabeh at. Keeta and HungerStation are read from its "
+"api- servers."
+msgstr "العنوان الذي تفتح منه رابح. وكيتا وهنقرستيشن تُقرآن من خوادمه التي تبدأ بـapi-."
 
 #. module: courier_kpi
 #: model:ir.model.fields,help:courier_kpi.field_courier_kpi_pay_tier__from_order
@@ -3390,6 +3672,7 @@ msgid "Today"
 msgstr "اليوم"
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__token
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_token_wizard__token
 msgid "Token"
 msgstr "الرمز"
@@ -3556,6 +3839,11 @@ msgid ""
 msgstr "تُستعمل عند بلوغ تارقت الطلبات، أو دائماً إن لم يكن للخطة تارقت."
 
 #. module: courier_kpi
+#: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_rabeh__username
+msgid "Username"
+msgstr "اسم المستخدم"
+
+#. module: courier_kpi
 #: model:ir.model.fields,field_description:courier_kpi.field_courier_kpi_daily__valid_order_minutes
 msgid "Valid Order Minutes"
 msgstr "دقائق الطلبات الفعلية"
@@ -3610,6 +3898,7 @@ msgstr "خلال 30 دقيقة %(a)s · 20 دقيقة %(b)s"
 
 #. module: courier_kpi
 #: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_account__platform_state__active
+#: model:ir.model.fields.selection,name:courier_kpi.selection__courier_kpi_rabeh__state__ok
 #: model_terms:ir.ui.view,arch_db:courier_kpi.view_courier_kpi_account_search
 msgid "Working"
 msgstr "على رأس العمل"

@@ -25,3 +25,4 @@ access_kpi_pay_tier_manager,courier.kpi.pay.tier.manager,model_courier_kpi_pay_t
 access_kpi_pay_unit_manager,courier.kpi.pay.unit.manager,model_courier_kpi_pay_unit,courier_kpi.group_kpi_manager,1,1,1,1
 access_kpi_pay_band_manager,courier.kpi.pay.band.manager,model_courier_kpi_pay_band,courier_kpi.group_kpi_manager,1,1,1,1
 access_kpi_pay_manager,courier.kpi.pay.manager,model_courier_kpi_pay,courier_kpi.group_kpi_manager,1,0,0,0
+access_kpi_rabeh_manager,courier.kpi.rabeh.manager,model_courier_kpi_rabeh,courier_kpi.group_kpi_manager,1,1,1,1

@@ -37,12 +37,17 @@ def _saudi_digits(phone):
         digits = digits[2:]
     if digits.startswith('05'):
         digits = '966' + digits[1:]
+    elif len(digits) == 9 and digits.startswith('5'):
+        digits = '966' + digits     # رابح يكتب الجوال بلا صفرٍ ولا رمز
     return digits
 
 
 def mobile_matches(masked, phone):
-    """`966_57*****90` يطابق `0571234590`؟ الفاصل بعد رمز الدولة يُهمل."""
+    """`966_57*****90` يطابق `0571234590`؟ الفاصل بعد رمز الدولة يُهمل.
+    والرقم الكامل (هنقرستيشن: +966563677079) يُطبَّع كالجوال نفسه."""
     pattern = re.sub(r'[^0-9*]', '', masked or '')
+    if '*' not in pattern:
+        pattern = _saudi_digits(pattern)
     digits = _saudi_digits(phone)
     if not pattern or not digits or len(pattern) != len(digits):
         return False
@@ -173,6 +178,21 @@ class CourierKpiAccount(models.Model):
                 # ربطٍ وإقامتُهم صحيحة. وشركةُ المنصة تُفضَّل عند التعدّد.
                 candidates = Employee.with_context(active_test=True).search(
                     self._iqama_domain(Employee, pattern)) - taken
+            elif acc.mobile_masked and '*' not in acc.mobile_masked:
+                # منصةٌ بلا إقامة (هنقرستيشن): الجوال الكامل وحده مفتاحاً.
+                taken = self.sudo().search([
+                    ('platform_id', '=', acc.platform_id.id),
+                    ('employee_id', '!=', False),
+                    ('id', '!=', acc.id),
+                ]).employee_id
+                candidates = Employee.with_context(active_test=True).search([
+                    '|', '|', ('mobile_phone', '!=', False),
+                    ('work_phone', '!=', False),
+                    ('private_phone', '!=', False),
+                ]).filtered(lambda e: any(
+                    mobile_matches(acc.mobile_masked, phone)
+                    for phone in (e.mobile_phone, e.work_phone,
+                                  e.private_phone))) - taken
             if len(candidates) > 1:
                 same = candidates.filtered(
                     lambda e: e.company_id == acc.company_id)

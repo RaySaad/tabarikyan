@@ -7,5 +7,6 @@ from . import daily
 from . import scorecard
 from . import pay
 from . import batch
+from . import rabeh
 from . import dashboard
 from . import hr_employee

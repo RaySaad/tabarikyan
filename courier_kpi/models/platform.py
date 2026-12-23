@@ -35,11 +35,17 @@ class CourierKpiPlatform(models.Model):
     active = fields.Boolean(default=True)
     color = fields.Integer(string='Color')
     adapter = fields.Selection(
-        [('keeta', 'Keeta portal'), ('generic', 'Generic columns')],
+        [('keeta', 'Keemart portal (agent)'),
+         ('rabeh_jahez', 'Rabeh - Jahez'),
+         ('rabeh_keeta', 'Rabeh - Keeta'),
+         ('rabeh_hunger', 'Rabeh - HungerStation'),
+         ('generic', 'Generic columns')],
         string='Data Format', required=True, default='generic',
-        help='How the rows of this platform are read. Keeta understands the '
-             'portal fields and its exported files; Generic expects columns '
-             'named like the fields of the daily performance.')
+        help='How the rows of this platform are read. Keemart is the Keeta '
+             'fleet portal the agent reads, and its exported files. Rabeh '
+             'platforms are read from the Rabeh system (Configuration > '
+             'Rabeh). Generic expects columns named like the fields of the '
+             'daily performance.')
     # وردية 2 م - 2 ص سلّم فيها 20 طلباً قبل منتصف الليل و7 بعده: بالوردية
     # 27 في يومها، وبالتقويم 20 و7 على يومين - فلا يبلغ تارقتاً بلغه.
     orders_basis = fields.Selection(
