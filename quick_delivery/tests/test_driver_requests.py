@@ -40,9 +40,6 @@ class TestDriverRequestModel(TransactionCase):
                               period_to=str(today))
         self.assertTrue(statement.name.startswith('REQ-'))
         self.assertEqual(statement.state, 'new')
-        letter = self._new(type='letter', letter_addressee='مصرف الراجحي',
-                           letter_purpose='bank', letter_language='en')
-        self.assertEqual(letter.letter_language, 'en')
         supplies = self._new(type='supplies', supply_item='thermal_bag',
                              quantity=2)
         self.assertEqual(supplies.quantity, 2)
@@ -57,9 +54,11 @@ class TestDriverRequestModel(TransactionCase):
         self.assertEqual(complaint.complaint_kind, 'suggestion')
 
     def test_an_unknown_type_is_refused(self):
-        """المسار عامّ: نوعٌ لا نعرفه لا يصير سجلاً."""
-        with self.assertRaises(UserError):
-            self._new(type='salary_raise')
+        """المسار عامّ: نوعٌ لا نعرفه لا يصير سجلاً - ومنه الخطاب الذي
+        حُذف بطلب صاحب النظام."""
+        for unknown in ('salary_raise', 'letter'):
+            with self.assertRaises(UserError, msg=unknown):
+                self._new(type=unknown)
 
     def test_a_bad_iban_or_phone_is_refused(self):
         with self.assertRaises(UserError):
@@ -93,10 +92,7 @@ class TestDriverRequestModel(TransactionCase):
                           period_from=str(start) if start else '',
                           period_to=str(end))
 
-    def test_letter_and_complaint_need_their_text(self):
-        with self.assertRaises(UserError):
-            self._new(type='letter', letter_addressee='  ',
-                      letter_purpose='bank')
+    def test_complaint_and_other_supplies_need_their_text(self):
         with self.assertRaises(UserError):
             self._new(type='complaint', complaint_kind='complaint',
                       description='سيء')
@@ -234,9 +230,9 @@ class TestDriverRequestApi(HttpCase):
         self.assertEqual(created['state'], 'new')
         self.assertTrue(created['can_cancel'])
         listed = self._post(LIST_URL, {}, token).json()
-        self.assertIn('supplies', listed['types'])
-        self.assertEqual([req['id'] for req in listed['requests']],
-                         [created['id']])
+        self.assertIn('supplies', [item['code'] for item in listed['types']])
+        self.assertNotIn('letter', [item['code'] for item in listed['types']])
+        self.assertIn(created['id'], [req['id'] for req in listed['requests']])
 
     def test_a_refusal_reaches_the_app_as_a_readable_400(self):
         token = self._token()

@@ -19,8 +19,10 @@
         'تحديث': 'Refresh',
         'كشف حساب': 'Account statement',
         'كشفك الرسمي من المحاسبة': 'Your official statement from accounting',
-        'خطاب تعريف': 'Introduction letter',
-        'للبنك أو السفارة أو الإيجار': 'For a bank, embassy or landlord',
+        'طلب سلفة': 'Request an advance',
+        'تُخصم من مستحقاتك': 'Deducted from your dues',
+        'طلب إجازة': 'Request leave',
+        'من رصيد إجازاتك': 'From your leave balance',
         'مستلزمات العمل': 'Work supplies',
         'شنطة، زيّ، حامل جوال': 'Bag, uniform, phone holder',
         'شرائح اتصال': 'SIM cards',
@@ -56,16 +58,32 @@
         'من': 'From',
         'إلى': 'To',
         'ملاحظة (اختياري)': 'Note (optional)',
-        'الجهة الموجَّه إليها الخطاب': 'Addressed to',
-        'مثال: مصرف الراجحي': 'e.g. Al Rajhi Bank',
-        'الغرض': 'Purpose',
-        'بنك': 'Bank',
-        'سفارة': 'Embassy',
-        'جهة حكومية': 'Government',
-        'إيجار سكن': 'Housing rental',
         'أخرى': 'Other',
-        'لغة الخطاب': 'Letter language',
-        'العربية': 'Arabic',
+        'جارٍ التحميل...': 'Loading...',
+        'المبلغ': 'Amount',
+        'ر.س': 'SAR',
+        'الحد الأعلى {max} ر.س': 'Maximum {max} SAR',
+        'سبب السلفة': 'Reason',
+        'طريقة الاستلام': 'How you receive it',
+        'تحويل بنكي': 'Bank transfer',
+        'رقم الآيبان أو المحفظة': 'IBAN or wallet number',
+        'مسار الموافقة: مدير المشروع ← المدير العام ← الصرف':
+            'Approval: project manager → general manager → payment',
+        'لا ملف موظف مرتبط بك - راجع الموارد البشرية.':
+            'No employee file is linked to you - contact HR.',
+        'لديك طلب سلفة لم يُحسم بعد. انتظر البتّ فيه قبل طلب آخر.':
+            'You have an advance request still pending. Wait for a decision first.',
+        'رصيدك': 'Your balance',
+        '{n} يوم': '{n} days',
+        'يُضاف 1.75 يوم كل شهر، و2.5 بعد خمس سنوات خدمة.':
+            '1.75 days are added every month, 2.5 after five years of service.',
+        'من تاريخ': 'From',
+        'إلى تاريخ': 'To',
+        'المطلوب {n} يوم تقويمي — يحسب النظام أيام العمل منها.':
+            '{n} calendar days requested — the system counts the working days.',
+        'المطلوب أكثر من رصيدك.': 'This is more than your balance.',
+        'يوافق عليها مدير المشروع، ويصلك إشعار.':
+            'Your project manager approves it, and you get a notification.',
         'ما الذي تحتاجه؟': 'What do you need?',
         'شنطة حرارية': 'Thermal bag',
         'زيّ العمل': 'Uniform',
@@ -130,7 +148,8 @@
     // الأيقونات ثابتةٌ مكتوبةٌ هنا - النصُّ الوحيد الذي يُسلَّم لـinnerHTML.
     var ICON = {
         statement: '<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/>',
-        letter: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+        advance: '<rect x="2" y="6" width="20" height="13" rx="2"/><circle cx="12" cy="12.5" r="2.5"/><path d="M6 9.5v6M18 9.5v6"/>',
+        leave: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>',
         supplies: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
         sim: '<path d="M8 3h7l4 4v14H5V6z"/><rect x="8.5" y="11" width="7" height="6" rx="1"/>',
         data_update: '<circle cx="10" cy="8" r="4"/><path d="M3 21c1-3.5 3.5-5.5 7-5.5M15 20l5-5-2-2-5 5v2z"/>',
@@ -147,13 +166,17 @@
 
     var TYPES = {
         statement: { label: 'كشف حساب', hint: 'كشفك الرسمي من المحاسبة', tone: 'blue' },
-        letter: { label: 'خطاب تعريف', hint: 'للبنك أو السفارة أو الإيجار', tone: 'teal' },
         supplies: { label: 'مستلزمات العمل', hint: 'شنطة، زيّ، حامل جوال', tone: 'violet' },
         sim: { label: 'شرائح اتصال', hint: 'تُضاف إلى عهدتك', tone: 'cyan' },
         data_update: { label: 'تحديث بياناتي', hint: 'جوال، آيبان، عنوان', tone: 'slate' },
         complaint: { label: 'شكوى أو اقتراح', hint: 'يصل الإدارة مباشرة', tone: 'rose' }
     };
-    var TYPE_ORDER = ['statement', 'letter', 'supplies', 'sim', 'data_update', 'complaint'];
+    // الإجازةُ والسلفة أكبرُ ما يُطلب، فلهما البطاقتان الكبيرتان في الأعلى -
+    // وتظهران فقط إن ثبّتت جسورُهما وأعلن الخادمُ عنهما.
+    TYPES.leave = { label: 'طلب إجازة', hint: 'من رصيد إجازاتك', tone: 'blue', featured: true };
+    TYPES.advance = { label: 'طلب سلفة', hint: 'تُخصم من مستحقاتك', tone: 'ink', featured: true };
+    var TYPE_ORDER = ['leave', 'advance', 'statement', 'supplies', 'sim', 'data_update',
+                      'complaint'];
 
     var STATES = {
         'new': { label: 'جديد', tone: 'info' },
@@ -343,9 +366,24 @@
         pane.appendChild(head);
 
         pane.appendChild(el('h2', 'qr-section', t('طلب جديد')));
+        var available = TYPE_ORDER.filter(function (type) {
+            return data.types.length ? !!serverType(type) : !TYPES[type].featured;
+        });
+        var featured = el('div', 'qr-featured');
+        available.filter(function (type) { return TYPES[type].featured; })
+            .forEach(function (type) {
+                var spec = TYPES[type];
+                var big = button('qr-big tone-' + spec.tone, null, function () {
+                    openNew(type);
+                });
+                big.appendChild(icon(type, 'qr-big__ico'));
+                big.appendChild(el('span', 'qr-big__label', t(spec.label)));
+                big.appendChild(el('span', 'qr-big__hint', t(spec.hint)));
+                featured.appendChild(big);
+            });
+        if (featured.children.length) { pane.appendChild(featured); }
         var grid = el('div', 'qr-grid');
-        var allowed = data.types.length ? data.types : TYPE_ORDER;
-        TYPE_ORDER.filter(function (type) { return allowed.indexOf(type) !== -1; })
+        available.filter(function (type) { return !TYPES[type].featured; })
             .forEach(function (type) {
                 var spec = TYPES[type];
                 var tile = button('qr-tile tone-' + spec.tone, null, function () {
@@ -376,6 +414,16 @@
         pane.appendChild(chips);
 
         pane.appendChild(renderList());
+    }
+
+    /** أنواعُ الخادم: قواميسُ {code, options_url, submit_url}، والقديمُ رموزٌ. */
+    function serverType(code) {
+        var found = null;
+        data.types.forEach(function (item) {
+            var entry = typeof item === 'string' ? { code: item } : item;
+            if (entry.code === code) { found = entry; }
+        });
+        return found;
     }
 
     function filtered(key) {
@@ -644,20 +692,6 @@
             }));
             container.appendChild(custom);
         },
-        letter: function (container, body) {
-            var addressee = input('text', t('مثال: مصرف الراجحي'), { maxlength: '120' });
-            addressee.addEventListener('input', function () { body.letter_addressee = addressee.value; });
-            container.appendChild(field(t('الجهة الموجَّه إليها الخطاب'), addressee));
-            body.letter_purpose = 'bank';
-            container.appendChild(choices(t('الغرض'), [
-                ['bank', 'بنك'], ['embassy', 'سفارة'], ['government', 'جهة حكومية'],
-                ['rental', 'إيجار سكن'], ['other', 'أخرى']
-            ], 'bank', function (value) { body.letter_purpose = value; }));
-            body.letter_language = 'ar';
-            container.appendChild(choices(t('لغة الخطاب'), [
-                ['ar', 'العربية'], ['en', 'English']
-            ], 'ar', function (value) { body.letter_language = value; }));
-        },
         supplies: function (container, body) {
             body.supply_item = 'thermal_bag';
             body.quantity = 1;
@@ -702,6 +736,7 @@
     };
 
     function openNew(type) {
+        if (TYPES[type].featured) { openFeatured(type); return; }
         var spec = TYPES[type];
         var body = { type: type };
         openSheet(t(spec.label), function (container, foot) {
@@ -740,6 +775,173 @@
             });
             foot.appendChild(submit);
         });
+    }
+
+    // ------------------------------------------------------------------
+    // السلفة والإجازة: نموذجان تُجلب خياراتُهما من جسريهما أولاً
+    // ------------------------------------------------------------------
+    function openFeatured(type) {
+        var entry = serverType(type) || {};
+        var spec = TYPES[type];
+        openSheet(t(spec.label), function (container, foot) {
+            container.appendChild(el('p', 'qr-hint', t('جارٍ التحميل...')));
+            call(entry.options_url, {}).then(function (options) {
+                container.textContent = '';
+                var builder = type === 'advance' ? buildAdvance : buildLeave;
+                builder(container, foot, options, entry);
+                // نموذجٌ محجوبٌ (سلفةٌ معلّقة، بلا ملف موظف) بلا زرّ: لا
+                // يُترك شريطُ الأسفل أبيضَ فارغاً.
+                foot.classList.toggle('hidden', !foot.children.length);
+            }).catch(function (err) {
+                container.textContent = '';
+                var box = errorBox();
+                container.appendChild(box);
+                showError(box, err.message);
+            });
+        });
+    }
+
+    function blocked(container, message) {
+        var box = el('div', 'qr-empty');
+        box.appendChild(icon('alert', 'qr-empty__ico'));
+        box.appendChild(el('p', 'qr-empty__title', message));
+        container.appendChild(box);
+    }
+
+    function submitButton(foot, error, url, body, done) {
+        var submit = button('qr-btn qr-btn--primary', t('إرسال الطلب'), function () {
+            if (submit.disabled) { return; }
+            error.classList.add('hidden');
+            submit.disabled = true;
+            submit.textContent = t('جارٍ الإرسال...');
+            call(url, body).then(function (json) {
+                closeSheet();
+                filter = 'all';
+                toast(json.message || t('وصل طلبك {name}', { name: json.name || '' }), 'ok');
+                if (done) { done(json); }
+                return fetchList(true);
+            }).catch(function (err) {
+                showError(error, err.message);
+            }).then(function () {
+                submit.disabled = false;
+                submit.textContent = t('إرسال الطلب');
+            });
+        });
+        foot.appendChild(submit);
+    }
+
+    function buildAdvance(container, foot, json, entry) {
+        var options = json.advance || json;
+        if (!options.can_request) {
+            blocked(container, t('لا ملف موظف مرتبط بك - راجع الموارد البشرية.'));
+            return;
+        }
+        if (options.one_at_a_time && options.open_count) {
+            blocked(container, t('لديك طلب سلفة لم يُحسم بعد. انتظر البتّ فيه قبل طلب آخر.'));
+            return;
+        }
+        var body = { amount: '', reason_id: '', method: 'bank_transfer',
+                     detail: options.iban || '', note: '' };
+        var error = errorBox();
+        container.appendChild(error);
+
+        var money = el('div', 'qr-money');
+        var amount = input('number', '0', { inputmode: 'decimal', min: '1',
+                                            max: String(options.max_amount || '') });
+        amount.className = 'qr-money__input';
+        amount.addEventListener('input', function () { body.amount = amount.value; });
+        money.appendChild(amount);
+        money.appendChild(el('span', 'qr-money__cur', t('ر.س')));
+        container.appendChild(field(t('المبلغ'), money,
+            options.max_amount ? t('الحد الأعلى {max} ر.س', { max: options.max_amount }) : null));
+        // الحقلُ داخل غلاف: التسميةُ تُربط بالحقل نفسه لا بالغلاف.
+        var moneyLabel = money.parentNode.querySelector('label');
+        amount.id = money.id;
+        money.removeAttribute('id');
+        moneyLabel.setAttribute('for', amount.id);
+
+        var reasons = (options.reasons || []).map(function (item) {
+            return [String(item.id), item.name];
+        });
+        if (reasons.length) {
+            body.reason_id = reasons[0][0];
+            container.appendChild(choices(t('سبب السلفة'), reasons, reasons[0][0],
+                function (value) { body.reason_id = value; }));
+        }
+        var detail = input('text', t('رقم الآيبان أو المحفظة'),
+                           { dir: 'ltr', maxlength: '40' });
+        detail.value = body.detail;
+        detail.addEventListener('input', function () { body.detail = detail.value; });
+        container.appendChild(choices(t('طريقة الاستلام'), [
+            ['bank_transfer', 'تحويل بنكي'], ['stc_pay', 'STC Pay']
+        ], 'bank_transfer', function (value) {
+            body.method = value;
+            detail.value = value === 'bank_transfer' ? (options.iban || '') : (options.phone || '');
+            body.detail = detail.value;
+        }));
+        container.appendChild(field(t('رقم الآيبان أو المحفظة'), detail));
+        var note = input('textarea', null, { rows: '2', maxlength: '500' });
+        note.addEventListener('input', function () { body.note = note.value; });
+        container.appendChild(field(t('ملاحظة (اختياري)'), note,
+            t('مسار الموافقة: مدير المشروع ← المدير العام ← الصرف')));
+        submitButton(foot, error, entry.submit_url, body);
+    }
+
+    function daysBetween(from, to) {
+        if (!from || !to) { return 0; }
+        var start = new Date(from + 'T00:00:00');
+        var end = new Date(to + 'T00:00:00');
+        return Math.round((end - start) / 86400000) + 1;
+    }
+
+    function buildLeave(container, foot, options, entry) {
+        if (!options.can_request) {
+            blocked(container, options.message
+                || t('لا ملف موظف مرتبط بك - راجع الموارد البشرية.'));
+            return;
+        }
+        var body = { date_from: '', date_to: '', note: '' };
+        var error = errorBox();
+        container.appendChild(error);
+
+        var balance = el('div', 'qr-balance');
+        balance.appendChild(el('span', 'qr-balance__label', t('رصيدك')));
+        balance.appendChild(el('span', 'qr-balance__value',
+            t('{n} يوم', { n: Number(options.balance || 0).toLocaleString(locale(),
+                { maximumFractionDigits: 2 }) })));
+        balance.appendChild(el('span', 'qr-balance__hint',
+            t('يُضاف 1.75 يوم كل شهر، و2.5 بعد خمس سنوات خدمة.')));
+        container.appendChild(balance);
+
+        var today = isoDate(new Date());
+        var range = el('div', 'qr-row2');
+        var from = input('date', null, { min: today });
+        var to = input('date', null, { min: today });
+        range.appendChild(field(t('من تاريخ'), from));
+        range.appendChild(field(t('إلى تاريخ'), to));
+        container.appendChild(range);
+        var count = el('p', 'qr-hint');
+        container.appendChild(count);
+        function refresh() {
+            body.date_from = from.value;
+            body.date_to = to.value;
+            if (from.value && !to.value) { to.value = from.value; body.date_to = from.value; }
+            to.min = from.value || today;
+            var days = daysBetween(body.date_from, body.date_to);
+            count.textContent = days > 0
+                ? t('المطلوب {n} يوم تقويمي — يحسب النظام أيام العمل منها.', { n: days }) : '';
+            count.classList.toggle('is-warn', days > Number(options.balance || 0));
+            if (days > Number(options.balance || 0)) {
+                count.textContent += ' ' + t('المطلوب أكثر من رصيدك.');
+            }
+        }
+        from.addEventListener('change', refresh);
+        to.addEventListener('change', refresh);
+        var note = input('textarea', null, { rows: '2', maxlength: '500' });
+        note.addEventListener('input', function () { body.note = note.value; });
+        container.appendChild(field(t('ملاحظة (اختياري)'), note,
+            t('يوافق عليها مدير المشروع، ويصلك إشعار.')));
+        submitButton(foot, error, entry.submit_url, body);
     }
 
     // ------------------------------------------------------------------
@@ -830,13 +1032,11 @@
                         return;
                     }
                     cancel.disabled = true;
-                    call(API_CANCEL.replace('{id}', req.id), {}).then(function (json) {
-                        data.requests = data.requests.map(function (item) {
-                            return item.id === req.id ? json.request : item;
-                        });
+                    call(req.cancel_url || API_CANCEL.replace('{id}', req.id), {})
+                        .then(function () {
                         closeSheet();
-                        render();
                         toast(t('أُلغي الطلب'), 'ok');
+                        return fetchList(true);
                     }).catch(function (err) {
                         cancel.disabled = false;
                         toast(err.message, 'error');
@@ -853,7 +1053,7 @@
         var label = node.querySelector('.qr-btn__label');
         node.disabled = true;
         label.textContent = t('جارٍ التنزيل...');
-        call(API_FILE.replace('{id}', req.id), {}, true).then(function (blob) {
+        call(req.file_url || API_FILE.replace('{id}', req.id), {}, true).then(function (blob) {
             var url = URL.createObjectURL(blob);
             var link = document.createElement('a');
             link.href = url;

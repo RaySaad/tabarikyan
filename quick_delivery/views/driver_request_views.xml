@@ -78,9 +78,6 @@
                         <group string="What they asked for">
                             <field name="period_from" invisible="request_type != 'statement'" readonly="1"/>
                             <field name="period_to" invisible="request_type != 'statement'" readonly="1"/>
-                            <field name="letter_addressee" invisible="request_type != 'letter'" readonly="1"/>
-                            <field name="letter_purpose" invisible="request_type != 'letter'" readonly="1"/>
-                            <field name="letter_language" invisible="request_type != 'letter'" readonly="1"/>
                             <field name="supply_item" invisible="request_type != 'supplies'" readonly="1"/>
                             <field name="quantity" invisible="request_type not in ('supplies', 'sim')" readonly="1"/>
                             <field name="update_field" invisible="request_type != 'data_update'" readonly="1"/>
@@ -126,8 +123,6 @@
                 <separator/>
                 <filter name="type_statement" string="Account statements"
                         domain="[('request_type', '=', 'statement')]"/>
-                <filter name="type_letter" string="Letters"
-                        domain="[('request_type', '=', 'letter')]"/>
                 <filter name="type_data" string="Detail changes"
                         domain="[('request_type', '=', 'data_update')]"/>
                 <group>
@@ -147,8 +142,8 @@
         <field name="context">{'search_default_to_handle': 1}</field>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">No requests waiting</p>
-            <p>Supplies, letters, statements and detail changes the drivers
-               file from their app arrive here.</p>
+            <p>Supplies, statements and detail changes the drivers file
+               from their app arrive here.</p>
         </field>
     </record>
 

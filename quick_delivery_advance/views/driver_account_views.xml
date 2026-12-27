@@ -25,20 +25,25 @@
         </field>
     </record>
 
-    <!-- واجهة "حسابي" داخل تطبيق المندوب.
+    <!-- السلفةُ صارت في «طلباتي» بتطبيق المندوب (requests.js في التوصيل
+         يعرضها حين يُعلن هذا الجسر عنها) - فزرُّ ﷼ في الشريط العلويّ
+         وشاشتُه المستقلّة أُزيلا: بابان لطلبٍ واحد يُربكان المندوب. -->
 
-         تُضاف بوراثة القالب لا بتعديل الأساس: التوصيل الفوري لا يعرف
-         السداد البنكي، وإزالة هذا الموديول تُعيد التطبيق كما كان. -->
-    <template id="driver_app_account"
-              inherit_id="quick_delivery.driver_app_template"
-              name="Driver App - Account Tab">
-        <xpath expr="//body/script" position="before">
-            <link rel="stylesheet"
-                  href="/quick_delivery_advance/static/src/account.css?v=1.2.0"/>
-        </xpath>
-        <xpath expr="//body/script" position="after">
-            <script type="text/javascript"
-                    src="/quick_delivery_advance/static/src/account.js?v=1.2.0"></script>
-        </xpath>
-    </template>
+    <!-- كشف الحساب: الموافقةُ هي الإصدار، من كشف الموظف الرسميّ. -->
+    <record id="view_qd_driver_request_form_statement" model="ir.ui.view">
+        <field name="name">quick.delivery.driver.request.form.statement</field>
+        <field name="model">quick.delivery.driver.request</field>
+        <field name="inherit_id" ref="quick_delivery.view_qd_driver_request_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_start']" position="before">
+                <button name="action_qd_issue_statement" type="object"
+                        string="اعتماد وإصدار الكشف" class="btn-primary"
+                        invisible="request_type != 'statement' or state not in ('new', 'in_progress')"
+                        help="يُصدر كشف الموظف الرسمي للفترة المطلوبة من السداد البنكي، ويُرسله للمندوب في تطبيقه."/>
+            </xpath>
+            <xpath expr="//header/button[@name='action_done']" position="attributes">
+                <attribute name="invisible">state not in ('new', 'in_progress') or request_type == 'statement'</attribute>
+            </xpath>
+        </field>
+    </record>
 </odoo>

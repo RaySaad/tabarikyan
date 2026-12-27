@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- بطاقة «أدائي» في الصفحة الأولى من تطبيق المندوب.
+
+         تُضاف بوراثة القالب: التوصيل لا يعرف مؤشرات المناديب، وإزالةُ
+         هذا الجسر تُعيد الصفحة كما كانت. ورقمُ النسخة يُرفع مع كلّ تعديل
+         على الملفّين، وإلا قدّم المتصفّحُ النسخةَ القديمة. -->
+    <template id="driver_app_kpi_card" inherit_id="quick_delivery.driver_app_template"
+              name="Driver App - KPI Card">
+        <xpath expr="//head/link[last()]" position="after">
+            <link rel="stylesheet"
+                  href="/quick_delivery_hr_fleet/static/src/kpi_card.css?v=3.0.0"/>
+        </xpath>
+        <xpath expr="//body/script[last()]" position="after">
+            <script type="text/javascript"
+                    src="/quick_delivery_hr_fleet/static/src/kpi_card.js?v=3.0.0"></script>
+        </xpath>
+    </template>
+</odoo>

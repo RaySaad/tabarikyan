@@ -1,130 +1,125 @@
 # -*- coding: utf-8 -*-
-"""شاشة "حسابي" كما تُخدَم على جوال المندوب.
+"""السلفةُ وكشفُ الحساب داخل «طلباتي».
 
-وهذه الوحدة ملفٌّ ثانٍ يُحمَّل بعد التطبيق الأساسي، **فلا تمرّ عليه
-حرّاسُه**. وقد أفلت منها عيبٌ بعينه كان قد أُزيل من الأساسي:
-`window.alert` - نافذةٌ **مكتومةٌ في بعض التطبيقات المثبَّتة**.
-
-وأثرُه هنا أثقلُ منه هناك: المندوب يرفع طلب سلفةٍ ولا يرى تأكيداً،
-فيرفعه ثانيةً - والثاني يُرفض بـ"لديك طلب لم يُحسم بعد"، فيحسب أن
-الأول لم يُرفع أصلاً، ويتصل بالمحاسبة. فصار التأكيد في الصفحة
-يُقرأ ولا يُكتم.
-
-ولذلك هذا الملف: كلُّ حارسٍ في الأساسي يحتاج نظيرَه هنا، وإلا كان
-الملفُّ الثاني بابَ دخولٍ لما أُغلق في الأول.
+كانت للسلفة شاشةٌ مستقلّة خلف زرّ ﷼ في الشريط العلويّ، فصار للطلب
+الواحد بابان. الآن تُعرض في «طلباتي» بجانب طلباته الأخرى، والشاشةُ
+القديمة أُزيلت. وكشفُ الحساب يُصدَر من كشف الموظف الرسميّ بضغطة.
 """
-import re
+import base64
+import json
 
+from odoo import fields
+from odoo.exceptions import UserError
 from odoo.tests import HttpCase, tagged
 
-ACCOUNT_JS = '/quick_delivery_advance/static/src/account.js'
-ACCOUNT_CSS = '/quick_delivery_advance/static/src/account.css'
-APP_JS = '/quick_delivery/static/src/driver_app/app.js'
-ARABIC = re.compile(r'[؀-ۿ]')
+from .test_driver_account import DriverAccountCommon
 
 
 @tagged('post_install', '-at_install')
-class TestAccountScreenShell(HttpCase):
+class TestAdvanceInRequests(DriverAccountCommon):
 
-    def _asset(self, url):
-        response = self.url_open(url)
-        self.assertEqual(response.status_code, 200, url)
-        return response.text
+    def setUp(self):
+        super().setUp()
+        self.Request = self.env['quick.delivery.driver.request']
 
-    def _table(self, script, name, end):
-        """الجدولُ من اسمه إلى نهايته - والبحثُ عن النهاية **بعد**
-        البداية لا من أول الملف.
+    def test_the_advance_is_announced_with_its_existing_routes(self):
+        types = self.Request._qd_app_types(self.driver)
+        advance = [item for item in types if item['code'] == 'advance']
+        self.assertEqual(len(advance), 1)
+        self.assertEqual(advance[0]['options_url'], '/api/v1/driver/account')
+        self.assertEqual(advance[0]['submit_url'],
+                         '/api/v1/driver/advance/request')
+        self.assertNotIn('letter', [item['code'] for item in types],
+                         'خطاب التعريف حُذف بطلب صاحب النظام')
 
-        والعيبُ الذي وقع: النهاية كانت تُطلب من الموضع صفر، وعلامةُ
-        التعليق '/**' ترد قبل الجدول - فجاء المقطعُ فارغاً، فظهر
-        كلُّ مفتاحٍ ناقصاً وكأنّ الترجمة كلها سقطت. **حارسٌ يصرخ
-        بلا سببٍ يُطفأ ولا يُراجَع.**
-        """
-        start = script.index(name)
-        return script[start:script.index(end, start + len(name))]
+    def test_advances_sit_in_the_same_list_as_the_other_requests(self):
+        advance = self.driver._qd_request_advance(
+            amount=750, reason_id=self.reason.id,
+            method='stc_pay', detail='0551110099')
+        items = self.Request._qd_app_items(self.driver)
+        mine = [item for item in items if item['id'] == 'adv-%s' % advance.id]
+        self.assertEqual(len(mine), 1)
+        self.assertEqual(mine[0]['type'], 'advance')
+        self.assertEqual(mine[0]['state'], 'new')
+        self.assertIn('750', mine[0]['summary'])
+        self.assertFalse(mine[0]['can_cancel'])
 
-    def _keys(self, script):
-        """مفاتيحُ t() العربية - و't(' معرِّفٌ قائمٌ بذاته لا ذيلُ
-        'toast(' ولا 'createElement('."""
-        found = re.findall(r"(?<![A-Za-z0-9_$])t\('((?:[^'\\\n]|\\.)*)'",
-                           script)
-        return sorted(set(key for key in found if ARABIC.search(key)))
+    def test_a_rejected_advance_still_shows_with_its_reason(self):
+        """المرفوضة تُؤرشَف في السداد البنكي، ولولا active_test لاختفت
+        من قائمته فظنّ أنها ما زالت تنتظر."""
+        advance = self.driver._qd_request_advance(
+            amount=400, reason_id=self.reason.id,
+            method='stc_pay', detail='0551110099')
+        # بمسار الرفض الرسميّ: السداد البنكي يمنع تغيير الحالة بالكتابة.
+        self.env.user.group_ids |= self.env.ref(
+            'bank_settlement.group_bank_settlement_manager')
+        advance.action_reject('لديك سلفة لم تُسدَّد')
+        items = self.Request._qd_app_items(self.driver)
+        mine = [item for item in items if item['id'] == 'adv-%s' % advance.id]
+        self.assertEqual(mine[0]['state'], 'rejected')
+        self.assertEqual(mine[0]['response'], 'لديك سلفة لم تُسدَّد')
 
-    # ------------------------------------------- النوافذ المكتومة
-    def test_no_blocking_native_dialog_remains(self):
-        """العيب الذي وقع: تأكيدُ رفع السلفة كان في window.alert،
-        وهي مكتومةٌ في التطبيقات المثبَّتة - فيرفع المندوب طلبه
-        مرتين ويحسب أن الأولى ضاعت."""
-        script = self._asset(ACCOUNT_JS)
-        for banned in ('window.alert(', 'window.confirm(',
-                       'window.prompt('):
-            self.assertNotIn(banned, script,
-                             'عاد %s إلى شاشة الحساب' % banned)
+    def test_a_driver_without_an_employee_lists_no_advances(self):
+        self.assertFalse([item for item in self.Request._qd_app_items(self.loose)
+                          if item['type'] == 'advance'])
 
-    def test_the_confirmation_is_shown_in_the_page(self):
-        """وبديلُ النافذة ليس الصمت: المندوب يحتاج أن يرى أن طلبه
-        رُفع، وإلا أعاده."""
-        script = self._asset(ACCOUNT_JS)
-        self.assertIn('qa-notice', script)
-        self.assertIn('data.notice', script)
-        self.assertIn('.qa-notice', self._asset(ACCOUNT_CSS))
 
-    # ------------------------------------------- اللغة
-    def test_the_translation_is_borrowed_not_rebuilt(self):
-        """جدولٌ ثانٍ مستقل يعني لغتين منفصلتين: يُبدّل المندوب
-        اللغة من الشريط الأعلى فتتحوّل شاشةُ الطلب وتبقى شاشةُ
-        حسابه عربية."""
-        script = self._asset(ACCOUNT_JS)
-        self.assertIn('window.qdI18n', script)
-        self.assertIn('window.qdI18n.add', script)
-        self.assertIn('onChange', script)
+@tagged('post_install', '-at_install')
+class TestStatementIssue(DriverAccountCommon):
+    """الموافقةُ هي الإصدار: من كشف الموظف الرسميّ، لا كشفاً ثانياً."""
 
-    def test_the_shared_surface_exists_in_the_main_app(self):
-        """والسطحُ عقدٌ بين ملفَّين: حذفُه من الأساسي يُسكت ترجمةَ
-        هذه الشاشة بلا خطأٍ يُرى."""
-        app = self._asset(APP_JS)
-        self.assertIn('window.qdI18n = {', app)
-        for member in ('add:', 't:', 'lang:', 'onChange:'):
-            self.assertIn(member, app, 'غاب %s من السطح المشترك' % member)
+    def _statement(self, driver):
+        today = fields.Date.context_today(self.env['res.users'])
+        return self.env['quick.delivery.driver.request']._qd_create_from_app(
+            driver, {'type': 'statement', 'period_from': str(today.replace(day=1)),
+                     'period_to': str(today)})
 
-    def test_every_string_has_an_english_one(self):
-        """والجدولان يُقرآن معاً: ما لم يكن هنا يكون في الأساسي -
-        'عهدة التحصيل' و'أرباح اليوم' مشتركتان، وترجمتُهما واحدة
-        في الشاشتين."""
-        script = self._asset(ACCOUNT_JS)
-        mine = self._table(script, 'var T = {', '\n    /**')
-        theirs = self._table(self._asset(APP_JS), 'var EN = {',
-                             '\n    var LANGS')
-        missing = [key for key in self._keys(script)
-                   if ("'%s':" % key) not in mine
-                   and ("'%s':" % key) not in theirs]
-        self.assertFalse(missing, 'نصوصٌ بلا إنجليزية: %s'
-                         % '، '.join(missing[:5]))
+    def test_approving_issues_the_official_statement(self):
+        request = self._statement(self.driver)
+        request.action_qd_issue_statement()
+        self.assertEqual(request.state, 'done')
+        self.assertTrue(request.response_file, 'الكشف أُرفق')
+        self.assertTrue(base64.b64decode(request.response_file))
+        self.assertTrue(request.response_filename.endswith('.pdf'))
+        self.assertIn(str(request.period_from), request.response_note)
+        payload = request._qd_payload()
+        self.assertTrue(payload['has_file'])
 
-    def test_no_arabic_string_escapes_the_translator(self):
-        """نصٌّ غيرُ ملفوف يبقى عربياً أبداً ولو بُدّلت اللغة."""
-        script = self._asset(ACCOUNT_JS)
-        # مفاتيحُ الجدول نفسها نصوصٌ عربية غيرُ ملفوفة - ولا يصحّ
-        # أن تُحسب. فيُحدَّد مداه بدقّةٍ ويُستثنى.
-        start = script.index('var T = {')
-        end = script.index('\n    };', start)
-        bare = []
-        for found in re.finditer(r"'((?:[^'\\\n]|\\.)*)'", script):
-            text = found.group(1)
-            if not ARABIC.search(text):
-                continue
-            if start <= found.start() <= end:
-                continue
-            before = script[:found.start()]
-            if re.search(r"(?<![A-Za-z0-9_$])t\($", before):
-                continue
-            bare.append(text)
-        self.assertFalse(bare, 'نصوصٌ لم تمرّ بـt(): %s'
-                         % '، '.join(bare[:5]))
+    def test_no_employee_record_no_statement(self):
+        request = self._statement(self.loose)
+        with self.assertRaises(UserError):
+            request.action_qd_issue_statement()
+        self.assertEqual(request.state, 'new')
 
-    def test_the_amount_keeps_its_placeholder(self):
-        """حافظٌ يسقط يُطبع '{max}' حرفاً على الشاشة مكان الحدّ
-        الأعلى - والمندوب يقرأها فلا يعرف حدَّه."""
-        script = self._asset(ACCOUNT_JS)
-        start = script.index("'المبلغ (الحد الأعلى {max})':")
-        self.assertIn('{max}', script[start:start + 200])
+    def test_a_closed_request_is_not_issued_twice(self):
+        request = self._statement(self.driver)
+        request.action_qd_issue_statement()
+        with self.assertRaises(UserError):
+            request.action_qd_issue_statement()
+
+
+@tagged('post_install', '-at_install')
+class TestOldAccountScreenIsGone(HttpCase):
+
+    def test_the_page_no_longer_loads_the_separate_account_screen(self):
+        page = self.url_open('/driver').text
+        self.assertNotIn('quick_delivery_advance/static/src/account.js', page,
+                         'بابان لطلبٍ واحد: السلفة في «طلباتي» وحدها')
+        self.assertEqual(
+            self.url_open('/quick_delivery_advance/static/src/account.js')
+            .status_code, 404)
+
+    def test_the_requests_api_announces_the_advance(self):
+        employee = self.env['hr.employee'].create({'name': 'مندوب الطلبات'})
+        self.env['quick.delivery.driver'].create({
+            'name': 'مندوب الطلبات', 'phone': '0551110201', 'pin': '8264',
+            'employee_id': employee.id})
+        self.env.cr.flush()
+        login = self.url_open('/api/v1/driver/login', data=json.dumps(
+            {'phone': '0551110201', 'pin': '8264'}).encode(),
+            headers={'Content-Type': 'application/json'})
+        token = login.json()['token']
+        listed = self.url_open('/api/v1/driver/requests', data=b'{}', headers={
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer %s' % token}).json()
+        self.assertIn('advance', [item['code'] for item in listed['types']])

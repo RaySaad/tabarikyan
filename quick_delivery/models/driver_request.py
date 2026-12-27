@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
-"""طلبات المندوب من تطبيقه: مستلزمات، شريحة، خطاب، كشف حساب، تحديث
-بيانات، شكوى أو اقتراح.
+"""طلبات المندوب من تطبيقه: مستلزمات، شريحة، كشف حساب، تحديث بيانات،
+شكوى أو اقتراح - والسلفةُ والإجازة تُضيفهما جسورُهما.
 
 كانت كلُّها تمرّ باتصالٍ أو رسالة واتساب إلى غرفة العمليات - فلا رقمَ
 للطلب، ولا أثرَ لمن وعد بماذا، ولا يعرف المندوبُ أين وصل طلبُه.
@@ -33,8 +33,8 @@ IBAN_RE = re.compile(r'^SA\d{22}$')
 PHONE_RE = re.compile(r'^05\d{8}$')
 
 OPEN_STATES = ('new', 'in_progress')
-# أنواعٌ لا تكتمل إلا بملفّ: كشفٌ أو خطابٌ بلا مرفق وعدٌ فارغ.
-FILE_TYPES = ('statement', 'letter')
+# أنواعٌ لا تكتمل إلا بملفّ: كشفٌ بلا مرفق وعدٌ فارغ.
+FILE_TYPES = ('statement',)
 
 
 class QuickDeliveryDriverRequest(models.Model):
@@ -52,7 +52,6 @@ class QuickDeliveryDriverRequest(models.Model):
                                string='Driver mobile')
     request_type = fields.Selection([
         ('statement', 'Account statement'),
-        ('letter', 'Introduction letter'),
         ('supplies', 'Work supplies'),
         ('sim', 'SIM cards'),
         ('data_update', 'Update my details'),
@@ -73,19 +72,6 @@ class QuickDeliveryDriverRequest(models.Model):
     # كشف الحساب
     period_from = fields.Date(string='Statement from')
     period_to = fields.Date(string='Statement to')
-    # الخطاب
-    letter_addressee = fields.Char(string='Addressed to')
-    letter_purpose = fields.Selection([
-        ('bank', 'Bank'),
-        ('embassy', 'Embassy'),
-        ('government', 'Government body'),
-        ('rental', 'Housing rental'),
-        ('other', 'Other'),
-    ], string='Letter purpose')
-    letter_language = fields.Selection([
-        ('ar', 'Arabic'),
-        ('en', 'English'),
-    ], string='Letter language', default='ar')
     # المستلزمات والشرائح
     supply_item = fields.Selection([
         ('thermal_bag', 'Thermal delivery bag'),
@@ -137,8 +123,23 @@ class QuickDeliveryDriverRequest(models.Model):
         """الأنواع التي يرفعها التطبيق هنا. والجسورُ تُضيف أنواعها
         بمساراتها هي (الإجازة إلى hr.leave، السلفة إلى السداد البنكي)
         فلا تمرّ بهذا الباب."""
-        return ('statement', 'letter', 'supplies', 'sim', 'data_update',
-                'complaint')
+        return ('statement', 'supplies', 'sim', 'data_update', 'complaint')
+
+    @api.model
+    def _qd_app_types(self, driver):
+        """ما يظهر للمندوب في «طلب جديد».
+
+        قائمةُ قواميس لا رموز: الجسرُ يُضيف نوعه ومعه مساراه (الخيارات
+        والإرسال)، فالشاشةُ لا تعرف عنواناً لا تملكه وحدتُها.
+        """
+        return [{'code': code} for code in self._qd_types_from_app()]
+
+    @api.model
+    def _qd_app_items(self, driver):
+        """سجلُّ طلباته في قائمةٍ واحدة، والجسورُ تُضيف سلفَه وإجازاته."""
+        records = self.sudo().search([('driver_id', '=', driver.id)],
+                                     limit=50)
+        return [rec._qd_payload() for rec in records]
 
     @api.model
     def _qd_create_from_app(self, driver, data):
@@ -218,20 +219,6 @@ class QuickDeliveryDriverRequest(models.Model):
                               'longer period contact accounting.'))
         return {'period_from': date_from, 'period_to': date_to}
 
-    def _qd_vals_letter(self, data, description):
-        addressee = str(data.get('letter_addressee') or '').strip()[:120]
-        if not addressee:
-            raise UserError(_('Who is the letter addressed to?'))
-        return {
-            'letter_addressee': addressee,
-            'letter_purpose': self._qd_selection(
-                'letter_purpose', data.get('letter_purpose'),
-                _('Choose the purpose of the letter.')),
-            'letter_language': self._qd_selection(
-                'letter_language', data.get('letter_language') or 'ar',
-                _('Choose the language of the letter.')),
-        }
-
     def _qd_vals_supplies(self, data, description):
         item = self._qd_selection('supply_item', data.get('supply_item'),
                                   _('Choose the item you need.'))
@@ -282,13 +269,11 @@ class QuickDeliveryDriverRequest(models.Model):
         """سطرٌ واحد يميّز الطلب في القائمة: الكمية أو الجهة أو الفترة."""
         self.ensure_one()
         labels = {name: dict(self._fields[name]._description_selection(
-            self.env)) for name in ('supply_item', 'letter_purpose',
-                                    'update_field', 'complaint_kind')}
+            self.env)) for name in ('supply_item', 'update_field',
+                                    'complaint_kind')}
         if self.request_type == 'statement' and self.period_from:
             # شرطةٌ لا سهم: السهمُ يُشير يميناً والعربيةُ تُقرأ يساراً.
             return '%s – %s' % (self.period_from, self.period_to)
-        if self.request_type == 'letter':
-            return self.letter_addressee or ''
         if self.request_type == 'supplies':
             return '%s × %s' % (labels['supply_item'].get(
                 self.supply_item, ''), self.quantity)
@@ -313,6 +298,8 @@ class QuickDeliveryDriverRequest(models.Model):
             'description': self.description or '',
             'submitted_at': fields.Datetime.to_string(self.submitted_at)
             if self.submitted_at else '',
+            'cancel_url': '/api/v1/driver/requests/%s/cancel' % self.id,
+            'file_url': '/api/v1/driver/requests/%s/file' % self.id,
             'responded_at': fields.Datetime.to_string(self.responded_at)
             if self.responded_at else '',
             'response': self.response_note or '',

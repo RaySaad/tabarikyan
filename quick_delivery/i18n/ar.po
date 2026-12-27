@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 10:00+0000\n"
-"PO-Revision-Date: 2026-12-27 10:00+0000\n"
+"POT-Creation-Date: 2026-12-27 10:44+0000\n"
+"PO-Revision-Date: 2026-12-27 10:44+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -572,11 +572,6 @@ msgid "Address or location is wrong"
 msgstr "العنوان أو الموقع غير صحيح"
 
 #. module: quick_delivery
-#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__letter_addressee
-msgid "Addressed to"
-msgstr "موجَّه إلى"
-
-#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_orders
 msgid "All Delivery Orders"
 msgstr "جميع طلبات التوصيل"
@@ -682,7 +677,6 @@ msgstr "اسم القالب المعتمَد"
 
 #. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver__app_lang__ar
-#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_language__ar
 msgid "Arabic"
 msgstr "العربية"
 
@@ -792,11 +786,6 @@ msgstr "بانتظار التحويل"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__bags_count
 msgid "Bags"
 msgstr "عدد الأكياس"
-
-#. module: quick_delivery
-#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_purpose__bank
-msgid "Bank"
-msgstr "بنك"
 
 #. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_service_level__dispatch_mode__batched
@@ -1097,18 +1086,6 @@ msgstr "اختر البيان المطلوب تغييره."
 #: code:addons/quick_delivery/models/driver_request.py:0
 msgid "Choose the item you need."
 msgstr "اختر ما تحتاجه."
-
-#. module: quick_delivery
-#. odoo-python
-#: code:addons/quick_delivery/models/driver_request.py:0
-msgid "Choose the language of the letter."
-msgstr "اختر لغة الخطاب."
-
-#. module: quick_delivery
-#. odoo-python
-#: code:addons/quick_delivery/models/driver_request.py:0
-msgid "Choose the purpose of the letter."
-msgstr "اختر غرض الخطاب."
 
 #. module: quick_delivery
 #. odoo-python
@@ -2011,11 +1988,6 @@ msgid "Earnings today (SAR)"
 msgstr "أرباح اليوم (SAR)"
 
 #. module: quick_delivery
-#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_purpose__embassy
-msgid "Embassy"
-msgstr "سفارة"
-
-#. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__update_field__emergency_contact
 msgid "Emergency contact"
 msgstr "جهة اتصال للطوارئ"
@@ -2037,7 +2009,6 @@ msgstr "رمز المسار"
 
 #. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver__app_lang__en
-#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_language__en
 msgid "English"
 msgstr "الإنجليزية"
 
@@ -2341,11 +2312,6 @@ msgid "Goods origin"
 msgstr "مصدر البضاعة"
 
 #. module: quick_delivery
-#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_purpose__government
-msgid "Government body"
-msgstr "جهة حكومية"
-
-#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__has_message
 msgid "Has Message"
 msgstr "به رسالة"
@@ -2418,11 +2384,6 @@ msgstr "الرئيسية"
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__update_field__address
 msgid "Home address"
 msgstr "عنوان السكن"
-
-#. module: quick_delivery
-#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_purpose__rental
-msgid "Housing rental"
-msgstr "إيجار سكن"
 
 #. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__update_field__iban
@@ -2608,11 +2569,6 @@ msgid ""
 "Interface versions are withdrawn after a while - change it here without "
 "touching code."
 msgstr "إصدارات الواجهة تُسحب بعد مدة - يُغيَّر هنا بلا تعديل كود."
-
-#. module: quick_delivery
-#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__request_type__letter
-msgid "Introduction letter"
-msgstr "خطاب تعريف"
 
 #. module: quick_delivery
 #. odoo-python
@@ -2815,21 +2771,6 @@ msgstr "اتركه فارغاً ليخدم كل الشركات. وتحديدُ �
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
 msgid "Leave it empty to serve everyone"
 msgstr "اتركه فارغاً ليخدم الجميع"
-
-#. module: quick_delivery
-#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__letter_language
-msgid "Letter language"
-msgstr "لغة الخطاب"
-
-#. module: quick_delivery
-#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__letter_purpose
-msgid "Letter purpose"
-msgstr "غرض الخطاب"
-
-#. module: quick_delivery
-#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_search
-msgid "Letters"
-msgstr "الخطابات"
 
 #. module: quick_delivery
 #. odoo-javascript
@@ -3766,7 +3707,6 @@ msgid ""
 msgstr "العثيم لم يرسل اسم العميل أو جواله (payload.customer.fullName / mobileNumber)."
 
 #. module: quick_delivery
-#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_purpose__other
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__supply_item__other
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__update_field__other
 msgid "Other"
@@ -4878,9 +4818,9 @@ msgstr "اقتراح"
 #. module: quick_delivery
 #: model_terms:ir.actions.act_window,help:quick_delivery.action_qd_driver_requests
 msgid ""
-"Supplies, letters, statements and detail changes the drivers\n"
-"               file from their app arrive here."
-msgstr "تصل هنا المستلزمات والخطابات وكشوف الحساب وتغييرات البيانات التي يرفعها المناديب من تطبيقهم."
+"Supplies, statements and detail changes the drivers file\n"
+"               from their app arrive here."
+msgstr "تصل هنا المستلزمات وكشوف الحساب وتغييرات البيانات التي يرفعها المناديب من تطبيقهم."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__self_claimed
@@ -6045,12 +5985,6 @@ msgid ""
 "Where they took it from. By it we know which merchant is billed, and by its "
 "coordinates a scan from far away is refused."
 msgstr "من أين أخذ. وبه نعرف أيَّ تاجرٍ يُحاسَب، وبإحداثياته يُمنع المسحُ من بعيد."
-
-#. module: quick_delivery
-#. odoo-python
-#: code:addons/quick_delivery/models/driver_request.py:0
-msgid "Who is the letter addressed to?"
-msgstr "إلى من يوجَّه الخطاب؟"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__load_mode

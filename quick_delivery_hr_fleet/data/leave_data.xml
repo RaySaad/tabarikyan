@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- الإجازة السنوية للمناديب حسب نظام العمل.
+
+         noupdate: الموارد البشرية تضبط النوع والخطّتين من واجهة
+         الإجازات (اسمٌ، لونٌ، معتمِد) - والترقية لا تمسح ضبطها. -->
+    <data noupdate="1">
+        <record id="leave_type_driver_annual" model="hr.leave.type">
+            <field name="name">الإجازة السنوية</field>
+            <field name="requires_allocation" eval="True"/>
+            <!-- معتمِد الموظف = مدير مشروعه (يُعيَّن عند أول طلب إن غاب). -->
+            <field name="leave_validation_type">manager</field>
+            <!-- التخصيص يُنشئه النظام بالاستحقاق الشهري، لا يُطلب. -->
+            <field name="allocation_validation_type">no_validation</field>
+            <field name="employee_requests" eval="False"/>
+            <field name="request_unit">day</field>
+            <field name="time_type">leave</field>
+        </record>
+
+        <!-- الترحيلُ كاملٌ بلا سقف: خطّةٌ بلا ترحيلٍ تُصفّر غيرَ المستعمل
+             في أول كلّ سنة، فيضيع على المندوب حقُّه. -->
+        <record id="accrual_plan_driver_21" model="hr.leave.accrual.plan">
+            <field name="name">إجازة سنوية - 21 يوماً (أقل من خمس سنوات)</field>
+            <field name="time_off_type_id" ref="leave_type_driver_annual"/>
+            <field name="accrued_gain_time">end</field>
+            <field name="can_be_carryover" eval="True"/>
+            <field name="carryover_date">year_start</field>
+        </record>
+        <record id="accrual_level_driver_21" model="hr.leave.accrual.level">
+            <field name="accrual_plan_id" ref="accrual_plan_driver_21"/>
+            <field name="start_count">0</field>
+            <field name="start_type">day</field>
+            <field name="added_value">1.75</field>
+            <field name="added_value_type">day</field>
+            <field name="frequency">monthly</field>
+            <field name="first_day">1</field>
+            <field name="action_with_unused_accruals">all</field>
+            <field name="carryover_options">unlimited</field>
+        </record>
+
+        <record id="accrual_plan_driver_30" model="hr.leave.accrual.plan">
+            <field name="name">إجازة سنوية - 30 يوماً (خمس سنوات فأكثر)</field>
+            <field name="time_off_type_id" ref="leave_type_driver_annual"/>
+            <field name="accrued_gain_time">end</field>
+            <field name="can_be_carryover" eval="True"/>
+            <field name="carryover_date">year_start</field>
+        </record>
+        <record id="accrual_level_driver_30" model="hr.leave.accrual.level">
+            <field name="accrual_plan_id" ref="accrual_plan_driver_30"/>
+            <field name="start_count">0</field>
+            <field name="start_type">day</field>
+            <field name="added_value">2.5</field>
+            <field name="added_value_type">day</field>
+            <field name="frequency">monthly</field>
+            <field name="first_day">1</field>
+            <field name="action_with_unused_accruals">all</field>
+            <field name="carryover_options">unlimited</field>
+        </record>
+    </data>
+
+    <!-- من بلغ خمس سنوات خدمة ينتقل إلى 2.5 يوم شهرياً. يومياً لا شهرياً:
+         يومٌ تأخيرٌ أهونُ من شهر. -->
+    <record id="ir_cron_qd_leave_seniority" model="ir.cron">
+        <field name="name">المناديب: الانتقال إلى إجازة 30 يوماً بعد خمس سنوات</field>
+        <field name="model_id" ref="hr.model_hr_employee"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_qd_leave_seniority()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

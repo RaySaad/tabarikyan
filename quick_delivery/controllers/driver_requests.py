@@ -58,11 +58,14 @@ class QuickDeliveryDriverRequests(http.Controller):
         driver = _session_driver()
         _throttle('driver', 'requests-%s' % driver.id)
         Request = _driver_env(driver, _body_json())
-        records = Request.search([('driver_id', '=', driver.id)], limit=50)
+        # الأحدثُ أولاً من كلّ المصادر معاً: سلفةُ اليوم فوق شكوى الأمس.
+        items = sorted(Request._qd_app_items(driver),
+                       key=lambda item: item.get('submitted_at') or '',
+                       reverse=True)
         return _json_response({
             'status': 'success',
-            'types': list(Request._qd_types_from_app()),
-            'requests': [rec._qd_payload() for rec in records],
+            'types': Request._qd_app_types(driver),
+            'requests': items,
         })
 
     @http.route('/api/v1/driver/requests/new', type='http', auth='none',

@@ -481,3 +481,77 @@ textarea.qr-input { resize: vertical; line-height: 1.6; }
     .qr-overlay, .qr-sheet, .qr-tile { transition: none; }
     .qr-skel, .qr-row.is-flash, .qr-iconbtn.is-spinning .qr-ico { animation: none; }
 }
+
+/* ===================== الإجازة والسلفة: البطاقتان الكبيرتان ===================== */
+.qr-featured {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+}
+.qr-big {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-height: 118px;
+    padding: 16px;
+    border: 0;
+    border-radius: 20px;
+    font: inherit;
+    text-align: start;
+    color: #fff;
+    cursor: pointer;
+    box-shadow: 0 10px 22px rgba(15, 23, 42, .16);
+    transition: transform .12s ease;
+}
+.qr-big:active { transform: scale(.98); }
+.qr-big:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+/* اللونُ مُصرَّحٌ هنا بدرجة الوسمين: قاعدةُ .tone-ink العامّة تأتي بعدها
+ * فتصبغ النصَّ داكناً على خلفيةٍ داكنة - فيختفي عنوانُ السلفة. */
+.qr-big.tone-blue { background: #1d4ed8; color: #fff; }
+.qr-big.tone-ink { background: var(--ink); color: #fff; }
+.qr-big__ico svg { width: 26px; height: 26px; display: block; margin-bottom: 8px; }
+.qr-big__label { font-size: 1.02rem; font-weight: 800; }
+.qr-big__hint { font-size: .78rem; color: rgba(255, 255, 255, .82); }
+.tone-ink { color: #0f172a; }
+.qr-row__ico.tone-ink, .qr-hero.tone-ink .qr-hero__ico { background: #0f172a; color: #fff; }
+
+/* المبلغ: رقمٌ كبيرٌ يُقرأ من بعيد، والعملةُ بجانبه لا داخله. */
+.qr-money {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    border-bottom: 2px solid var(--blue);
+    padding-bottom: 4px;
+}
+.qr-money__input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    font: inherit;
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--ink);
+    padding: 4px 0;
+    -webkit-user-select: text;
+    user-select: text;
+}
+.qr-money__cur { font-weight: 700; color: var(--muted); }
+
+.qr-balance {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 16px;
+    border-radius: 18px;
+    background: #1d4ed8;
+    color: #fff;
+}
+.qr-balance__label { font-size: .82rem; color: #dbe5ff; }
+.qr-balance__value { font-size: 1.9rem; font-weight: 800; }
+.qr-balance__hint { font-size: .76rem; color: #dbe5ff; }
+.qr-hint.is-warn { color: #b45309; font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .qr-big { transition: none; } }
