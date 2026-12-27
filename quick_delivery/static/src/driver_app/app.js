@@ -259,7 +259,13 @@
         'الرئيسية': 'Home',
         'التنقل بين الشاشات': 'Switch screens',
         '{n} تحديث': '{n} updates',
-        'تم': 'Done'
+        'تم': 'Done',
+
+        'مندوب منصّات التوصيل': 'Delivery-platform courier',
+        'حسابك مخصّص لعملك على المنصّات': 'Your account is for your platform work',
+        'لا تصلك طلبات توصيل الشركة على هذا التطبيق. تابع أداءك هنا، واطلب إجازتك وسلفتك وكشف حسابك من «طلباتي».':
+            'Company delivery orders do not reach you in this app. Follow your performance here, and ask for leave, an advance or your statement from "My requests".',
+        'طلب جديد': 'New request'
     };
 
     /**
@@ -449,6 +455,9 @@
     // موقع المندوب هو ما يُسنَد به، فتوقّفه كلّياً يجعله يُسنَد
     // بموقعٍ عمره ساعة.
     var HIDDEN_MIN_MS = 60000;
+    // مندوبُ المنصّات لا ينتظر طلباً: نداءٌ كلَّ دقيقتين يكفي ليعرف أن
+    // غرفة العمليات أعادته مندوبَ توصيل، ولا يستنزف بطاريته وباقته.
+    var PLATFORM_POLL_MS = 120000;
 
     function $(id) { return document.getElementById(id); }
 
@@ -976,6 +985,11 @@
             toast(t('انتهت الجلسة - يُرجى الدخول من جديد'), 'error');
             return;
         }
+        if (error && error.code === 'platform_courier') {
+            // حُوِّل إلى المنصّات وشاشتُه ما زالت شاشة توصيل.
+            applyKind('platform');
+            renderTopBar();
+        }
         if (error && error.offline) { return; }   // شريط الشبكة يكفي
         toast((error && error.message) || t('حدث خطأ'), 'error');
     }
@@ -1060,7 +1074,8 @@
         $('loginError').classList.add('hidden');
 
         callApi(API_LOGIN, { phone: phone, pin: pin }, false).then(function (data) {
-            session = { token: data.token, name: data.driver.name };
+            session = { token: data.token, name: data.driver.name,
+                        kind: data.driver.kind || 'instant' };
             saveSession(session);
             $('loginPin').value = '';
             startApp();
@@ -1100,6 +1115,9 @@
     function startApp() {
         showApp();
         $('driverName').textContent = session.name || t('مندوب التوصيل');
+        // النوعُ المحفوظ أولاً: فلا يرى مندوبُ المنصّات مفتاحَ الوردية
+        // لحظةً قبل أن يصل النداء الأول.
+        applyKind(session.kind || 'instant');
         renderTopBar();
         var hashTab = window.location.hash.replace('#', '');
         if (hashTab && hashTab !== currentTab) { showTab(hashTab); }
@@ -1129,7 +1147,33 @@
         sync(checked ? 'online' : 'offline');
     }
 
+    /**
+     * نوعُ المندوب يُشكّل الشاشة: مندوبُ المنصّات يرى أداءه وطلباته،
+     * ولا وردية ولا مسحَ ولا موقعَ يُتتبَّع.
+     */
+    function applyKind(kind) {
+        driverKind = kind || 'instant';
+        var platform = driverKind === 'platform';
+        $('screen-app').classList.toggle('is-platform', platform);
+        $('platformBox').classList.toggle('hidden', !platform);
+        if (platform) {
+            isOnline = false;
+            stopGeo();
+            releaseWakeLock();
+            stopAlertLoop();
+        }
+        if (session && session.kind !== driverKind) {
+            session.kind = driverKind;
+            saveSession(session);
+        }
+    }
+
     function renderTopBar() {
+        if (driverKind === 'platform') {
+            $('topBar').classList.remove('is-online');
+            $('statusLabel').textContent = t('مندوب منصّات التوصيل');
+            return;
+        }
         $('topBar').classList.toggle('is-online', isOnline);
         $('statusLabel').textContent = isOnline
             ? (order ? t('في مهمة توصيل') : t('متاح لاستقبال الطلبات'))
@@ -1146,6 +1190,10 @@
                     && Date.now() - lastSyncAt < HIDDEN_MIN_MS) {
                 return;
             }
+            if (driverKind === 'platform'
+                    && Date.now() - lastSyncAt < PLATFORM_POLL_MS) {
+                return;
+            }
             sync(null);
         }, POLL_MS);
         tickTimer = window.setInterval(tickCountdown, 1000);
@@ -1158,7 +1206,9 @@
 
     function sync(setStatus) {
         if (!session) { return; }
-        var body = { lat: position.lat, lng: position.lng };
+        // مندوبُ المنصّات لا يُرسل موقعه: لا يُسنَد إليه شيءٌ عندنا.
+        var body = driverKind === 'platform' ? {}
+            : { lat: position.lat, lng: position.lng };
         if (setStatus) { body.set_status = setStatus; }
         // الطرف المختار يُعاد إرساله: بلا هذا يُعيدك كل استطلاع إلى
         // أول الحمولة وأنت واقف عند باب العاشر.
@@ -1186,7 +1236,8 @@
         if (data.driver_name) { $('driverName').textContent = data.driver_name; }
         // الخادم هو المرجع في الحالة: جهاز آخر أو غرفة العمليات قد
         // تُغيّرها.
-        isOnline = data.driver_status !== 'offline';
+        isOnline = data.driver_status !== 'offline'
+            && data.driver_kind !== 'platform';
         $('onlineSwitch').checked = isOnline;
 
         var wallet = data.wallet || {};
@@ -1195,7 +1246,7 @@
         $('walletEarnings').textContent = formatMoney(wallet.today_earnings);
 
         parcels = data.parcels || [];
-        driverKind = data.driver_kind || 'instant';
+        applyKind(data.driver_kind || 'instant');
         load = data.load || {};
         var hadLoad = blindLoad.name;
         blindLoad = data.blind_load || {};
@@ -2186,6 +2237,9 @@
     // ==================================================================
     function boot() {
         $('loginBtn').addEventListener('click', doLogin);
+        $('platformRequestsBtn').addEventListener('click', function () {
+            showTab('requests');
+        });
         $('loginPin').addEventListener('keydown', function (event) {
             if (event.key === 'Enter') { doLogin(); }
         });

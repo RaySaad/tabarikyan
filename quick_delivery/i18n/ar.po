@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 10:44+0000\n"
-"PO-Revision-Date: 2026-12-27 10:44+0000\n"
+"POT-Creation-Date: 2026-12-27 13:00+0000\n"
+"PO-Revision-Date: 2026-12-27 13:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -64,6 +64,22 @@ msgstr "%(key)s\n\nانسخه الآن وأعطه للتاجر: لن يُعرض 
 
 #. module: quick_delivery
 #. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"%(name)s still holds %(amount).2f SAR of cash on delivery. Settle it before "
+"making him a delivery-platform courier."
+msgstr "ما زال في عهدة %(name)s مبلغ %(amount).2f ر.س من التحصيل عند الاستلام. سوِّه قبل تحويله إلى مندوب منصّات."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"%(name)s still holds %(count)s SIM card(s). Take them back before making him"
+" a delivery-platform courier."
+msgstr "ما زال في عهدة %(name)s عدد %(count)s من الشرائح. استرجعها قبل تحويله إلى مندوب منصّات."
+
+#. module: quick_delivery
+#. odoo-python
 #: code:addons/quick_delivery/wizard/sim_issue_wizard.py:0
 msgid ""
 "%(new)d new and %(old)d already present, all now in the custody of "
@@ -102,11 +118,35 @@ msgstr "سُلّم %s."
 
 #. module: quick_delivery
 #. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"%s has an open order. Close or reassign it before making him a delivery-"
+"platform courier."
+msgstr "على %s طلبٌ مفتوح. أغلقه أو أسنده لغيره قبل تحويله إلى مندوب منصّات."
+
+#. module: quick_delivery
+#. odoo-python
 #: code:addons/quick_delivery/models/webpush.py:0
 msgid ""
 "%s has not enabled notifications on any device yet. They open the app and "
 "allow notifications, then try again."
 msgstr "لم يُفعّل %s الإشعارات على أي جهاز بعد. يفتح التطبيق ويسمح بالإشعارات، ثم أعد المحاولة."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/sim.py:0
+msgid ""
+"%s is a delivery-platform courier - SIM cards are issued to company drivers "
+"only."
+msgstr "%s مندوب منصّات - الشرائح تُصرف لمناديب توصيل الشركة وحدهم."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid ""
+"%s is a delivery-platform courier - company orders never reach his app. Pick"
+" a delivery driver."
+msgstr "%s مندوب منصّات - طلبات الشركة لا تصل تطبيقه. اختر مندوب توصيل."
 
 #. module: quick_delivery
 #. odoo-python
@@ -435,8 +475,11 @@ msgstr "ملخص حالة المناديب وعهدة التحصيل (COD Custod
 #: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver__driver_kind
 msgid ""
 "A warehouse driver does not enter automatic dispatch: they take their load "
-"in the morning and are not interrupted by a store order between two points."
-msgstr "مندوب المستودع لا يدخل الإسناد التلقائي: يأخذ حمولته صباحاً ولا تُقطع عليه بطلب سوبرماركت بين طرفين."
+"in the morning and are not interrupted by a store order between two points. "
+"A delivery-platform courier works on Keeta, Jahez or HungerStation: the app "
+"shows him his performance and his requests, and no company order, parcel or "
+"SIM ever reaches him."
+msgstr "مندوب المستودع لا يدخل الإسناد التلقائي: يأخذ حمولته صباحاً ولا تُقطع عليه بطلب سوبرماركت بين طرفين. ومندوب المنصّات يعمل على كيتا أو جاهز أو هنقرستيشن: يُريه التطبيق أداءه وطلباته، ولا يصله طلبٌ ولا طردٌ ولا شريحةٌ من الشركة أبداً."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_res_partner__api_key
@@ -1624,6 +1667,16 @@ msgstr "صنف خدمة التوصيل"
 #: model:ir.model,name:quick_delivery.model_quick_delivery_order
 msgid "Delivery shipment"
 msgstr "شحنة توصيل"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver__driver_kind__platform
+msgid "Delivery-platform courier"
+msgstr "مندوب منصّات التوصيل"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+msgid "Delivery-platform couriers"
+msgstr "مناديب منصّات التوصيل"
 
 #. module: quick_delivery
 #. odoo-python
@@ -3174,11 +3227,6 @@ msgid "New value"
 msgstr "القيمة الجديدة"
 
 #. module: quick_delivery
-#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__activity_calendar_event_id
-msgid "Next Activity Calendar Event"
-msgstr "حدث التقويم للنشاط التالي"
-
-#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__activity_date_deadline
 msgid "Next Activity Deadline"
 msgstr "الموعد النهائي للنشاط التالي"
@@ -3991,11 +4039,6 @@ msgid "Rate limit counter"
 msgstr "عدّاد معدّل الطلبات"
 
 #. module: quick_delivery
-#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__rating_ids
-msgid "Ratings"
-msgstr "التقييمات"
-
-#. module: quick_delivery
 #: model:ir.model,name:quick_delivery.model_quick_delivery_inbox
 msgid "Raw inbox from the merchant system"
 msgstr "الوارد الخام من نظام التاجر"
@@ -4249,6 +4292,13 @@ msgstr "جارية"
 #: code:addons/quick_delivery/static/src/xml/sla_dashboard.xml:0
 msgid "SAR"
 msgstr "ر.س"
+
+#. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver__session_token_hash
+msgid ""
+"SHA-256 of the session token. The token itself lives only on the driver's "
+"phone."
+msgstr "بصمة SHA-256 لرمز الجلسة. الرمز نفسه لا يوجد إلا على جوال المندوب."
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_form
@@ -4658,9 +4708,9 @@ msgid "Session expiry"
 msgstr "انتهاء الجلسة"
 
 #. module: quick_delivery
-#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__session_token
-msgid "Session token"
-msgstr "رمز الجلسة"
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__session_token_hash
+msgid "Session token digest"
+msgstr "بصمة رمز الجلسة"
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
@@ -5881,16 +5931,6 @@ msgid "Webhook target"
 msgstr "وجهة الإبلاغ"
 
 #. module: quick_delivery
-#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__website_message_ids
-msgid "Website Messages"
-msgstr "رسائل الموقع"
-
-#. module: quick_delivery
-#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver_request__website_message_ids
-msgid "Website communication history"
-msgstr "سجل التواصل عبر الموقع"
-
-#. module: quick_delivery
 #. odoo-javascript
 #: code:addons/quick_delivery/static/src/xml/quick_delivery_home.xml:0
 msgid "Welcome"
@@ -6022,6 +6062,13 @@ msgstr "مستلزمات العمل"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_kanban
 msgid "Working"
 msgstr "يعمل"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid ""
+"Works on Keeta, Jahez or HungerStation: the app shows his performance and "
+"requests only. No company order, parcel or SIM reaches him."
+msgstr "يعمل على كيتا أو جاهز أو هنقرستيشن: يُريه التطبيق أداءه وطلباته فقط، ولا يصله طلبٌ ولا طردٌ ولا شريحةٌ من الشركة."
 
 #. module: quick_delivery
 #. odoo-python
@@ -6205,3 +6252,23 @@ msgstr "—\n                                    اختر السوبرماركت
 #: code:addons/quick_delivery/static/src/xml/sla_dashboard.xml:0
 msgid "🟢 Available | 🔵 Busy | ⚪ Another company | 🟠 Branch | 🔴 Customer"
 msgstr "🟢 متاح | 🔵 مشغول | ⚪ لشركة أخرى | 🟠 فرع | 🔴 عميل"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__activity_calendar_event_id
+msgid "Next Activity Calendar Event"
+msgstr "حدث التقويم للنشاط التالي"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__rating_ids
+msgid "Ratings"
+msgstr "التقييمات"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__website_message_ids
+msgid "Website Messages"
+msgstr "رسائل الموقع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver_request__website_message_ids
+msgid "Website communication history"
+msgstr "سجل التواصل عبر الموقع"

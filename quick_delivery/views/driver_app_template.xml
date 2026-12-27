@@ -91,7 +91,7 @@
                              بلا قراءةٍ أصلاً. -->
                         <button id="langBtn" type="button"
                                 class="qd-lang">English</button>
-                        <label class="qd-switch" aria-label="تفعيل الوردية">
+                        <label class="qd-switch qd-delivery-only" aria-label="تفعيل الوردية">
                             <input id="onlineSwitch" type="checkbox"/>
                             <span class="qd-switch__track"></span>
                             <span class="qd-switch__dot"></span>
@@ -116,7 +116,7 @@
 
                 <!-- الإشعارات محجوبة: المندوب لن يعلم بطلب والشاشة
                      مطفأة، ولا سبيل لطلب الإذن ثانيةً من الكود. -->
-                <div id="notifyBar" class="qd-offline-bar hidden">
+                <div id="notifyBar" class="qd-offline-bar qd-delivery-only hidden">
                     الإشعارات محجوبة — فعّلها من إعدادات المتصفح لهذا
                     الموقع، وإلا لن يصلك تنبيه والشاشة مطفأة
                 </div>
@@ -124,7 +124,7 @@
                 <!-- التبويبات: الرئيسيةُ ما كان التطبيقَ كلَّه، وكلُّ وحدةٍ
                      تُسجّل تبويبها بجانبه (app.js: qdTabs). -->
                 <div id="tabHome" class="qd-tabpane">
-                <div class="qd-wallet">
+                <div class="qd-wallet qd-delivery-only">
                     <div>
                         <span>عهدة التحصيل</span>
                         <strong id="walletCod">0.00 ر.س</strong>
@@ -146,14 +146,25 @@
                         <button id="installBtn" type="button">تثبيت</button>
                     </div>
 
+                    <!-- مندوبُ المنصّات: يعمل لكيتا أو جاهز أو هنقرستيشن،
+                         فلا وردية عندنا ولا طلبات ولا مسح. شاشتُه أداؤه
+                         (بطاقةُ الأداء تُضاف فوق هذا) وطلباتُه. -->
+                    <div id="platformBox" class="qd-card qd-platform hidden">
+                        <div class="qd-platform__badge">مندوب منصّات التوصيل</div>
+                        <h2 class="qd-platform__title">حسابك مخصّص لعملك على المنصّات</h2>
+                        <p class="qd-platform__hint">لا تصلك طلبات توصيل الشركة على هذا التطبيق. تابع أداءك هنا، واطلب إجازتك وسلفتك وكشف حسابك من «طلباتي».</p>
+                        <button id="platformRequestsBtn" type="button"
+                                class="qd-btn qd-btn--primary">طلب جديد</button>
+                    </div>
+
                     <!-- لا وردية -->
-                    <div id="stateOffline" class="qd-empty">
+                    <div id="stateOffline" class="qd-empty qd-delivery-only">
                         <h2>أنت غير متصل</h2>
                         <p>فعّل المفتاح بالأعلى لبدء الوردية واستقبال الطلبات.</p>
                     </div>
 
                     <!-- وردية بلا طلب -->
-                    <div id="stateWaiting" class="qd-empty hidden">
+                    <div id="stateWaiting" class="qd-empty qd-delivery-only hidden">
                         <div class="qd-pulse"></div>
                         <h2 id="waitingTitle">متاح وبانتظار أقرب طلب</h2>
                         <p id="waitingHint">أبقِ التطبيق مفتوحاً، وسيصلك تنبيه
@@ -163,7 +174,7 @@
                     <!-- حمولةُ اليوم التي أخذها بنفسه: الرجل الذي لا
                          يرى عدَّ ما أخذه يعدُّه بيده على الكرتون،
                          ويختلف عدُّه عن جردنا آخر اليوم. -->
-                    <div id="loadBar" class="qd-load-bar hidden">
+                    <div id="loadBar" class="qd-load-bar qd-delivery-only hidden">
                         <span id="loadText"></span>
                     </div>
 
@@ -179,7 +190,7 @@
                          عند المستودع، والقوائمُ خبرٌ عمّا مضى. وبهذا
                          تقع العدسةُ في وسط الشاشة حيث تُصوَّب بيدٍ
                          واحدة. -->
-                    <div id="scanHome">
+                    <div id="scanHome" class="qd-delivery-only">
                     <!-- المسح: كاونتر الفرع فيه خمسة أكياس لخمسة
                          طلبات، و"تم الاستلام" كانت ضغطةً بلا
                          مُتعلَّق. الحقل يقبل رقم الشحنة ورقم
@@ -229,7 +240,7 @@
                          تُظهر ما معه، ويفتح منها ما يُسلّمه الآن.
                          ومندوب الفوري لا يراها - طرفٌ واحد لا قائمة
                          له. -->
-                    <div id="parcelBox" class="qd-card qd-parcels hidden">
+                    <div id="parcelBox" class="qd-card qd-parcels qd-delivery-only hidden">
                         <h3 class="qd-pod__title" id="parcelsTitle">معي 0 شحنة</h3>
                         <div id="parcelList" class="qd-parcels__list"/>
                     </div>
@@ -237,7 +248,7 @@
                     <!-- حمولة بالعدد: مستودعٌ لا نحمل عن شحناته شيئاً.
                          والاختيارُ بخطوتين لا بقائمةٍ دائمة - جلبُ
                          المستودعات نداءٌ لا يُعاد في كل استطلاع. -->
-                    <div id="blindOpenBox" class="qd-card qd-blind hidden">
+                    <div id="blindOpenBox" class="qd-card qd-blind qd-delivery-only hidden">
                         <h3 class="qd-pod__title">أو خذ بالعدد من مستودع</h3>
                         <p class="qd-pod__hint">
                             مستودعٌ لا شحناتِ فيه مُسجَّلة عندنا: تمسح
@@ -258,7 +269,7 @@
                     <!-- ما بقي في يده من حمولة العدّ: رمزٌ وزرّان.
                          ولا شاشةَ طلبٍ لها - شاشةٌ تُشبهها تُوهمه أن
                          تحتها بياناً فيبحث عن عنوانٍ لا وجود له. -->
-                    <div id="blindBox" class="qd-card qd-blind hidden">
+                    <div id="blindBox" class="qd-card qd-blind qd-delivery-only hidden">
                         <h3 class="qd-pod__title" id="blindTitle">معك 0 طرفاً</h3>
                         <div id="blindList" class="qd-blind__list"/>
                         <button id="blindDoneToggle" class="qd-mini hidden"
@@ -267,7 +278,7 @@
                     </div>
 
 
-                    <div id="orderBox" class="hidden">
+                    <div id="orderBox" class="qd-delivery-only hidden">
                         <button id="backToList"
                                 class="qd-btn qd-btn--ghost hidden"
                                 type="button">رجوع إلى قائمة الشحنات</button>

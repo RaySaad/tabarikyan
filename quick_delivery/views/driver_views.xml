@@ -66,6 +66,10 @@
                                  الإسناد التلقائي تماماً، فنوعُه يقرر
                                  أيَّ عملٍ يصله أصلاً. -->
                             <field name="driver_kind"/>
+                            <div colspan="2" class="text-muted small"
+                                 invisible="driver_kind != 'platform'">
+                                Works on Keeta, Jahez or HungerStation: the app shows his performance and requests only. No company order, parcel or SIM reaches him.
+                            </div>
                             <field name="phone" placeholder="05XXXXXXXX"/>
                             <field name="app_lang"/>
                             <field name="vehicle_plate"/>
@@ -183,6 +187,9 @@
                         domain="[('driver_kind', '=', 'instant')]"/>
                 <filter name="filter_warehouse_driver" string="Warehouse drivers"
                         domain="[('driver_kind', '=', 'warehouse')]"/>
+                <filter name="filter_platform_driver"
+                        string="Delivery-platform couriers"
+                        domain="[('driver_kind', '=', 'platform')]"/>
                 <separator/>
                 <filter name="filter_online" string="Available now"
                         domain="[('driver_status', '=', 'online')]"/>

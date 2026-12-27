@@ -132,7 +132,16 @@ class QuickDeliveryDriverRequest(models.Model):
         قائمةُ قواميس لا رموز: الجسرُ يُضيف نوعه ومعه مساراه (الخيارات
         والإرسال)، فالشاشةُ لا تعرف عنواناً لا تملكه وحدتُها.
         """
-        return [{'code': code} for code in self._qd_types_from_app()]
+        return [{'code': code} for code in self._qd_types_for(driver)]
+
+    @api.model
+    def _qd_types_for(self, driver):
+        """أنواعُ هذا المندوب بعينه: الشرائحُ عهدةُ توصيلٍ للشركة، فلا
+        يراها مندوبُ المنصّات ولا يرفعها - ولو أرسلها تطبيقٌ معدَّل."""
+        types = self._qd_types_from_app()
+        if driver and driver.driver_kind == 'platform':
+            types = tuple(code for code in types if code not in ('sim',))
+        return types
 
     @api.model
     def _qd_app_items(self, driver):
@@ -149,7 +158,7 @@ class QuickDeliveryDriverRequest(models.Model):
         سالبة أو نصٌّ بطول كتاب تُرفض هنا لا في الشاشة وحدها.
         """
         request_type = str(data.get('type') or '')
-        if request_type not in self._qd_types_from_app():
+        if request_type not in self._qd_types_for(driver):
             raise UserError(_('Unknown request type.'))
         open_count = self.sudo().search_count([
             ('driver_id', '=', driver.id),

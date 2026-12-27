@@ -29,11 +29,38 @@ PRESENCE_MAX_AGE_SECONDS = 60
 DRIVER_APP_DIR = 'quick_delivery/static/src/driver_app'
 
 
+# ترويساتُ كلِّ ردٍّ من الـAPI. البياناتُ هنا أسماءُ عملاء وعناوينُهم
+# ومبالغُ عهدة: لا تُخزَّن في ذاكرة المتصفح ولا في وسيطٍ بالطريق، ولا
+# يُخمِّن المتصفحُ نوعها فيُشغّلها، ولا تُسرَّب في ترويسة Referer.
+API_SECURITY_HEADERS = [
+    ('Cache-Control', 'no-store, max-age=0'),
+    ('Pragma', 'no-cache'),
+    ('X-Content-Type-Options', 'nosniff'),
+    ('Referrer-Policy', 'no-referrer'),
+]
+
+
+def _transport_headers():
+    """HSTS على الاتصال المشفَّر وحده: يُلزم المتصفح بـHTTPS سنةً كاملة.
+
+    فلا تُفتح الصفحةُ على http في شبكة مقهى مزوَّرة ولو كتبها المندوب
+    بيده. وعلى http (نسخةٌ محلية) لا تُرسل: هناك تعني إغلاق الباب.
+    """
+    httprequest = request.httprequest
+    scheme = (httprequest.headers.get('X-Forwarded-Proto')
+              or httprequest.scheme or '').lower()
+    if scheme == 'https':
+        return [('Strict-Transport-Security',
+                 'max-age=31536000; includeSubDomains')]
+    return []
+
+
 def _json_response(data, status=200):
     return Response(
         json.dumps(data, ensure_ascii=False),
         status=status,
         content_type='application/json;charset=utf-8',
+        headers=API_SECURITY_HEADERS + _transport_headers(),
     )
 
 
@@ -197,6 +224,20 @@ def _session_driver():
     if not driver:
         raise BadRequest('انتهت الجلسة - يُرجى الدخول من جديد', 401,
                          code='session_expired')
+    return driver
+
+
+def _delivery_driver():
+    """مندوبُ الجلسة إن كان يعمل في توصيل الشركة - وإلا رُفض.
+
+    مندوبُ المنصّات لا يرى الطلبات ولا المسح في شاشته. لكن المسار عامّ
+    والتطبيقُ عميلٌ لا يُوثق به: الرفضُ هنا لا في الشاشة وحدها.
+    """
+    driver = _session_driver()
+    if driver.driver_kind == 'platform':
+        raise BadRequest('هذا الحساب لمندوب منصّات التوصيل - لا تصله طلبات '
+                         'الشركة ولا طرودها ولا شرائحها.', 403,
+                         code='platform_courier')
     return driver
 
 
@@ -869,8 +910,20 @@ class QuickCommerceController(http.Controller):
         اسماً ولا طلباً - الدخول ثم الـAPI يملآنها، فلا يُسرَّب شيء لمن
         يفتح الرابط.
         """
+        # الصفحةُ لا تُعرض داخل إطار موقعٍ آخر (فخُّ النقر)، والكاميرا
+        # والموقع لها وحدها لا لإطارٍ مضمَّن.
         return request.render('quick_delivery.driver_app_template',
-                              {'asset_version': _driver_asset_version()})
+                              {'asset_version': _driver_asset_version()},
+                              headers=[
+                                  ('X-Frame-Options', 'DENY'),
+                                  ('Content-Security-Policy',
+                                   "frame-ancestors 'none'"),
+                                  ('X-Content-Type-Options', 'nosniff'),
+                                  ('Referrer-Policy', 'no-referrer'),
+                                  ('Permissions-Policy',
+                                   'camera=(self), geolocation=(self), '
+                                   'microphone=()'),
+                              ] + _transport_headers())
 
     @http.route('/driver/manifest.json', type='http', auth='public',
                 methods=['GET'], readonly=True)
@@ -975,6 +1028,7 @@ class QuickCommerceController(http.Controller):
                 'id': driver.id,
                 'name': driver.name,
                 'status': driver.driver_status,
+                'kind': driver.driver_kind,
             },
         })
 
@@ -1021,7 +1075,7 @@ class QuickCommerceController(http.Controller):
     @api_endpoint
     def driver_accept_order(self, order_id, **kwargs):
         """تأكيد أخذ الطلب - يوقف عدّاد السحب."""
-        driver = _session_driver()
+        driver = _delivery_driver()
         order = _order_of_driver(driver, order_id)
         order._qd_accept(driver)
         return _json_response(self._driver_state(driver))
@@ -1036,7 +1090,7 @@ class QuickCommerceController(http.Controller):
         الرفض أصدق من الصمت: يُحرّر الطلب فوراً لمندوب آخر بدل
         انتظار المهلة كاملةً.
         """
-        driver = _session_driver()
+        driver = _delivery_driver()
         order = _order_of_driver(driver, order_id)
         data = _body_json()
         order._qd_decline(driver, (data.get('reason') or '')[:200])
@@ -1135,7 +1189,7 @@ class QuickCommerceController(http.Controller):
         يكون اسمَ ثلاثةٍ في ثلاث مدن، واختيارُ الخطأ يُعلّق حمولةً
         على تاجرٍ لم يُسلّم شيئاً.
         """
-        driver = _session_driver()
+        driver = _delivery_driver()
         data = _body_json()
         lat = _optional_float(data.get('lat'))
         lng = _optional_float(data.get('lng'))
@@ -1160,7 +1214,7 @@ class QuickCommerceController(http.Controller):
     @api_endpoint
     def driver_blind_open(self, **kwargs):
         """يفتح حمولةَ عدٍّ على مستودعٍ اختاره المندوب."""
-        driver = _session_driver()
+        driver = _delivery_driver()
         _throttle('driver', 'blind-open-%s' % driver.id)
         data = _body_json()
         store_id = data.get('store_id')
@@ -1197,7 +1251,7 @@ class QuickCommerceController(http.Controller):
     @api_endpoint
     def driver_blind_outcome(self, **kwargs):
         """إقرارُ المندوب عن طرفٍ بعينه: سُلّم أو رجع للمستودع."""
-        driver = _session_driver()
+        driver = _delivery_driver()
         _throttle('driver', 'blind-outcome-%s' % driver.id)
         data = _body_json()
         try:
@@ -1253,7 +1307,7 @@ class QuickCommerceController(http.Controller):
         حين ينقطع الثاني. والمسح وحده لا يُغيّر شيئاً إن لم تكن
         الشحنة جاهزة للاستلام، فمسحُ التحقّق آمن.
         """
-        driver = _session_driver()
+        driver = _delivery_driver()
         _throttle('driver', 'scan-%s' % driver.id)
         data = _body_json()
         Order = request.env['quick.delivery.order'].sudo()
@@ -1362,7 +1416,7 @@ class QuickCommerceController(http.Controller):
                 readonly=False)
     @api_endpoint
     def driver_update_status(self, order_id, **kwargs):
-        driver = _session_driver()
+        driver = _delivery_driver()
         data = _body_json()
         order = _order_of_driver(driver, order_id)
         self._apply_driver_state(
@@ -1426,6 +1480,15 @@ class QuickCommerceController(http.Controller):
 
     def _write_driver_presence(self, driver, lat=None, lng=None,
                                set_status=None):
+        if driver.driver_kind == 'platform':
+            # لا وردية عندنا ولا إسناد: موقعُه لا يُسأل عنه ولا يُحفظ،
+            # فلا سببَ لتتبّع رجلٍ يعمل لمنصّةٍ أخرى.
+            if set_status == 'online':
+                raise BadRequest('حسابك لمندوب منصّات التوصيل - لا وردية '
+                                 'لطلبات الشركة عليه.', 403,
+                                 code='platform_courier')
+            lat = lng = None
+            set_status = None
         # تغييرُ الحالة يُكتب دائماً: هو سببُ النداء لا أثرُه.
         if set_status is None and not self._qd_presence_needs_write(
                 driver, lat, lng):

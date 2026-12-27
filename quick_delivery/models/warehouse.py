@@ -67,13 +67,61 @@ class QuickDeliveryDriverKind(models.Model):
     driver_kind = fields.Selection([
         ('instant', 'Instant delivery'),
         ('warehouse', 'Warehouse - route'),
+        ('platform', 'Delivery-platform courier'),
     ], string='Driver type', default='instant', required=True, index=True,
         help='A warehouse driver does not enter automatic dispatch: they take '
              'their load in the morning and are not interrupted by a store '
-             'order between two points.')
+             'order between two points. A delivery-platform courier works on '
+             'Keeta, Jahez or HungerStation: the app shows him his '
+             'performance and his requests, and no company order, parcel or '
+             'SIM ever reaches him.')
 
     load_ids = fields.One2many('quick.delivery.load', 'driver_id',
                                string='Loads')
+
+    def _qd_is_platform(self):
+        """مندوبُ منصّةٍ خارجية: أداؤه وطلباته فقط، ولا عملَ للشركة عنده."""
+        self.ensure_one()
+        return self.driver_kind == 'platform'
+
+    @api.model_create_multi
+    def create(self, vals_list):
+        """مندوبُ منصّاتٍ يُنشأ بلا وردية: لا إسنادَ عندنا ينتظره."""
+        for vals in vals_list:
+            if vals.get('driver_kind') == 'platform':
+                vals['driver_status'] = 'offline'
+        return super().create(vals_list)
+
+    def write(self, vals):
+        """تحويلُ المندوب إلى منصّةٍ يُطفئ ورديّته - ولا يتمّ وعليه عمل.
+
+        رجلٌ عليه طلبٌ حيّ أو شريحةٌ في عهدته يُحوَّل فيختفي ذلك من
+        شاشته: يبقى الطلبُ معلّقاً على من لا يراه، والشريحةُ بلا من
+        يُسأل عنها. فيُغلق ما عليه أولاً ثم يُحوَّل.
+        """
+        if vals.get('driver_kind') == 'platform':
+            moving = self.filtered(lambda rec: rec.driver_kind != 'platform')
+            for rec in moving:
+                if rec._qd_has_open_order():
+                    raise UserError(_(
+                        '%s has an open order. Close or reassign it before '
+                        'making him a delivery-platform courier.') % rec.name)
+                held = self.env['quick.delivery.sim'].sudo().search_count([
+                    ('driver_id', '=', rec.id), ('state', '=', 'with_driver')])
+                if held:
+                    raise UserError(_(
+                        '%(name)s still holds %(count)s SIM card(s). Take '
+                        'them back before making him a delivery-platform '
+                        'courier.') % {'name': rec.name, 'count': held})
+                if rec.cod_custody_balance > 0.005:
+                    raise UserError(_(
+                        '%(name)s still holds %(amount).2f SAR of cash on '
+                        'delivery. Settle it before making him a '
+                        'delivery-platform courier.')
+                        % {'name': rec.name,
+                           'amount': rec.cod_custody_balance})
+            vals = dict(vals, driver_status='offline')
+        return super().write(vals)
 
 
 class QuickDeliveryStoreProximity(models.Model):
@@ -154,6 +202,16 @@ class QuickDeliveryOrderWarehouse(models.Model):
         return super(QuickDeliveryOrderWarehouse,
                      self.filtered(lambda rec: not rec.is_warehouse)
                      ).auto_assign_nearest_driver(max_radius_km)
+
+    @api.constrains('driver_id')
+    def _check_driver_not_platform(self):
+        """الحارسُ الحقيقي خلف قيد الاختيار: الكتابةُ من كودٍ أو استيراد."""
+        for rec in self:
+            if rec.driver_id and rec.driver_id.driver_kind == 'platform':
+                raise ValidationError(_(
+                    '%s is a delivery-platform courier - company orders '
+                    'never reach his app. Pick a delivery driver.')
+                    % rec.driver_id.name)
 
     def _qd_driver_domain(self, refused):
         domain = super()._qd_driver_domain(refused)

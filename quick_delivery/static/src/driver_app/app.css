@@ -604,3 +604,35 @@ body.has-tabbar .qd-toast { bottom: calc(84px + env(safe-area-inset-bottom, 0));
 @media (prefers-reduced-motion: reduce) {
     .qd-tab svg { transition: none; }
 }
+
+/* ===== مندوب منصّات التوصيل ===== */
+/* لا وردية ولا محفظة ولا مسح ولا طلبات: كلُّ ذلك عملُ توصيل الشركة.
+   والإخفاءُ بالـCSS لا بكلِّ دالةِ عرض: دوالُّ التوصيل تُظهر عناصرها
+   وتُخفيها في كل استطلاع، وصنفٌ واحد على الشاشة يغلبها جميعاً. */
+#screen-app.is-platform .qd-delivery-only { display: none !important; }
+.qd-platform {
+    text-align: center;
+    padding: 22px 18px 18px;
+}
+.qd-platform__badge {
+    display: inline-block;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: #ecfeff;
+    color: #0e7490;
+    font-size: .78rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+}
+.qd-platform__title {
+    font-size: 1.05rem;
+    color: var(--text);
+    margin: 0 0 8px;
+}
+.qd-platform__hint {
+    margin: 0 0 16px;
+    font-size: .88rem;
+    line-height: 1.8;
+    color: var(--muted);
+}
+.qd-platform .qd-btn { width: 100%; }

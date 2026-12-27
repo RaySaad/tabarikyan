@@ -509,9 +509,12 @@ class QuickDeliveryOrder(models.Model):
     # (نطاق أوسع، أو مندوب إضافي، أو تنبيههم ليفتحوا التطبيق).
     dispatch_note = fields.Char(string='Reason no driver was assigned', readonly=True,
                                 copy=False)
+    # مندوبُ المنصّات لا يظهر في الاختيار: لا يرى طلبات الشركة على
+    # جواله، فإسنادُه بيدٍ يُعلّق الطلب على من لا يعلم به.
     driver_id = fields.Many2one('quick.delivery.driver',
                                 string='Assigned driver', index=True,
-                                ondelete='restrict')
+                                ondelete='restrict',
+                                domain=[('driver_kind', '!=', 'platform')])
     # قياس زمن الوصول: متى أُسند، ومتى علم به جوال المندوب فعلاً.
     # بلا هذين الرقمين يبقى السؤال "هل الإشعار يصل؟" رأياً يتبادله
     # الناس - ومعهما يصير جدولاً يُقرأ قبل شراء تطبيقٍ أصلي.

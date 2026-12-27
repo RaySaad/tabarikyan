@@ -11,8 +11,9 @@ from urllib.parse import quote
 from odoo import http
 from odoo.http import request, Response
 
-from .main import (BadRequest, _body_json, _json_response, _session_driver,
-                   _throttle, api_endpoint)
+from .main import (API_SECURITY_HEADERS, BadRequest, _body_json,
+                   _json_response, _session_driver, _throttle,
+                   _transport_headers, api_endpoint)
 
 # ملفُّ الردّ كشفٌ أو خطاب: صفحاتٌ معدودة. وما فوق هذا خطأُ رفعٍ لا
 # يُسحب على شبكة جوّال.
@@ -115,8 +116,7 @@ class QuickDeliveryDriverRequests(http.Controller):
         return Response(content, status=200, headers=[
             ('Content-Type', 'application/octet-stream'),
             ('Content-Disposition', _disposition(record)),
-            ('Cache-Control', 'no-store'),
-        ])
+        ] + API_SECURITY_HEADERS + _transport_headers())
 
 
 def _disposition(record):

@@ -478,7 +478,7 @@ class TestAccessRights(QuickDeliveryCommon):
     def test_driver_secrets_are_hidden_from_non_managers(self):
         """من يقرأ رمز الجلسة يدخل التطبيق باسم المندوب ويُغلق طلباته."""
         as_dispatcher = self.driver.with_user(self.dispatcher)
-        for secret in ('pin_hash', 'session_token', 'commission_per_order'):
+        for secret in ('pin_hash', 'session_token_hash', 'commission_per_order'):
             with self.assertRaises(AccessError):
                 as_dispatcher.read([secret])
 

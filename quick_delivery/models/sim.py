@@ -69,7 +69,8 @@ class QuickDeliverySim(models.Model):
         ('lost', 'Lost'),
     ], string='Status', default='in_stock', required=True, index=True)
     driver_id = fields.Many2one('quick.delivery.driver', string='Driver',
-                                index=True, ondelete='restrict', copy=False)
+                                index=True, ondelete='restrict', copy=False,
+                                domain=[('driver_kind', '!=', 'platform')])
     order_id = fields.Many2one('quick.delivery.order', string='Order',
                                readonly=True, copy=False, ondelete='restrict')
     customer_name = fields.Char(string='Delivered to',
@@ -107,6 +108,10 @@ class QuickDeliverySim(models.Model):
     # ------------------------------------------------------------------
     def _qd_issue_to(self, driver):
         """صرف الشريحة لمندوب - من المخزن أو ممن أُرجعت منه."""
+        if driver.driver_kind == 'platform':
+            raise UserError(_('%s is a delivery-platform courier - SIM cards '
+                              'are issued to company drivers only.')
+                            % driver.name)
         for rec in self:
             if rec.state in ('delivered', 'lost'):
                 raise UserError(_('SIM %(serial)s is in state "%(state)s" - '

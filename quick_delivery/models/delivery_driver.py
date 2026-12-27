@@ -11,6 +11,7 @@
 * **الدخول**: رمز بـ43 حرفاً لا يُكتب على جوال. هنا: جوال + رمز سري
   (PIN) مُعمّى، والخادم يُصدر رمز جلسة.
 """
+import hashlib
 import logging
 import re
 import secrets
@@ -42,6 +43,16 @@ WEAK_PINS = {
 
 # عمر جلسة التطبيق: وردية كاملة وزيادة، ثم إعادة دخول.
 SESSION_HOURS = 16
+
+
+def _token_digest(token):
+    """بصمةُ رمز الجلسة - وهي وحدها ما يُحفظ.
+
+    الرمزُ نفسه يعيش في جوال المندوب فقط. فنسخةٌ مسرّبة من قاعدة
+    البيانات أو نسخةٌ احتياطية في يدٍ غريبة لا تفتح جلسةَ أحد: البصمةُ
+    لا تُعكس، والرمزُ عشوائيٌّ بـ256 بتاً فلا يُخمَّن.
+    """
+    return hashlib.sha256((token or '').encode('utf-8')).hexdigest()
 MAX_PIN_ATTEMPTS = 5
 LOCK_MINUTES = 15
 
@@ -113,9 +124,11 @@ class QuickDeliveryDriver(models.Model):
         string='Has a PIN', compute='_compute_has_pin',
         search='_search_has_pin', compute_sudo=True,
         help='A driver with no PIN cannot sign in to the app.')
-    session_token = fields.Char(
-        string='Session token', copy=False, index=True,
-        groups='quick_delivery.group_qd_manager')
+    session_token_hash = fields.Char(
+        string='Session token digest', copy=False, index=True,
+        groups='quick_delivery.group_qd_manager',
+        help='SHA-256 of the session token. The token itself lives only on '
+             "the driver's phone.")
     session_expiry = fields.Datetime(
         string='Session expiry', copy=False,
         groups='quick_delivery.group_qd_manager')
@@ -168,7 +181,7 @@ class QuickDeliveryDriver(models.Model):
         'number must be unique.',
     )
     _session_token_uniq = models.Constraint(
-        'unique(session_token)',
+        'unique(session_token_hash)',
         'This session token is already in use by another driver.',
     )
 
@@ -249,7 +262,7 @@ class QuickDeliveryDriver(models.Model):
                 'pin_hash': PIN_CRYPT_CONTEXT.hash(value),
                 # رمز جديد يُنهي الجلسات القائمة: من يُغيَّر رمزه يُخرج
                 # من كل جهاز، وإلا بقي الجهاز المفقود داخلاً.
-                'session_token': False,
+                'session_token_hash': False,
                 'session_expiry': False,
                 'login_fail_count': 0,
                 'login_locked_until': False,
@@ -357,7 +370,7 @@ class QuickDeliveryDriver(models.Model):
         self.ensure_one()
         token = secrets.token_urlsafe(32)
         self.sudo().write({
-            'session_token': token,
+            'session_token_hash': _token_digest(token),
             'session_expiry': (fields.Datetime.now()
                                + timedelta(hours=SESSION_HOURS)),
             'session_device': (device or '')[:120],
@@ -368,7 +381,8 @@ class QuickDeliveryDriver(models.Model):
         return token
 
     def _qd_close_session(self):
-        self.sudo().write({'session_token': False, 'session_expiry': False})
+        self.sudo().write({'session_token_hash': False,
+                           'session_expiry': False})
 
     @api.model
     def _qd_driver_from_session(self, token):
@@ -379,7 +393,8 @@ class QuickDeliveryDriver(models.Model):
         token = (token or '').strip()
         if not token:
             return self.browse()
-        driver = self.sudo().search([('session_token', '=', token)], limit=1)
+        driver = self.sudo().search(
+            [('session_token_hash', '=', _token_digest(token))], limit=1)
         if not driver:
             return self.browse()
         if not driver.session_expiry \
