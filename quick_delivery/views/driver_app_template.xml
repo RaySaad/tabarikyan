@@ -30,6 +30,8 @@
                   t-attf-href="/quick_delivery/static/src/driver_app/app.css?v={{ asset_version }}"/>
             <link rel="stylesheet"
                   t-attf-href="/quick_delivery/static/src/driver_app/requests.css?v={{ asset_version }}"/>
+            <link rel="stylesheet"
+                  t-attf-href="/quick_delivery/static/src/driver_app/profile.css?v={{ asset_version }}"/>
         </head>
         <body>
             <!-- ================= شاشة الدخول ================= -->
@@ -68,6 +70,18 @@
 
                         <button id="loginBtn" class="qd-btn qd-btn--primary"
                                 type="button">دخول</button>
+
+                        <!-- يظهر على الجهاز الذي فُعّلت عليه البصمة وحده. -->
+                        <button id="passkeyLoginBtn" class="qd-btn qd-btn--ghost qd-passkey-btn hidden"
+                                type="button">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="1.8" stroke-linecap="round"
+                                 stroke-linejoin="round" aria-hidden="true">
+                                <path d="M12 11v3M8.5 8.5a5 5 0 0 1 8 2.5c.3 2 .1 4-.6 6M7 12c0 2.5-.5 4.5-1.5 6M12 7a5 5 0 0 0-5 5"/>
+                                <path d="M15 14c0 2-.4 3.8-1.2 5.4M9.6 14.5c0 1.8-.4 3.4-1.1 4.8"/>
+                            </svg>
+                            <span>الدخول بالبصمة أو الوجه</span>
+                        </button>
                     </div>
 
                     <p class="qd-login__help">
@@ -478,6 +492,10 @@
                 <section id="tabRequests" class="qd-tabpane qr hidden"
                          aria-labelledby="qrTitle"></section>
 
+                <!-- «ملفي»: تُرسم من profile.js، وجسرُ الموظفين يُضيف
+                     إليها الوثائقَ ومسيّرَ الراتب. -->
+                <section id="tabProfile" class="qd-tabpane qp hidden"></section>
+
                 <nav id="tabBar" class="qd-tabbar hidden"
                      aria-label="التنقل بين الشاشات"></nav>
             </div>
@@ -488,6 +506,8 @@
                     t-attf-src="/quick_delivery/static/src/driver_app/app.js?v={{ asset_version }}"></script>
             <script type="text/javascript"
                     t-attf-src="/quick_delivery/static/src/driver_app/requests.js?v={{ asset_version }}"></script>
+            <script type="text/javascript"
+                    t-attf-src="/quick_delivery/static/src/driver_app/profile.js?v={{ asset_version }}"></script>
         </body>
         </html>
     </template>

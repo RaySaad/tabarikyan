@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_qd_driver_document_list" model="ir.ui.view">
+        <field name="name">qd.driver.document.list</field>
+        <field name="model">qd.driver.document</field>
+        <field name="arch" type="xml">
+            <list string="وثائق المناديب"
+                  decoration-danger="status == 'expired'"
+                  decoration-warning="status == 'expiring'"
+                  decoration-info="has_pending">
+                <field name="driver_id"/>
+                <field name="doc_type"/>
+                <field name="number" optional="show"/>
+                <field name="expiry_date"/>
+                <field name="days_left" optional="show"/>
+                <field name="status" widget="badge"
+                       decoration-danger="status == 'expired'"
+                       decoration-warning="status == 'expiring'"
+                       decoration-success="status == 'valid'"/>
+                <field name="has_pending" widget="boolean_toggle" readonly="1"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_qd_driver_document_form" model="ir.ui.view">
+        <field name="name">qd.driver.document.form</field>
+        <field name="model">qd.driver.document</field>
+        <field name="arch" type="xml">
+            <form string="وثيقة المندوب">
+                <header>
+                    <button name="action_approve_renewal" type="object"
+                            string="اعتماد النسخة المرفوعة" class="btn-primary"
+                            invisible="not has_pending"/>
+                    <button name="action_reject_renewal" type="object"
+                            string="رفض النسخة المرفوعة"
+                            invisible="not has_pending"/>
+                    <field name="status" widget="statusbar"
+                           statusbar_visible="valid,expiring,expired"/>
+                </header>
+                <sheet>
+                    <div class="alert alert-info" role="alert"
+                         invisible="not has_pending">
+                        رفع المندوب نسخةً مجدّدة من تطبيقه - راجعها ثم اعتمدها
+                        أو ارفضها مع السبب.
+                    </div>
+                    <group>
+                        <group>
+                            <field name="driver_id"/>
+                            <field name="employee_id" readonly="1"/>
+                            <field name="doc_type"/>
+                            <field name="number"/>
+                        </group>
+                        <group>
+                            <field name="expiry_date"/>
+                            <field name="days_left" invisible="not expiry_date"/>
+                            <field name="file" filename="file_name"/>
+                            <field name="file_name" invisible="1"/>
+                        </group>
+                    </group>
+                    <group string="النسخة المرفوعة من التطبيق"
+                           invisible="not has_pending">
+                        <group>
+                            <field name="pending_file" filename="pending_file_name"
+                                   widget="image" options="{'size': [0, 320]}"
+                                   readonly="1"/>
+                            <field name="pending_file_name" invisible="1"/>
+                        </group>
+                        <group>
+                            <field name="pending_number" readonly="1"/>
+                            <field name="pending_expiry" readonly="1"/>
+                            <field name="pending_at"/>
+                            <field name="reject_reason"
+                                   placeholder="يُكتب قبل الرفض ويصل المندوب"/>
+                            <field name="has_pending" invisible="1"/>
+                        </group>
+                    </group>
+                    <field name="notes" placeholder="ملاحظات"/>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_qd_driver_document_search" model="ir.ui.view">
+        <field name="name">qd.driver.document.search</field>
+        <field name="model">qd.driver.document</field>
+        <field name="arch" type="xml">
+            <search string="وثائق المناديب">
+                <field name="driver_id"/>
+                <field name="number"/>
+                <filter name="filter_pending" string="بانتظار الاعتماد"
+                        domain="[('has_pending', '=', True)]"/>
+                <filter name="filter_expiring" string="تنتهي خلال شهر"
+                        domain="[('status', '=', 'expiring')]"/>
+                <filter name="filter_expired" string="منتهية"
+                        domain="[('status', '=', 'expired')]"/>
+                <separator/>
+                <filter name="group_type" string="النوع"
+                        context="{'group_by': 'doc_type'}"/>
+                <filter name="group_driver" string="المندوب"
+                        context="{'group_by': 'driver_id'}"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_qd_driver_documents" model="ir.actions.act_window">
+        <field name="name">وثائق المناديب</field>
+        <field name="res_model">qd.driver.document</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_filter_pending': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">
+                سجّل وثائق المناديب وتواريخ انتهائها
+            </p>
+            <p>يصل المندوبَ تنبيهٌ قبل الانتهاء بشهر وأسبوعين وأسبوع ويوم،
+               ويرفع النسخة المجدّدة من تطبيقه فتُعتمد هنا.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_qd_driver_documents" name="وثائق المناديب"
+              parent="quick_delivery.menu_quick_drivers_section"
+              action="action_qd_driver_documents" sequence="2"
+              groups="quick_delivery.group_qd_manager,hr.group_hr_user"/>
+
+    <!-- زرٌّ في بطاقة المندوب -->
+    <record id="view_qd_driver_form_documents" model="ir.ui.view">
+        <field name="name">quick.delivery.driver.form.documents</field>
+        <field name="model">quick.delivery.driver</field>
+        <field name="inherit_id" ref="quick_delivery.view_qd_driver_form_requests"/>
+        <field name="arch" type="xml">
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_qd_open_documents" type="object"
+                        class="oe_stat_button" icon="fa-id-card"
+                        groups="quick_delivery.group_qd_manager,hr.group_hr_user">
+                    <field name="document_alert_count" widget="statinfo"
+                           string="وثائق تنتهي"/>
+                </button>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="ir_cron_qd_document_alerts" model="ir.cron">
+        <field name="name">المناديب: تنبيهات انتهاء الوثائق</field>
+        <field name="model_id" ref="model_qd_driver_document"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_qd_document_alerts()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

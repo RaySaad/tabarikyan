@@ -6,11 +6,19 @@
 """
 from odoo import http, _
 from odoo.exceptions import UserError, ValidationError
+from odoo.http import Response
 
 from odoo.addons.quick_delivery.controllers.main import (
-    BadRequest, _body_json, _json_response, _session_driver, _throttle,
-    api_endpoint,
+    API_SECURITY_HEADERS, BadRequest, _body_json, _json_response,
+    _session_driver, _throttle, _transport_headers, api_endpoint,
 )
+
+
+def _file_response(content, mime, filename):
+    return Response(content, status=200, headers=[
+        ('Content-Type', mime or 'application/octet-stream'),
+        ('Content-Disposition', 'inline; filename="%s"' % filename),
+    ] + API_SECURITY_HEADERS + _transport_headers())
 
 
 class QuickDeliveryDriverHr(http.Controller):
@@ -71,3 +79,72 @@ class QuickDeliveryDriverHr(http.Controller):
         _throttle('driver', 'kpi-%s' % driver.id)
         return _json_response(dict(driver._qd_kpi_summary(),
                                    status='success'))
+
+    # ------------------------------------------------------------------
+    # وثائقي
+    # ------------------------------------------------------------------
+    @http.route('/api/v1/driver/documents', type='http', auth='none',
+                methods=['POST'], csrf=False, save_session=False,
+                readonly=False)
+    @api_endpoint
+    def driver_documents(self, **kwargs):
+        driver = _session_driver()
+        _throttle('driver', 'docs-%s' % driver.id)
+        return _json_response(dict(driver._qd_documents_payload(),
+                                   status='success'))
+
+    @http.route('/api/v1/driver/documents/upload', type='http', auth='none',
+                methods=['POST'], csrf=False, save_session=False,
+                readonly=False)
+    @api_endpoint
+    def driver_document_upload(self, **kwargs):
+        driver = _session_driver()
+        # كلُّ رفعٍ نشاطٌ في صندوق موظّف: الحدُّ الضيّق.
+        _throttle('login', 'doc-up-%s' % driver.id)
+        try:
+            driver._qd_upload_document(_body_json())
+        except (UserError, ValidationError) as error:
+            raise BadRequest(error.args[0] if error.args
+                             else _('تعذّر رفع الوثيقة.'), 400)
+        return _json_response(dict(
+            driver._qd_documents_payload(), status='success',
+            message=_('رُفعت الوثيقة، وتُعتمد بعد مراجعة الموارد البشرية.')))
+
+    @http.route('/api/v1/driver/documents/<int:doc_id>/file', type='http',
+                auth='none', methods=['POST'], csrf=False,
+                save_session=False, readonly=False)
+    @api_endpoint
+    def driver_document_file(self, doc_id, **kwargs):
+        driver = _session_driver()
+        _throttle('driver', 'docs-%s' % driver.id)
+        content, mime = driver._qd_document_file(doc_id)
+        if not content:
+            raise BadRequest('No file', 404)
+        ext = 'pdf' if mime == 'application/pdf' else 'jpg'
+        return _file_response(content, mime, 'document-%s.%s' % (doc_id, ext))
+
+    # ------------------------------------------------------------------
+    # مسيّر الراتب
+    # ------------------------------------------------------------------
+    @http.route('/api/v1/driver/payslips', type='http', auth='none',
+                methods=['POST'], csrf=False, save_session=False,
+                readonly=False)
+    @api_endpoint
+    def driver_payslips(self, **kwargs):
+        driver = _session_driver()
+        _throttle('driver', 'slips-%s' % driver.id)
+        return _json_response(dict(driver._qd_payslips_payload(),
+                                   status='success'))
+
+    @http.route('/api/v1/driver/payslips/<int:slip_id>/pdf', type='http',
+                auth='none', methods=['POST'], csrf=False,
+                save_session=False, readonly=False)
+    @api_endpoint
+    def driver_payslip_pdf(self, slip_id, **kwargs):
+        driver = _session_driver()
+        _throttle('driver', 'slips-%s' % driver.id)
+        content = driver._qd_payslip_pdf(slip_id)
+        if not content:
+            raise BadRequest('No payslip', 404)
+        return _file_response(content, 'application/pdf',
+                              'payslip-%s.pdf' % slip_id)

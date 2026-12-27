@@ -61,58 +61,152 @@ def _blind_line_payload(line):
     }
 
 
+# أنواعُ العمل وما يُسمّى به المندوبُ في القوائم إن انفرد بواحد.
+WORK_FIELDS = ('work_instant', 'work_parcels', 'work_sims', 'work_platforms')
+KIND_OF_WORK = {
+    'work_instant': 'instant',
+    'work_parcels': 'warehouse',
+    'work_sims': 'sims',
+    'work_platforms': 'platform',
+}
+# ما يعمل به للشركة نفسها: ما سواه (المنصّات) لا يصله منّا طلبٌ ولا عهدة.
+COMPANY_WORK = ('work_instant', 'work_parcels', 'work_sims')
+
+
 class QuickDeliveryDriverKind(models.Model):
+    """أنواعُ عمل المندوب - وقد تجتمع.
+
+    كان نوعاً واحداً يُختار: فوري أو مستودع أو منصّات. والواقع أن رجلاً
+    واحداً يوصّل طروداً وشرائح معاً، أو يعمل لكيتا ويحمل شرائح، أو يأخذ
+    طلبات الفوري وحمولةً معها. فكلُّ نوعٍ مربّعٌ يُعلَّم وحده، والتطبيقُ
+    يُظهر له مجموعَ ما عُلِّم.
+    """
     _inherit = 'quick.delivery.driver'
+
+    work_instant = fields.Boolean(
+        string='Instant delivery', default=True,
+        help='Enters automatic dispatch for store orders while on shift.')
+    work_parcels = fields.Boolean(
+        string='Parcels (warehouse route)',
+        help='Takes loads from our warehouse or a merchant warehouse and '
+             'delivers them on a route.')
+    work_sims = fields.Boolean(
+        string='SIM cards',
+        help='Holds SIM cards in custody and receives SIM delivery orders.')
+    work_platforms = fields.Boolean(
+        string='Delivery platforms',
+        help='Works on Keeta, Jahez or HungerStation: his performance comes '
+             'from the KPI app.')
 
     driver_kind = fields.Selection([
         ('instant', 'Instant delivery'),
         ('warehouse', 'Warehouse - route'),
+        ('sims', 'SIM cards'),
         ('platform', 'Delivery-platform courier'),
-    ], string='Driver type', default='instant', required=True, index=True,
-        help='A warehouse driver does not enter automatic dispatch: they take '
-             'their load in the morning and are not interrupted by a store '
-             'order between two points. A delivery-platform courier works on '
-             'Keeta, Jahez or HungerStation: the app shows him his '
-             'performance and his requests, and no company order, parcel or '
-             'SIM ever reaches him.')
+        ('mixed', 'Mixed'),
+    ], string='Driver type', compute='_compute_driver_kind',
+        store=True, readonly=False, index=True,
+        help='A summary of the work types ticked below. A driver who does '
+             'more than one kind of work is "Mixed".')
 
     load_ids = fields.One2many('quick.delivery.load', 'driver_id',
                                string='Loads')
 
-    def _qd_is_platform(self):
-        """مندوبُ منصّةٍ خارجية: أداؤه وطلباته فقط، ولا عملَ للشركة عنده."""
+    @api.depends(*WORK_FIELDS)
+    def _compute_driver_kind(self):
+        for rec in self:
+            ticked = [name for name in WORK_FIELDS if rec[name]]
+            if len(ticked) == 1:
+                rec.driver_kind = KIND_OF_WORK[ticked[0]]
+            elif ticked:
+                rec.driver_kind = 'mixed'
+            else:
+                rec.driver_kind = False
+
+    @api.model
+    def _qd_kind_to_work(self, vals):
+        """اختيارُ نوعٍ واحد يُعلّم مربّعه وحده - و"مختلط" لا يمسّ شيئاً.
+
+        يُترجَم في القيم قبل الكتابة لا في دالةٍ عكسية: تعليمُ مربّعٍ يُعيد
+        حسابَ النوع نفسه، فيضيع النوعُ المختار في منتصف الطريق.
+        """
+        chosen = vals.get('driver_kind')
+        if chosen in KIND_OF_WORK.values():
+            vals = dict(vals)
+            vals.pop('driver_kind')
+            for name, kind in KIND_OF_WORK.items():
+                vals[name] = kind == chosen
+        elif 'driver_kind' in vals:
+            vals = dict(vals)
+            vals.pop('driver_kind')
+        return vals
+
+    @api.constrains(*WORK_FIELDS)
+    def _check_some_work(self):
+        for rec in self:
+            if not any(rec[name] for name in WORK_FIELDS):
+                raise ValidationError(_(
+                    'Tick at least one work type for %s.') % rec.name)
+
+    def _qd_company_work(self):
+        """هل يعمل للشركة نفسها (فوري أو طرود أو شرائح)؟"""
         self.ensure_one()
-        return self.driver_kind == 'platform'
+        return any(self[name] for name in COMPANY_WORK)
+
+    def _qd_is_platform(self):
+        """مندوبُ منصّاتٍ فقط: أداؤه وطلباته، ولا عملَ للشركة عنده."""
+        self.ensure_one()
+        return not self._qd_company_work()
+
+    def _qd_work_payload(self):
+        self.ensure_one()
+        return {
+            'instant': self.work_instant,
+            'parcels': self.work_parcels,
+            'sims': self.work_sims,
+            'platforms': self.work_platforms,
+        }
 
     @api.model_create_multi
     def create(self, vals_list):
-        """مندوبُ منصّاتٍ يُنشأ بلا وردية: لا إسنادَ عندنا ينتظره."""
-        for vals in vals_list:
-            if vals.get('driver_kind') == 'platform':
-                vals['driver_status'] = 'offline'
-        return super().create(vals_list)
+        vals_list = [self._qd_kind_to_work(vals) for vals in vals_list]
+        records = super().create(vals_list)
+        # مندوبُ منصّاتٍ فقط يُنشأ بلا وردية: لا إسنادَ عندنا ينتظره.
+        idle = records.filtered(
+            lambda rec: rec._qd_is_platform() and rec.driver_status != 'offline')
+        if idle:
+            idle.write({'driver_status': 'offline'})
+        return records
 
     def write(self, vals):
-        """تحويلُ المندوب إلى منصّةٍ يُطفئ ورديّته - ولا يتمّ وعليه عمل.
+        """رفعُ نوعِ عملٍ عن مندوبٍ وعليه منه شيءٌ - لا يتمّ.
 
-        رجلٌ عليه طلبٌ حيّ أو شريحةٌ في عهدته يُحوَّل فيختفي ذلك من
-        شاشته: يبقى الطلبُ معلّقاً على من لا يراه، والشريحةُ بلا من
-        يُسأل عنها. فيُغلق ما عليه أولاً ثم يُحوَّل.
+        رجلٌ تُرفع عنه الشرائحُ وفي عهدته شرائح، أو يُترك للمنصّات وعليه
+        طلبٌ حيّ أو مالُ تحصيل: يختفي ذلك من شاشته ويبقى معلّقاً على من
+        لا يراه. فيُغلق ما عليه أولاً ثم يُغيََّر.
         """
-        if vals.get('driver_kind') == 'platform':
-            moving = self.filtered(lambda rec: rec.driver_kind != 'platform')
-            for rec in moving:
+        if not (set(vals) & (set(WORK_FIELDS) | {'driver_kind'})):
+            return super().write(vals)
+        vals = self._qd_kind_to_work(vals)
+        before = {rec.id: (rec.work_sims, rec._qd_company_work())
+                  for rec in self}
+        result = super().write(vals)
+        Sim = self.env['quick.delivery.sim'].sudo()
+        for rec in self:
+            had_sims, had_company = before[rec.id]
+            if had_sims and not rec.work_sims:
+                held = Sim.search_count([('driver_id', '=', rec.id),
+                                         ('state', '=', 'with_driver')])
+                if held:
+                    raise UserError(_(
+                        '%(name)s still holds %(count)s SIM card(s). Take '
+                        'them back before removing SIM cards from his work.')
+                        % {'name': rec.name, 'count': held})
+            if had_company and not rec._qd_company_work():
                 if rec._qd_has_open_order():
                     raise UserError(_(
                         '%s has an open order. Close or reassign it before '
                         'making him a delivery-platform courier.') % rec.name)
-                held = self.env['quick.delivery.sim'].sudo().search_count([
-                    ('driver_id', '=', rec.id), ('state', '=', 'with_driver')])
-                if held:
-                    raise UserError(_(
-                        '%(name)s still holds %(count)s SIM card(s). Take '
-                        'them back before making him a delivery-platform '
-                        'courier.') % {'name': rec.name, 'count': held})
                 if rec.cod_custody_balance > 0.005:
                     raise UserError(_(
                         '%(name)s still holds %(amount).2f SAR of cash on '
@@ -120,8 +214,10 @@ class QuickDeliveryDriverKind(models.Model):
                         'delivery-platform courier.')
                         % {'name': rec.name,
                            'amount': rec.cod_custody_balance})
-            vals = dict(vals, driver_status='offline')
-        return super().write(vals)
+                if rec.driver_status != 'offline':
+                    super(QuickDeliveryDriverKind, rec).write(
+                        {'driver_status': 'offline'})
+        return result
 
 
 class QuickDeliveryStoreProximity(models.Model):
@@ -207,7 +303,7 @@ class QuickDeliveryOrderWarehouse(models.Model):
     def _check_driver_not_platform(self):
         """الحارسُ الحقيقي خلف قيد الاختيار: الكتابةُ من كودٍ أو استيراد."""
         for rec in self:
-            if rec.driver_id and rec.driver_id.driver_kind == 'platform':
+            if rec.driver_id and rec.driver_id._qd_is_platform():
                 raise ValidationError(_(
                     '%s is a delivery-platform courier - company orders '
                     'never reach his app. Pick a delivery driver.')
@@ -215,8 +311,11 @@ class QuickDeliveryOrderWarehouse(models.Model):
 
     def _qd_driver_domain(self, refused):
         domain = super()._qd_driver_domain(refused)
-        # مندوب المستودع خارج أسطول الفوري: حمولتُه تشغله اليوم كلّه.
-        return domain + [('driver_kind', '=', 'instant')]
+        # طلبُ شريحةٍ لمن يحمل الشرائح، وطلبُ الفرع لمن يعمل في الفوري.
+        # ومندوبُ الطرود وحدها خارج الإسناد: حمولتُه تشغله اليوم كلّه.
+        if self.origin_type == 'driver_stock':
+            return domain + [('work_sims', '=', True)]
+        return domain + [('work_instant', '=', True)]
 
     # ------------------------------------------ الأخذ بمسحة المندوب
     @api.model
@@ -259,7 +358,7 @@ class QuickDeliveryOrderWarehouse(models.Model):
         تحرسهما جميعاً.
         """
         self.ensure_one()
-        if driver.driver_kind != 'warehouse':
+        if not driver.work_parcels:
             # مندوبُ الفوري لو أخذ عشرين طرفاً سقط من أسطول الإسناد
             # صامتاً، ولا تعرف غرفةُ العمليات لمَ جفَّت الخريطة.
             raise ScanError(_('Your account is an instant-delivery driver, '
@@ -320,7 +419,7 @@ class QuickDeliveryLoad(models.Model):
     driver_id = fields.Many2one(
         'quick.delivery.driver', string='Driver', required=True,
         index=True, ondelete='restrict',
-        domain=[('driver_kind', '=', 'warehouse')])
+        domain=[('work_parcels', '=', True)])
     date = fields.Date(string='Date', required=True,
                        default=fields.Date.context_today, index=True)
     state = fields.Selection([
@@ -422,7 +521,7 @@ class QuickDeliveryLoad(models.Model):
         **صامتةً**: لا خطأ، ولا سطرَ سجل، وطرودٌ في يده لا يراها.
         """
         for rec in self:
-            if rec.driver_id and rec.driver_id.driver_kind != 'warehouse':
+            if rec.driver_id and not rec.driver_id.work_parcels:
                 raise ValidationError(_('"%s" is an instant-delivery driver: '
                                         'a load is for a warehouse driver '
                                         'only. Change their account kind '
@@ -521,7 +620,7 @@ class QuickDeliveryLoad(models.Model):
     def _qd_open_blind_load(self, driver, store, lat=None, lng=None,
                             accuracy=None, fix_age=None):
         """يفتح حمولةَ عدٍّ على مستودعٍ بعينه."""
-        if driver.driver_kind != 'warehouse':
+        if not driver.work_parcels:
             raise ScanError(_('Your account is an instant-delivery driver, '
                               'not a warehouse driver. Check with the ops '
                               'room to have your account kind changed.'),

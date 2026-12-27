@@ -1,0 +1,78 @@
+/* «ملفي» - بياناته وأقسامه والدخول بالبصمة. */
+.qp {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 18px 16px 24px;
+}
+.qp-title {
+    margin: 0 0 14px;
+    font-size: 1.35rem;
+    font-weight: 800;
+    color: var(--ink);
+}
+.qp .qd-card { margin-bottom: 14px; }
+
+/* الرأس */
+.qp-head {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+}
+.qp-avatar {
+    flex: 0 0 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: var(--ink);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    font-weight: 800;
+}
+.qp-head__info { min-width: 0; }
+.qp-head__name { font-weight: 800; font-size: 1.05rem; color: var(--text); }
+.qp-head__phone,
+.qp-head__plate { color: var(--muted); font-size: .85rem; margin-top: 2px; }
+.qp-head__phone { direction: ltr; text-align: end; }
+.qp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.qp-chip {
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--blue-soft);
+    color: var(--blue);
+    font-size: .75rem;
+    font-weight: 700;
+}
+
+/* البطاقات */
+.qp-card__top { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
+.qp-card__title { margin: 0; font-size: 1rem; color: var(--text); }
+.qp-icon {
+    flex: 0 0 40px;
+    height: 40px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.qp-icon svg { width: 22px; height: 22px; }
+.qp-icon.tone-green { background: var(--green-soft); color: var(--green); }
+.qp-icon.tone-blue { background: var(--blue-soft); color: var(--blue); }
+.qp-icon.tone-amber { background: var(--amber-soft); color: var(--amber); }
+.qp-hint { margin: 0 0 12px; color: var(--muted); font-size: .88rem; line-height: 1.7; }
+.qp-warn { margin: 0; color: var(--amber); font-size: .88rem; line-height: 1.7; }
+.qp-ok { color: var(--green); font-size: .8rem; font-weight: 700; margin-top: 2px; }
+.qp-card .qd-btn { width: 100%; margin-bottom: 0; }
+.qp-error { text-align: center; width: 100%; color: var(--muted); }
+
+/* زرّ البصمة في شاشة الدخول */
+.qd-passkey-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 10px !important;
+}
+.qd-passkey-btn.hidden { display: none; }
+.qd-passkey-btn svg { width: 22px; height: 22px; }

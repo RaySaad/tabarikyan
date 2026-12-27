@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'التوصيل الفوري: ربط المندوبين بالموظفين والأسطول',
-    'version': '19.0.3.0.0',
+    'version': '19.0.4.0.0',
     'author': 'Tabarikyan',
     'category': 'Operations/Logistics',
     'summary': 'يربط مندوب التوصيل بملف الموظف وبمركبة الأسطول، ويُتيح له الإجازة من رصيده ويعرض أداءه من مؤشرات المناديب',
@@ -28,6 +28,7 @@
         'views/driver_link_views.xml',
         'data/leave_data.xml',
         'views/driver_app_kpi.xml',
+        'views/driver_document_views.xml',
     ],
     'installable': True,
     'application': False,

@@ -65,7 +65,8 @@ class TestPlatformCourierModel(QuickDeliveryCommon):
 
     def test_a_driver_holding_sims_is_not_switched(self):
         courier = self.Driver.create({
-            'name': 'مندوب شرائح', 'phone': '0557770003', 'pin': '7391'})
+            'name': 'مندوب شرائح', 'phone': '0557770003', 'pin': '7391',
+            'work_sims': True})
         sim = self.env['quick.delivery.sim'].create({
             'serial': '8966000000000777', 'operator_id': self.operator.id})
         sim._qd_issue_to(courier)
@@ -88,6 +89,70 @@ class TestPlatformCourierModel(QuickDeliveryCommon):
         with self.assertRaises(UserError):
             Request._qd_create_from_app(self.platform,
                                         {'type': 'sim', 'quantity': 5})
+
+    # --------------------------------------------------- المختلط
+    def test_work_types_combine_and_the_summary_follows(self):
+        both = self.Driver.create({
+            'name': 'طرود وشرائح', 'phone': '0557770004', 'pin': '7391',
+            'work_instant': False, 'work_parcels': True, 'work_sims': True})
+        self.assertEqual(both.driver_kind, 'mixed')
+        both.write({'work_sims': False})
+        self.assertEqual(both.driver_kind, 'warehouse')
+        both.driver_kind = 'instant'
+        self.assertTrue(both.work_instant)
+        self.assertFalse(both.work_parcels)
+
+    def test_at_least_one_work_type_is_required(self):
+        with self.assertRaises(ValidationError):
+            self.Driver.create({
+                'name': 'بلا عمل', 'phone': '0557770005', 'pin': '7391',
+                'work_instant': False})
+
+    def test_a_platform_courier_who_carries_sims(self):
+        """منصّاتٌ وشرائح: تصله طلباتُ الشرائح وحدها لا طلباتُ الفروع."""
+        mixed = self.Driver.create({
+            'name': 'كيتا وشرائح', 'phone': '0557770006', 'pin': '7391',
+            'work_instant': False, 'work_platforms': True, 'work_sims': True,
+            'driver_status': 'online',
+            'current_lat': 24.7101, 'current_lng': 46.6701})
+        self.assertFalse(mixed._qd_is_platform())
+        self.assertEqual(mixed.driver_status, 'online')
+        sim = self.env['quick.delivery.sim'].create({
+            'serial': '8966000000000779', 'operator_id': self.operator.id})
+        sim._qd_issue_to(mixed)
+        store_order = self._order(merchant_order_id='MIX-1')
+        self.assertNotIn(mixed, self.Driver.sudo().search(
+            store_order._qd_driver_domain(self.Driver.browse())))
+        sim_order = self._order(merchant_order_id='MIX-2',
+                                origin_type='driver_stock',
+                                sim_operator_id=self.operator.id)
+        # الوحيدُ الذي يحمل الشريحة: إمّا أُسند إليه فوراً أو هو مرشَّح.
+        self.assertTrue(
+            sim_order.driver_id == mixed
+            or mixed in self.Driver.sudo().search(
+                sim_order._qd_driver_domain(self.Driver.browse())))
+        self.assertNotEqual(store_order.driver_id, mixed)
+        Request = self.env['quick.delivery.driver.request']
+        self.assertIn('sim', [row['code'] for row
+                              in Request._qd_app_types(mixed)])
+
+    def test_sims_cannot_be_unticked_while_held(self):
+        courier = self.Driver.create({
+            'name': 'يحمل شرائح', 'phone': '0557770007', 'pin': '7391',
+            'work_sims': True})
+        sim = self.env['quick.delivery.sim'].create({
+            'serial': '8966000000000780', 'operator_id': self.operator.id})
+        sim._qd_issue_to(courier)
+        with self.assertRaises(UserError):
+            courier.write({'work_sims': False})
+
+    def test_a_sim_is_issued_only_to_a_sim_carrier(self):
+        sim = self.env['quick.delivery.sim'].create({
+            'serial': '8966000000000781', 'operator_id': self.operator.id})
+        instant_only = self.Driver.create({
+            'name': 'فوري فقط', 'phone': '0557770008', 'pin': '7391'})
+        with self.assertRaises(UserError):
+            sim._qd_issue_to(instant_only)
 
     def test_the_session_token_is_stored_as_a_digest(self):
         token = self.driver._qd_open_session('test')
@@ -156,6 +221,25 @@ class TestPlatformCourierApi(HttpCase):
         self.assertNotIn('sim', [row['code'] for row in listed['types']])
         refused = self._post(NEW_URL, {'type': 'sim', 'quantity': 3}, token)
         self.assertNotEqual(refused.status_code, 200)
+
+    def test_the_app_receives_his_work_types(self):
+        Driver = self.env['quick.delivery.driver']
+        Driver.create({
+            'name': 'مختلط HTTP', 'phone': '0557770103', 'pin': '8264',
+            'work_instant': False, 'work_platforms': True,
+            'work_sims': True})
+        self.env.cr.flush()
+        login = self._login('0557770103')
+        self.assertEqual(login['driver']['kind'], 'mixed')
+        self.assertEqual(login['driver']['work'], {
+            'instant': False, 'parcels': False, 'sims': True,
+            'platforms': True})
+        state = self._post(STATE_URL, {'set_status': 'online',
+                                       'lat': 24.71, 'lng': 46.67},
+                           login['token'])
+        self.assertEqual(state.status_code, 200, state.text)
+        self.assertEqual(state.json()['driver_status'], 'online')
+        self.assertTrue(state.json()['work']['sims'])
 
     def test_api_replies_are_never_cached(self):
         token = self._login('0557770102')['token']

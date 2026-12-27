@@ -234,7 +234,7 @@ def _delivery_driver():
     والتطبيقُ عميلٌ لا يُوثق به: الرفضُ هنا لا في الشاشة وحدها.
     """
     driver = _session_driver()
-    if driver.driver_kind == 'platform':
+    if driver._qd_is_platform():
         raise BadRequest('هذا الحساب لمندوب منصّات التوصيل - لا تصله طلبات '
                          'الشركة ولا طرودها ولا شرائحها.', 403,
                          code='platform_courier')
@@ -1029,6 +1029,7 @@ class QuickCommerceController(http.Controller):
                 'name': driver.name,
                 'status': driver.driver_status,
                 'kind': driver.driver_kind,
+                'work': driver._qd_work_payload(),
             },
         })
 
@@ -1480,7 +1481,7 @@ class QuickCommerceController(http.Controller):
 
     def _write_driver_presence(self, driver, lat=None, lng=None,
                                set_status=None):
-        if driver.driver_kind == 'platform':
+        if driver._qd_is_platform():
             # لا وردية عندنا ولا إسناد: موقعُه لا يُسأل عنه ولا يُحفظ،
             # فلا سببَ لتتبّع رجلٍ يعمل لمنصّةٍ أخرى.
             if set_status == 'online':
@@ -1519,7 +1520,7 @@ class QuickCommerceController(http.Controller):
         self._write_driver_presence(driver, lat, lng, set_status)
         Order = request.env['quick.delivery.order'].sudo()
         Load = request.env['quick.delivery.load'].sudo()
-        warehouse = driver.driver_kind == 'warehouse'
+        warehouse = driver.work_parcels
         blind = (Load._qd_find_blind_load(driver) if warehouse
                  else Load.browse())
         # كلّها لا واحدة: مندوب المستودع يحمل حمولة. و limit=1 كانت
@@ -1546,12 +1547,13 @@ class QuickCommerceController(http.Controller):
             # أبداً - هو خارج الإسناد التلقائي أصلاً، فنصُّ الانتظار
             # عنده كذبٌ يجعله يقف ساعةً ينتظر ما لن يأتي.
             'driver_kind': driver.driver_kind,
+            'work': driver._qd_work_payload(),
             # القائمة لمندوب المستودع ولو حمل طرفاً واحداً: حمولتُه
             # قائمةٌ بطبعها. ومندوب الفوري لا يراها إلا إن اجتمع
             # عليه أكثر من طرف.
             'parcels': ([_parcel_payload(rec) for rec in orders]
                         if (len(orders) > 1
-                            or driver.driver_kind == 'warehouse') else []),
+                            or driver.work_parcels) else []),
             # حمولةُ اليوم التي يأخذ فيها بنفسه، إن فُتحت. والتطبيق
             # يحتاجها ليقول "معك ١٢ من حمولة QDL-0003" - فالرجل الذي
             # لا يرى عدَّ ما أخذه يعدُّه بيده على الكرتون.

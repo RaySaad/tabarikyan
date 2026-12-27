@@ -70,7 +70,7 @@ class QuickDeliverySim(models.Model):
     ], string='Status', default='in_stock', required=True, index=True)
     driver_id = fields.Many2one('quick.delivery.driver', string='Driver',
                                 index=True, ondelete='restrict', copy=False,
-                                domain=[('driver_kind', '!=', 'platform')])
+                                domain=[('work_sims', '=', True)])
     order_id = fields.Many2one('quick.delivery.order', string='Order',
                                readonly=True, copy=False, ondelete='restrict')
     customer_name = fields.Char(string='Delivered to',
@@ -108,10 +108,9 @@ class QuickDeliverySim(models.Model):
     # ------------------------------------------------------------------
     def _qd_issue_to(self, driver):
         """صرف الشريحة لمندوب - من المخزن أو ممن أُرجعت منه."""
-        if driver.driver_kind == 'platform':
-            raise UserError(_('%s is a delivery-platform courier - SIM cards '
-                              'are issued to company drivers only.')
-                            % driver.name)
+        if not driver.work_sims:
+            raise UserError(_('%s does not carry SIM cards - tick "SIM cards" '
+                              'in his work types first.') % driver.name)
         for rec in self:
             if rec.state in ('delivered', 'lost'):
                 raise UserError(_('SIM %(serial)s is in state "%(state)s" - '

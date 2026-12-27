@@ -120,7 +120,7 @@ class TestCustodyScan(QuickDeliveryCommon):
     def test_a_sim_of_another_driver_is_refused(self):
         other = self.Driver.create({
             'name': 'مندوب الشريحة', 'phone': '0551118888', 'pin': '1188',
-            'driver_status': 'online',
+            'driver_status': 'online', 'work_sims': True,
             'current_lat': 24.71, 'current_lng': 46.67})
         sim = self.env['quick.delivery.sim'].create({
             'serial': '8966000000000222',
@@ -235,7 +235,7 @@ class TestCustodyScanHttp(HttpCase):
             'api_key': 'SCNKEY-1-0123456789abcdefghij'})
         cls.driver = cls.env['quick.delivery.driver'].create({
             'name': 'مندوب المسح', 'phone': '0557770001', 'pin': cls.PIN,
-            'driver_status': 'online',
+            'driver_status': 'online', 'work_sims': True,
             'current_lat': 24.7100, 'current_lng': 46.6700})
         cls.env.cr.flush()
 

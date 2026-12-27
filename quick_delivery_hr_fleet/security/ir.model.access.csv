@@ -1,2 +1,5 @@
 id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
 access_qd_make_driver,quick.delivery.make.driver,model_quick_delivery_make_driver,quick_delivery.group_qd_manager,1,1,1,1
+access_qd_driver_document_manager,qd.driver.document.manager,model_qd_driver_document,quick_delivery.group_qd_manager,1,1,1,1
+access_qd_driver_document_hr,qd.driver.document.hr,model_qd_driver_document,hr.group_hr_user,1,1,1,1
+access_qd_driver_document_officer,qd.driver.document.officer,model_qd_driver_document,quick_delivery.group_qd_request_officer,1,1,0,0

@@ -87,7 +87,7 @@ class QuickDeliveryCommon(TransactionCase):
         # المندوب كيان مستقل - لا مستخدم أودو، ولا رخصة، ولا مجموعة.
         cls.driver = cls.Driver.create({
             'name': 'مندوب الاختبار', 'phone': '0551110001',
-            'pin': '7391', 'driver_status': 'online',
+            'pin': '7391', 'driver_status': 'online', 'work_sims': True,
             'current_lat': 24.7136, 'current_lng': 46.6753,
         })
 

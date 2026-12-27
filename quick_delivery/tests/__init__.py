@@ -19,3 +19,4 @@ from . import test_presence
 from . import test_webhook_delivery
 from . import test_driver_requests
 from . import test_driver_kind
+from . import test_passkey

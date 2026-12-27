@@ -39,7 +39,12 @@
                     <button name="action_revoke_sessions" type="object"
                             string="End device sessions"
                             groups="quick_delivery.group_qd_manager"
-                            help="For a lost phone or a stopped driver: they are signed out of the app at once."/>
+                            help="For a lost phone or a stopped driver: they are signed out of the app at once, and their fingerprint sign-in is removed."/>
+                    <button name="action_remove_passkeys" type="object"
+                            string="Remove fingerprint sign-in"
+                            groups="quick_delivery.group_qd_manager"
+                            invisible="passkey_count == 0"
+                            confirm="The driver will sign in with his PIN until he enables fingerprint sign-in again."/>
                     <button name="action_settle_driver_cod" type="object"
                             string="Settle cash custody (COD)" class="btn-success"
                             groups="quick_delivery.group_qd_manager"
@@ -65,9 +70,13 @@
                             <!-- أول ما يُسأل عنه: مندوب المستودع خارج
                                  الإسناد التلقائي تماماً، فنوعُه يقرر
                                  أيَّ عملٍ يصله أصلاً. -->
-                            <field name="driver_kind"/>
+                            <field name="work_instant"/>
+                            <field name="work_parcels"/>
+                            <field name="work_sims"/>
+                            <field name="work_platforms"/>
+                            <field name="driver_kind" invisible="1"/>
                             <div colspan="2" class="text-muted small"
-                                 invisible="driver_kind != 'platform'">
+                                 invisible="work_instant or work_parcels or work_sims">
                                 Works on Keeta, Jahez or HungerStation: the app shows his performance and requests only. No company order, parcel or SIM reaches him.
                             </div>
                             <field name="phone" placeholder="05XXXXXXXX"/>
@@ -80,6 +89,7 @@
                                    placeholder="Leave it empty to serve everyone"/>
                             <field name="active" widget="boolean_toggle"/>
                             <field name="has_pin"/>
+                            <field name="passkey_count"/>
                             <!-- يُكتب يدوياً أو يُولَّد بالزر. لا يُقرأ
                                  بعد الحفظ: المخزَّن بصمة لا نصّ. -->
                             <field name="pin" password="True"
@@ -136,7 +146,7 @@
                             </field>
                         </page>
                         <page string="His loads" name="qd_loads"
-                              invisible="driver_kind != 'warehouse'">
+                              invisible="not work_parcels">
                             <field name="load_ids" readonly="1">
                                 <list string="Loads"
                                       decoration-danger="state == 'out' and missing_count &gt; 0"
@@ -184,12 +194,16 @@
                 <field name="vehicle_plate"/>
                 <field name="client_ids" string="Merchant"/>
                 <filter name="filter_instant" string="Instant drivers"
-                        domain="[('driver_kind', '=', 'instant')]"/>
+                        domain="[('work_instant', '=', True)]"/>
                 <filter name="filter_warehouse_driver" string="Warehouse drivers"
-                        domain="[('driver_kind', '=', 'warehouse')]"/>
+                        domain="[('work_parcels', '=', True)]"/>
                 <filter name="filter_platform_driver"
                         string="Delivery-platform couriers"
-                        domain="[('driver_kind', '=', 'platform')]"/>
+                        domain="[('work_platforms', '=', True)]"/>
+                <filter name="filter_sim_driver" string="SIM carriers"
+                        domain="[('work_sims', '=', True)]"/>
+                <filter name="filter_mixed_driver" string="Mixed"
+                        domain="[('driver_kind', '=', 'mixed')]"/>
                 <separator/>
                 <filter name="filter_online" string="Available now"
                         domain="[('driver_status', '=', 'online')]"/>

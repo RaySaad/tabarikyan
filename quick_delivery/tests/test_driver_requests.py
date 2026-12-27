@@ -27,7 +27,8 @@ class TestDriverRequestModel(TransactionCase):
         super().setUpClass()
         cls.Request = cls.env['quick.delivery.driver.request']
         cls.driver = cls.env['quick.delivery.driver'].create({
-            'name': 'مندوب الطلبات', 'phone': '0554440001', 'pin': '7391'})
+            'name': 'مندوب الطلبات', 'phone': '0554440001', 'pin': '7391',
+            'work_sims': True})
 
     def _new(self, **data):
         return self.Request._qd_create_from_app(self.driver, data)
@@ -198,7 +199,8 @@ class TestDriverRequestApi(HttpCase):
         super().setUpClass()
         Driver = cls.env['quick.delivery.driver']
         cls.driver = Driver.create({
-            'name': 'مندوب طلبات HTTP', 'phone': '0554440101', 'pin': '8264'})
+            'name': 'مندوب طلبات HTTP', 'phone': '0554440101', 'pin': '8264',
+            'work_sims': True})
         cls.other = Driver.create({
             'name': 'مندوب آخر', 'phone': '0554440102', 'pin': '8264'})
         cls.env.cr.flush()

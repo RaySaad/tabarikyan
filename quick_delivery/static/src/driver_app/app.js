@@ -265,7 +265,9 @@
         'حسابك مخصّص لعملك على المنصّات': 'Your account is for your platform work',
         'لا تصلك طلبات توصيل الشركة على هذا التطبيق. تابع أداءك هنا، واطلب إجازتك وسلفتك وكشف حسابك من «طلباتي».':
             'Company delivery orders do not reach you in this app. Follow your performance here, and ask for leave, an advance or your statement from "My requests".',
-        'طلب جديد': 'New request'
+        'طلب جديد': 'New request',
+        'الدخول بالبصمة أو الوجه': 'Sign in with fingerprint or face',
+        'أُلغي التحقّق - جرّب مرة أخرى أو ادخل برمزك': 'Verification cancelled - try again or use your PIN'
     };
 
     /**
@@ -389,6 +391,11 @@
 
     var API_LOGIN = '/api/v1/driver/login';
     var API_LOGOUT = '/api/v1/driver/logout';
+    var API_PASSKEY_OPTIONS = '/api/v1/driver/passkey/login/options';
+    var API_PASSKEY_LOGIN = '/api/v1/driver/passkey/login';
+    // على أيّ جوالٍ فُعّلت البصمة: الرقمُ ومعرّفُ المفتاح، ولا سرَّ فيهما -
+    // السرُّ في شريحة الأمان بالجوال ولا يخرج منها.
+    var PASSKEY_KEY = 'qd_passkey';
     var API_STATE = '/api/v1/driver/state';
     var API_PUSH_KEY = '/api/v1/driver/push/key';
     var API_ACCEPT = '/api/v1/driver/order/{id}/accept';
@@ -428,6 +435,10 @@
     var focusId = null;
     var parcels = [];
     var driverKind = 'instant';
+    // أنواعُ عمله وقد تجتمع: طرودٌ وشرائح، أو منصّاتٌ وشرائح...
+    var work = { instant: true, parcels: false, sims: false, platforms: false };
+    // مندوبُ منصّاتٍ فقط: لا وردية ولا طلبات ولا موقع.
+    var platformOnly = false;
     // حمولةُ اليوم التي يأخذ فيها بنفسه من مستودع تاجر، إن فُتحت.
     var load = {};
     // حمولةُ العدّ: مستودعٌ لا نحمل عن شحناته شيئاً. والسطرُ رمزٌ
@@ -571,8 +582,117 @@
      * والجلسةُ تُقرأ من هنا لا من التخزين: نافذةٌ خاصة تحجب التخزين،
      * فتبقى الجلسةُ في الذاكرة وحدها.
      */
+    // ==================================================================
+    // البصمة والوجه (WebAuthn)
+    // ==================================================================
+    function bufToB64url(buffer) {
+        var bytes = new Uint8Array(buffer);
+        var text = '';
+        for (var i = 0; i < bytes.length; i++) {
+            text += String.fromCharCode(bytes[i]);
+        }
+        return window.btoa(text).replace(/\+/g, '-').replace(/\//g, '_')
+            .replace(/=+$/, '');
+    }
+
+    function b64urlToBuf(value) {
+        var padded = String(value || '').replace(/-/g, '+').replace(/_/g, '/');
+        padded += '='.repeat((4 - padded.length % 4) % 4);
+        var raw = window.atob(padded);
+        var bytes = new Uint8Array(raw.length);
+        for (var i = 0; i < raw.length; i++) { bytes[i] = raw.charCodeAt(i); }
+        return bytes.buffer;
+    }
+
+    function passkeyInfo() {
+        try {
+            var info = JSON.parse(window.localStorage.getItem(PASSKEY_KEY) || 'null');
+            return info && info.phone && info.credential_id ? info : null;
+        } catch (err) { return null; }
+    }
+
+    function savePasskeyInfo(info) {
+        try {
+            if (info) {
+                window.localStorage.setItem(PASSKEY_KEY, JSON.stringify(info));
+            } else {
+                window.localStorage.removeItem(PASSKEY_KEY);
+            }
+        } catch (err) { /* بلا تخزين: يدخل برمزه */ }
+        renderPasskeyLogin();
+    }
+
+    function passkeySupported() {
+        return !!(window.PublicKeyCredential && navigator.credentials
+                  && navigator.credentials.get && window.isSecureContext);
+    }
+
+    function renderPasskeyLogin() {
+        var button = $('passkeyLoginBtn');
+        if (button) {
+            button.classList.toggle('hidden', !(passkeySupported() && passkeyInfo()));
+        }
+    }
+
+    function doPasskeyLogin() {
+        var info = passkeyInfo();
+        if (!info) { return; }
+        var button = $('passkeyLoginBtn');
+        button.disabled = true;
+        $('loginError').classList.add('hidden');
+        callApi(API_PASSKEY_OPTIONS, { phone: info.phone }, false).then(function (data) {
+            var options = data.publicKey;
+            return navigator.credentials.get({ publicKey: {
+                challenge: b64urlToBuf(options.challenge),
+                rpId: options.rpId,
+                timeout: options.timeout,
+                userVerification: options.userVerification,
+                allowCredentials: (options.allowCredentials || []).map(function (item) {
+                    return { type: item.type, id: b64urlToBuf(item.id) };
+                })
+            } });
+        }).then(function (credential) {
+            var response = credential.response;
+            return callApi(API_PASSKEY_LOGIN, {
+                phone: info.phone,
+                id: credential.id,
+                clientDataJSON: bufToB64url(response.clientDataJSON),
+                authenticatorData: bufToB64url(response.authenticatorData),
+                signature: bufToB64url(response.signature)
+            }, false);
+        }).then(function (data) {
+            session = { token: data.token, name: data.driver.name,
+                        phone: info.phone,
+                        kind: data.driver.kind || 'instant',
+                        work: data.driver.work };
+            saveSession(session);
+            startApp();
+        }).catch(function (error) {
+            if (error && error.code === 'passkey_off') {
+                // أُزيلت من غرفة العمليات أو فُقد الجهاز: لا زرَّ يَعِد بما لا يعمل.
+                savePasskeyInfo(null);
+            }
+            if (error && (error.name === 'NotAllowedError'
+                          || error.name === 'AbortError')) {
+                showLoginError(t('أُلغي التحقّق - جرّب مرة أخرى أو ادخل برمزك'));
+                return;
+            }
+            showLoginError((error && error.message) || t('تعذّر الدخول'));
+        }).then(function () {
+            button.disabled = false;
+        });
+    }
+
     window.qdApp = {
         token: function () { return session && session.token; },
+        phone: function () { return session && session.phone; },
+        passkey: {
+            supported: passkeySupported,
+            info: passkeyInfo,
+            save: savePasskeyInfo,
+            toBuf: b64urlToBuf,
+            toB64: bufToB64url
+        },
         toast: function (message, kind) { toast(message, kind); },
         isOnline: function () { return navigator.onLine !== false; },
         expired: function () { endSession(false); }
@@ -1075,7 +1195,9 @@
 
         callApi(API_LOGIN, { phone: phone, pin: pin }, false).then(function (data) {
             session = { token: data.token, name: data.driver.name,
-                        kind: data.driver.kind || 'instant' };
+                        phone: phone,
+                        kind: data.driver.kind || 'instant',
+                        work: data.driver.work };
             saveSession(session);
             $('loginPin').value = '';
             startApp();
@@ -1117,7 +1239,7 @@
         $('driverName').textContent = session.name || t('مندوب التوصيل');
         // النوعُ المحفوظ أولاً: فلا يرى مندوبُ المنصّات مفتاحَ الوردية
         // لحظةً قبل أن يصل النداء الأول.
-        applyKind(session.kind || 'instant');
+        applyKind(session.kind || 'instant', session.work);
         renderTopBar();
         var hashTab = window.location.hash.replace('#', '');
         if (hashTab && hashTab !== currentTab) { showTab(hashTab); }
@@ -1151,25 +1273,33 @@
      * نوعُ المندوب يُشكّل الشاشة: مندوبُ المنصّات يرى أداءه وطلباته،
      * ولا وردية ولا مسحَ ولا موقعَ يُتتبَّع.
      */
-    function applyKind(kind) {
+    function applyKind(kind, workTypes) {
         driverKind = kind || 'instant';
-        var platform = driverKind === 'platform';
-        $('screen-app').classList.toggle('is-platform', platform);
-        $('platformBox').classList.toggle('hidden', !platform);
-        if (platform) {
+        work = workTypes || {
+            instant: driverKind === 'instant',
+            parcels: driverKind === 'warehouse',
+            sims: driverKind === 'sims',
+            platforms: driverKind === 'platform'
+        };
+        platformOnly = !(work.instant || work.parcels || work.sims);
+        $('screen-app').classList.toggle('is-platform', platformOnly);
+        $('platformBox').classList.toggle('hidden', !platformOnly);
+        if (platformOnly) {
             isOnline = false;
             stopGeo();
             releaseWakeLock();
             stopAlertLoop();
         }
-        if (session && session.kind !== driverKind) {
+        if (session && (session.kind !== driverKind
+                || JSON.stringify(session.work) !== JSON.stringify(work))) {
             session.kind = driverKind;
+            session.work = work;
             saveSession(session);
         }
     }
 
     function renderTopBar() {
-        if (driverKind === 'platform') {
+        if (platformOnly) {
             $('topBar').classList.remove('is-online');
             $('statusLabel').textContent = t('مندوب منصّات التوصيل');
             return;
@@ -1190,7 +1320,7 @@
                     && Date.now() - lastSyncAt < HIDDEN_MIN_MS) {
                 return;
             }
-            if (driverKind === 'platform'
+            if (platformOnly
                     && Date.now() - lastSyncAt < PLATFORM_POLL_MS) {
                 return;
             }
@@ -1207,7 +1337,7 @@
     function sync(setStatus) {
         if (!session) { return; }
         // مندوبُ المنصّات لا يُرسل موقعه: لا يُسنَد إليه شيءٌ عندنا.
-        var body = driverKind === 'platform' ? {}
+        var body = platformOnly ? {}
             : { lat: position.lat, lng: position.lng };
         if (setStatus) { body.set_status = setStatus; }
         // الطرف المختار يُعاد إرساله: بلا هذا يُعيدك كل استطلاع إلى
@@ -1237,7 +1367,9 @@
         // الخادم هو المرجع في الحالة: جهاز آخر أو غرفة العمليات قد
         // تُغيّرها.
         isOnline = data.driver_status !== 'offline'
-            && data.driver_kind !== 'platform';
+            && data.driver_kind !== 'platform'
+            && !(data.work && !data.work.instant && !data.work.parcels
+                 && !data.work.sims);
         $('onlineSwitch').checked = isOnline;
 
         var wallet = data.wallet || {};
@@ -1246,7 +1378,7 @@
         $('walletEarnings').textContent = formatMoney(wallet.today_earnings);
 
         parcels = data.parcels || [];
-        applyKind(data.driver_kind || 'instant');
+        applyKind(data.driver_kind || 'instant', data.work);
         load = data.load || {};
         var hadLoad = blindLoad.name;
         blindLoad = data.blind_load || {};
@@ -1367,7 +1499,7 @@
         $('stateOffline').classList.toggle('hidden', isOnline);
         $('stateWaiting').classList.toggle('hidden', !isOnline);
         // مندوب المستودع لا يُسنَد إليه طلبٌ أبداً: ينتظر حمولته.
-        if (driverKind === 'warehouse') {
+        if (work.parcels && !work.instant && !work.sims) {
             $('waitingTitle').textContent = t('بانتظار حمولتك من المستودع');
             // ونصٌّ واحد كان يكذب على نصفهم: مَن يأخذ بنفسه من مستودع
             // تاجرٍ لا "يُمسح له باسمه" أحد - يقف ينتظر ما لن يأتي.
@@ -1460,7 +1592,7 @@
             // مندوب المستودع وحده: مندوب الفوري لا يُؤخَذ له طرفٌ
             // بمسحة، وصندوقٌ يردّ كل رمزٍ يُرسله ليس حقلاً - هو وعدٌ
             // كاذب.
-            var claiming = driverKind === 'warehouse';
+            var claiming = work.parcels;
             scan.classList.toggle('hidden', !claiming);
             if (claiming) {
                 if (blindLoad.name) {
@@ -1513,7 +1645,7 @@
     function renderBlind() {
         var open = $('blindOpenBox');
         var box = $('blindBox');
-        var canOpen = driverKind === 'warehouse' && !blindLoad.name && !order;
+        var canOpen = work.parcels && !blindLoad.name && !order;
         open.classList.toggle('hidden', !canOpen);
         if (!blindLoad.name) {
             box.classList.add('hidden');
@@ -1675,7 +1807,7 @@
     function renderParcels() {
         var box = $('parcelBox');
         var showList = parcels.length > 1
-            || (driverKind === 'warehouse' && parcels.length > 0);
+            || (work.parcels && parcels.length > 0);
         if (!showList) {
             box.classList.add('hidden');
             $('backToList').classList.add('hidden');
@@ -1737,7 +1869,7 @@
         $('orderBox').classList.remove('hidden');
         $('backToList').classList.toggle(
             'hidden', !(parcels.length > 1
-                        || (driverKind === 'warehouse' && parcels.length)));
+                        || (work.parcels && parcels.length)));
 
         $('orderRef').textContent = order.merchant_order_id;
         $('clientChip').textContent = order.client_name || '';
@@ -2237,6 +2369,8 @@
     // ==================================================================
     function boot() {
         $('loginBtn').addEventListener('click', doLogin);
+        $('passkeyLoginBtn').addEventListener('click', doPasskeyLogin);
+        renderPasskeyLogin();
         $('platformRequestsBtn').addEventListener('click', function () {
             showTab('requests');
         });

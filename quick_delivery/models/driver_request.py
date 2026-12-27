@@ -136,10 +136,10 @@ class QuickDeliveryDriverRequest(models.Model):
 
     @api.model
     def _qd_types_for(self, driver):
-        """أنواعُ هذا المندوب بعينه: الشرائحُ عهدةُ توصيلٍ للشركة، فلا
-        يراها مندوبُ المنصّات ولا يرفعها - ولو أرسلها تطبيقٌ معدَّل."""
+        """أنواعُ هذا المندوب بعينه: الشرائحُ عهدةٌ لمن يحملها، فلا
+        يراها غيرُه ولا يرفعها - ولو أرسلها تطبيقٌ معدَّل."""
         types = self._qd_types_from_app()
-        if driver and driver.driver_kind == 'platform':
+        if driver and not driver.work_sims:
             types = tuple(code for code in types if code not in ('sim',))
         return types
 

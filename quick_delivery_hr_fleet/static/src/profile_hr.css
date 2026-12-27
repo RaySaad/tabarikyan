@@ -1,0 +1,49 @@
+/* «وثائقي» و«مسيّر راتبي» داخل تبويب «ملفي». */
+.qph-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.qph-row {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    overflow: hidden;
+    background: #fff;
+}
+.qph-row.is-open { border-color: #c7d2fe; box-shadow: 0 2px 10px rgba(15, 23, 42, .06); }
+.qph-row__line {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 14px;
+    background: none;
+    border: 0;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    min-height: 56px;
+}
+.qph-row__text { min-width: 0; }
+.qph-row__title { font-weight: 700; color: var(--text); font-size: .95rem; }
+.qph-row__sub { color: var(--muted); font-size: .8rem; margin-top: 2px; }
+.qph-row__body { padding: 0 14px 14px; }
+.qph-actions { display: flex; gap: 8px; margin-top: 10px; }
+.qph-actions .qd-btn { flex: 1; margin: 0; }
+.qph-form { display: flex; flex-direction: column; gap: 6px; }
+.qph-form .qd-label { margin-top: 6px; }
+.qph-add { width: 100%; margin: 0; }
+.qph-net { color: var(--green); font-size: .95rem; white-space: nowrap; }
+.qph-group { margin: 10px 0 4px; font-weight: 700; font-size: .82rem; color: var(--muted); }
+.qph-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 0;
+    border-bottom: 1px dashed var(--line);
+    font-size: .88rem;
+}
+.qph-minus { color: var(--red); }
+.qph-total { border-bottom: 0; font-weight: 800; font-size: .95rem; padding-top: 10px; }
+.qph-slips .qd-btn { margin-top: 12px; }
+
+.qph-file { display: none; }
+.qph-pick { width: 100%; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qph-pick.is-picked { border-color: var(--green); color: var(--green); }

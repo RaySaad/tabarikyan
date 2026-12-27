@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-27 13:00+0000\n"
-"PO-Revision-Date: 2026-12-27 13:00+0000\n"
+"POT-Creation-Date: 2026-12-27 14:09+0000\n"
+"PO-Revision-Date: 2026-12-27 14:09+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -74,9 +74,9 @@ msgstr "ما زال في عهدة %(name)s مبلغ %(amount).2f ر.س من ال
 #. odoo-python
 #: code:addons/quick_delivery/models/warehouse.py:0
 msgid ""
-"%(name)s still holds %(count)s SIM card(s). Take them back before making him"
-" a delivery-platform courier."
-msgstr "ما زال في عهدة %(name)s عدد %(count)s من الشرائح. استرجعها قبل تحويله إلى مندوب منصّات."
+"%(name)s still holds %(count)s SIM card(s). Take them back before removing "
+"SIM cards from his work."
+msgstr "ما زال في عهدة %(name)s عدد %(count)s من الشرائح. استرجعها قبل رفع «الشرائح» من عمله."
 
 #. module: quick_delivery
 #. odoo-python
@@ -118,6 +118,12 @@ msgstr "سُلّم %s."
 
 #. module: quick_delivery
 #. odoo-python
+#: code:addons/quick_delivery/models/sim.py:0
+msgid "%s does not carry SIM cards - tick \"SIM cards\" in his work types first."
+msgstr "%s لا يحمل الشرائح - علِّم «الشرائح» في أنواع عمله أولاً."
+
+#. module: quick_delivery
+#. odoo-python
 #: code:addons/quick_delivery/models/warehouse.py:0
 msgid ""
 "%s has an open order. Close or reassign it before making him a delivery-"
@@ -131,14 +137,6 @@ msgid ""
 "%s has not enabled notifications on any device yet. They open the app and "
 "allow notifications, then try again."
 msgstr "لم يُفعّل %s الإشعارات على أي جهاز بعد. يفتح التطبيق ويسمح بالإشعارات، ثم أعد المحاولة."
-
-#. module: quick_delivery
-#. odoo-python
-#: code:addons/quick_delivery/models/sim.py:0
-msgid ""
-"%s is a delivery-platform courier - SIM cards are issued to company drivers "
-"only."
-msgstr "%s مندوب منصّات - الشرائح تُصرف لمناديب توصيل الشركة وحدهم."
 
 #. module: quick_delivery
 #. odoo-python
@@ -474,12 +472,9 @@ msgstr "ملخص حالة المناديب وعهدة التحصيل (COD Custod
 #. module: quick_delivery
 #: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver__driver_kind
 msgid ""
-"A warehouse driver does not enter automatic dispatch: they take their load "
-"in the morning and are not interrupted by a store order between two points. "
-"A delivery-platform courier works on Keeta, Jahez or HungerStation: the app "
-"shows him his performance and his requests, and no company order, parcel or "
-"SIM ever reaches him."
-msgstr "مندوب المستودع لا يدخل الإسناد التلقائي: يأخذ حمولته صباحاً ولا تُقطع عليه بطلب سوبرماركت بين طرفين. ومندوب المنصّات يعمل على كيتا أو جاهز أو هنقرستيشن: يُريه التطبيق أداءه وطلباته، ولا يصله طلبٌ ولا طردٌ ولا شريحةٌ من الشركة أبداً."
+"A summary of the work types ticked below. A driver who does more than one "
+"kind of work is \"Mixed\"."
+msgstr "ملخّص أنواع العمل المعلَّمة أدناه. ومن يعمل بأكثر من نوع فهو «مختلط»."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_res_partner__api_key
@@ -1337,6 +1332,7 @@ msgstr "وقت الإنشاء"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__create_uid
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__create_uid
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_passkey__create_uid
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__create_uid
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__create_uid
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__create_uid
@@ -1380,6 +1376,7 @@ msgstr "أُنشئ من عميل بيئة تجريبية - لا يصل مندو�
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__create_date
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__create_date
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_passkey__create_date
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__create_date
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__create_date
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__create_date
@@ -1398,6 +1395,11 @@ msgstr "أُنشئ من عميل بيئة تجريبية - لا يصل مندو�
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__create_date
 msgid "Created on"
 msgstr "أنشئ في"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_passkey__credential_id
+msgid "Credential ID"
+msgstr "معرّف المفتاح"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__current_lat
@@ -1659,6 +1661,11 @@ msgid "Delivery operations centre"
 msgstr "مركز عمليات التوصيل"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__work_platforms
+msgid "Delivery platforms"
+msgstr "منصّات التوصيل"
+
+#. module: quick_delivery
 #: model:ir.model,name:quick_delivery.model_quick_delivery_service_level
 msgid "Delivery service level"
 msgstr "صنف خدمة التوصيل"
@@ -1717,6 +1724,7 @@ msgstr "البيانات ودخول التطبيق"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__session_device
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_passkey__device
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__user_agent
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_push_sub_list
 msgid "Device"
@@ -1809,6 +1817,7 @@ msgstr "التوزيع محصور بفريق التوصيل."
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__display_name
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__display_name
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_passkey__display_name
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__display_name
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_home__display_name
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__display_name
@@ -1866,6 +1875,7 @@ msgstr "تمّ %(count)s: %(names)s"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__driver_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_passkey__driver_id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__driver_id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__driver_id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__driver_id
@@ -1984,6 +1994,11 @@ msgid "Driver orders"
 msgstr "طلبات المندوب"
 
 #. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_driver_passkey
+msgid "Driver passkey (fingerprint / face sign-in)"
+msgstr "مفتاح دخول المندوب (البصمة / الوجه)"
+
+#. module: quick_delivery
 #: model:ir.model,name:quick_delivery.model_quick_delivery_driver_request
 msgid "Driver request"
 msgstr "طلب مندوب"
@@ -2087,6 +2102,11 @@ msgstr "أدخل القيمة الجديدة."
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__custody_at
 msgid "Entered custody"
 msgstr "دخلت العهدة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver__work_instant
+msgid "Enters automatic dispatch for store orders while on shift."
+msgstr "يدخل الإسناد التلقائي لطلبات الفروع أثناء ورديته."
 
 #. module: quick_delivery
 #. odoo-python
@@ -2235,6 +2255,11 @@ msgid "Filed from the driver app."
 msgstr "رُفع من تطبيق المندوب."
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__passkey_count
+msgid "Fingerprint / face sign-in"
+msgstr "الدخول بالبصمة / الوجه"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__message_follower_ids
 msgid "Followers"
 msgstr "المتابعون"
@@ -2261,8 +2286,8 @@ msgstr "للرسائل النصية: النص كاملاً.\nلواتساب: ت�
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
 msgid ""
 "For a lost phone or a stopped driver: they are signed out of the app at "
-"once."
-msgstr "لجوال مفقود أو مندوب أُوقف: يخرج من التطبيق فوراً."
+"once, and their fingerprint sign-in is removed."
+msgstr "لجوالٍ مفقود أو مندوبٍ موقوف: يخرج من التطبيق فوراً، ويُزال دخوله بالبصمة."
 
 #. module: quick_delivery
 #: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver__pin
@@ -2421,6 +2446,11 @@ msgid "His loads"
 msgstr "حمولاته"
 
 #. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver__work_sims
+msgid "Holds SIM cards in custody and receives SIM delivery orders."
+msgstr "يحمل الشرائح في عهدته وتصله طلبات توصيل الشرائح."
+
+#. module: quick_delivery
 #: model:ir.model.fields,help:quick_delivery.field_res_partner__qd_is_broker
 #: model:ir.model.fields,help:quick_delivery.field_res_users__qd_is_broker
 msgid ""
@@ -2447,6 +2477,7 @@ msgstr "الآيبان"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_passkey__id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_home__id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__id
@@ -2554,6 +2585,7 @@ msgid "Incoming calls"
 msgstr "نداءات واردة"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__work_instant
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver__driver_kind__instant
 msgid "Instant delivery"
 msgstr "توصيل فوري"
@@ -2717,6 +2749,7 @@ msgstr "النوع"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__write_uid
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__write_uid
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_passkey__write_uid
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__write_uid
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__write_uid
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__write_uid
@@ -2740,6 +2773,7 @@ msgstr "آخر تحديث بواسطة"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__write_date
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__write_date
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_passkey__write_date
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__write_date
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__write_date
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__write_date
@@ -2781,6 +2815,11 @@ msgstr "آخر خطوة محاكاة"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__last_sent_at
 msgid "Last successful send"
 msgstr "آخر إرسال ناجح"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_passkey__last_used
+msgid "Last used"
+msgstr "آخر استخدام"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__lat
@@ -3122,6 +3161,12 @@ msgstr "قنوات الإبلاغ"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__graph_version
 msgid "Meta API version"
 msgstr "إصدار واجهة ميتا"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver__driver_kind__mixed
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+msgid "Mixed"
+msgstr "مختلط"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__phone
@@ -3872,6 +3917,11 @@ msgid "Parcels"
 msgstr "الطرود"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__work_parcels
+msgid "Parcels (warehouse route)"
+msgstr "طرود (مسار مستودع)"
+
+#. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_qd_load_lines
 #: model:ir.ui.menu,name:quick_delivery.menu_qd_load_lines
 msgid "Parcels - Delivered and Returned"
@@ -3884,6 +3934,21 @@ msgid ""
 "were near the warehouse (the inside of a warehouse kills GPS). It is not an "
 "accusation - but it is what gets reviewed if the count does not add up."
 msgstr "طرودٌ مسحها المندوب ولم يُثبت جهازُه قربَه من المستودع (جوفُ المستودع يقتل الـGPS). ليست تهمة - لكنها ما يُراجَع إن اختلّ الجرد."
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__passkey_challenge
+msgid "Passkey Challenge"
+msgstr "تحدّي البصمة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__passkey_challenge_expiry
+msgid "Passkey Challenge Expiry"
+msgstr "انتهاء تحدّي البصمة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__passkey_ids
+msgid "Passkeys"
+msgstr "مفاتيح البصمة"
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
@@ -4001,6 +4066,11 @@ msgstr "رابط المزوّد"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__api_key
 msgid "Provider key"
 msgstr "مفتاح المزوّد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_passkey__public_key
+msgid "Public key"
+msgstr "المفتاح العام"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__endpoint
@@ -4155,6 +4225,11 @@ msgstr "نداءات مرفوضة"
 #: code:addons/quick_delivery/static/src/xml/sla_dashboard.xml:0
 msgid "Remaining"
 msgstr "المتبقي"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid "Remove fingerprint sign-in"
+msgstr "إزالة الدخول بالبصمة"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__responded_at
@@ -4342,9 +4417,16 @@ msgid "SIM Log"
 msgstr "سجل الشرائح"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__work_sims
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver__driver_kind__sims
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__request_type__sim
 msgid "SIM cards"
 msgstr "شرائح اتصال"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_search
+msgid "SIM carriers"
+msgstr "حاملو الشرائح"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__sim_id
@@ -4762,6 +4844,11 @@ msgid "Sign-in key"
 msgstr "مفتاح الدخول"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_passkey__sign_count
+msgid "Signature counter"
+msgstr "عدّاد التوقيع"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__auth
 msgid "Signing secret"
 msgstr "سرّ المصادقة"
@@ -4888,6 +4975,13 @@ msgstr "خرج معه"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__unverified_count
 msgid "Taken without a verified position"
 msgstr "أُخذ بلا تحقّق موقع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver__work_parcels
+msgid ""
+"Takes loads from our warehouse or a merchant warehouse and delivers them on "
+"a route."
+msgstr "يأخذ حمولاتٍ من مستودعنا أو مستودع التاجر ويوصّلها في مسار."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__sla_minutes
@@ -5120,6 +5214,13 @@ msgid "The driver scans and claims"
 msgstr "المندوب يمسح ويأخذ بنفسه"
 
 #. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
+msgid ""
+"The driver will sign in with his PIN until he enables fingerprint sign-in "
+"again."
+msgstr "سيدخل المندوب برمزه السري حتى يفعّل الدخول بالبصمة من جديد."
+
+#. module: quick_delivery
 #: model:ir.model.fields,help:quick_delivery.field_quick_delivery_order__notify_seconds
 msgid ""
 "The gap between the assignment and the first time the order appeared on "
@@ -5293,6 +5394,11 @@ msgid ""
 "The proof-of-delivery photo is too small (%d bytes) - please photograph the "
 "order at the door."
 msgstr "صورة إثبات التسليم صغيرة جداً (%d بايت) - يُرجى تصوير الطلب عند الباب."
+
+#. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver_passkey__public_key
+msgid "The public half only. The private key never leaves the phone."
+msgstr "النصف العام فقط. المفتاح الخاص لا يغادر الجوال أبداً."
 
 #. module: quick_delivery
 #. odoo-python
@@ -5564,6 +5670,11 @@ msgid ""
 msgstr "هذه الشحنة ليست في عهدتك - أعدها إلى الفرع وامسح شحنتك."
 
 #. module: quick_delivery
+#: model:ir.model.constraint,message:quick_delivery.constraint_quick_delivery_driver_passkey_credential_uniq
+msgid "This passkey is already registered."
+msgstr "هذا المفتاح مسجَّل من قبل."
+
+#. module: quick_delivery
 #: model:ir.model.constraint,message:quick_delivery.constraint_res_partner_broker_ref_uniq
 msgid ""
 "This reference belongs to another merchant under the same broker - were it "
@@ -5610,6 +5721,12 @@ msgstr "هذا المستودع لا يُؤخذ منه بالعدد."
 #: model:ir.model.fields,help:quick_delivery.field_res_users__qd_dedicated_driver_ids
 msgid "Those dedicated to this company alone. Empty = every driver serves it."
 msgstr "من خُصّص لهذه الشركة وحدها. فارغ = كل المندوبين يخدمونها."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/warehouse.py:0
+msgid "Tick at least one work type for %s."
+msgstr "علِّم نوع عملٍ واحداً على الأقل لـ%s."
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_decline_list
@@ -6064,6 +6181,13 @@ msgid "Working"
 msgstr "يعمل"
 
 #. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver__work_platforms
+msgid ""
+"Works on Keeta, Jahez or HungerStation: his performance comes from the KPI "
+"app."
+msgstr "يعمل على كيتا أو جاهز أو هنقرستيشن: أداؤه من تطبيق الأداء."
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
 msgid ""
 "Works on Keeta, Jahez or HungerStation: the app shows his performance and "
@@ -6102,6 +6226,13 @@ msgid ""
 "You already have %(count)s open requests of this type. Wait for a reply "
 "before filing another."
 msgstr "لديك %(count)s طلبات مفتوحة من هذا النوع. انتظر الرد قبل رفع طلب آخر."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/passkey.py:0
+msgid ""
+"You already have %s devices with fingerprint sign-in. Remove one first."
+msgstr "لديك %s أجهزة بالدخول بالبصمة. أزل واحداً أولاً."
 
 #. module: quick_delivery
 #. odoo-python

@@ -138,7 +138,7 @@ class TestSimDelivery(QuickDeliveryCommon):
 
     def test_a_serial_from_another_driver_is_refused(self):
         other = self.Driver.create({'name': 'مندوب آخر',
-                                    'phone': '0557770001'})
+                                    'phone': '0557770001', 'work_sims': True})
         stranger = self._sim('89660000000011', driver=other)
         order, _sim = self._ready('SIM-OTHER')
         with self.assertRaises(UserError):

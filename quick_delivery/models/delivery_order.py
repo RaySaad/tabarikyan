@@ -514,7 +514,10 @@ class QuickDeliveryOrder(models.Model):
     driver_id = fields.Many2one('quick.delivery.driver',
                                 string='Assigned driver', index=True,
                                 ondelete='restrict',
-                                domain=[('driver_kind', '!=', 'platform')])
+                                domain=['|', '|',
+                                        ('work_instant', '=', True),
+                                        ('work_parcels', '=', True),
+                                        ('work_sims', '=', True)])
     # قياس زمن الوصول: متى أُسند، ومتى علم به جوال المندوب فعلاً.
     # بلا هذين الرقمين يبقى السؤال "هل الإشعار يصل؟" رأياً يتبادله
     # الناس - ومعهما يصير جدولاً يُقرأ قبل شراء تطبيقٍ أصلي.
