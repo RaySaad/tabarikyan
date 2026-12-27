@@ -1,0 +1,173 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- طلبات المناديب: صندوقٌ واحد لكل ما كان يصل بالهاتف.
+         والقائمةُ تفتح على ما ينتظر إجراءً، لا على أرشيفٍ مغلق. -->
+    <record id="view_qd_driver_request_list" model="ir.ui.view">
+        <field name="name">quick.delivery.driver.request.list</field>
+        <field name="model">quick.delivery.driver.request</field>
+        <field name="arch" type="xml">
+            <list decoration-muted="state in ('done', 'cancelled')"
+                  decoration-danger="state == 'rejected'"
+                  decoration-info="state == 'new'">
+                <field name="name"/>
+                <field name="submitted_at"/>
+                <field name="driver_id"/>
+                <field name="request_type"/>
+                <field name="description" optional="show"/>
+                <field name="responded_by" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-info="state == 'new'"
+                       decoration-warning="state == 'in_progress'"
+                       decoration-success="state == 'done'"
+                       decoration-danger="state == 'rejected'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_qd_driver_request_kanban" model="ir.ui.view">
+        <field name="name">quick.delivery.driver.request.kanban</field>
+        <field name="model">quick.delivery.driver.request</field>
+        <field name="arch" type="xml">
+            <kanban default_group_by="state" group_create="false"
+                    group_delete="false" group_edit="false"
+                    records_draggable="false">
+                <field name="state"/>
+                <templates>
+                    <t t-name="card">
+                        <div class="d-flex justify-content-between">
+                            <field name="name" class="fw-bold"/>
+                            <field name="submitted_at" widget="date" class="text-muted"/>
+                        </div>
+                        <field name="request_type" class="fw-semibold"/>
+                        <field name="driver_id"/>
+                        <field name="description" class="text-muted small text-truncate"/>
+                    </t>
+                </templates>
+            </kanban>
+        </field>
+    </record>
+
+    <record id="view_qd_driver_request_form" model="ir.ui.view">
+        <field name="name">quick.delivery.driver.request.form</field>
+        <field name="model">quick.delivery.driver.request</field>
+        <field name="arch" type="xml">
+            <form>
+                <header>
+                    <button name="action_start" type="object" string="Start handling"
+                            class="btn-primary" invisible="state != 'new'"/>
+                    <button name="action_done" type="object" string="Mark as done"
+                            class="btn-primary" invisible="state not in ('new', 'in_progress')"
+                            help="The driver gets a notification, and the reply and file appear in their app."/>
+                    <button name="action_reject" type="object" string="Reject"
+                            invisible="state not in ('new', 'in_progress')"
+                            help="Write the reason in Reply to the driver first - they read it in the app."/>
+                    <field name="state" widget="statusbar"
+                           statusbar_visible="new,in_progress,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Request">
+                            <field name="driver_id" readonly="state != 'new' or id"/>
+                            <field name="driver_phone" widget="phone"/>
+                            <field name="request_type" readonly="id"/>
+                            <field name="submitted_at"/>
+                        </group>
+                        <group string="What they asked for">
+                            <field name="period_from" invisible="request_type != 'statement'" readonly="1"/>
+                            <field name="period_to" invisible="request_type != 'statement'" readonly="1"/>
+                            <field name="letter_addressee" invisible="request_type != 'letter'" readonly="1"/>
+                            <field name="letter_purpose" invisible="request_type != 'letter'" readonly="1"/>
+                            <field name="letter_language" invisible="request_type != 'letter'" readonly="1"/>
+                            <field name="supply_item" invisible="request_type != 'supplies'" readonly="1"/>
+                            <field name="quantity" invisible="request_type not in ('supplies', 'sim')" readonly="1"/>
+                            <field name="update_field" invisible="request_type != 'data_update'" readonly="1"/>
+                            <field name="new_value" invisible="request_type != 'data_update'" readonly="1"/>
+                            <field name="complaint_kind" invisible="request_type != 'complaint'" readonly="1"/>
+                        </group>
+                    </group>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="request_type != 'data_update'">
+                        Nothing is changed automatically. Check the new value
+                        with the driver, then update their record yourself.
+                    </div>
+                    <group string="Details">
+                        <field name="description" nolabel="1" colspan="2" readonly="1"/>
+                    </group>
+                    <group string="Reply to the driver">
+                        <field name="response_note" nolabel="1" colspan="2"
+                               readonly="state in ('done', 'rejected', 'cancelled')"
+                               placeholder="The driver reads this in the app."/>
+                        <field name="response_file" filename="response_filename"
+                               readonly="state in ('done', 'rejected', 'cancelled')"/>
+                        <field name="response_filename" invisible="1"/>
+                        <field name="responded_by" invisible="not responded_by"/>
+                        <field name="responded_at" invisible="not responded_at"/>
+                    </group>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_qd_driver_request_search" model="ir.ui.view">
+        <field name="name">quick.delivery.driver.request.search</field>
+        <field name="model">quick.delivery.driver.request</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="driver_id"/>
+                <filter name="to_handle" string="Needs action"
+                        domain="[('state', 'in', ('new', 'in_progress'))]"/>
+                <filter name="closed" string="Closed"
+                        domain="[('state', 'in', ('done', 'rejected', 'cancelled'))]"/>
+                <separator/>
+                <filter name="type_statement" string="Account statements"
+                        domain="[('request_type', '=', 'statement')]"/>
+                <filter name="type_letter" string="Letters"
+                        domain="[('request_type', '=', 'letter')]"/>
+                <filter name="type_data" string="Detail changes"
+                        domain="[('request_type', '=', 'data_update')]"/>
+                <group>
+                    <filter name="group_type" string="Type"
+                            context="{'group_by': 'request_type'}"/>
+                    <filter name="group_driver" string="Driver"
+                            context="{'group_by': 'driver_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_qd_driver_requests" model="ir.actions.act_window">
+        <field name="name">Driver Requests</field>
+        <field name="res_model">quick.delivery.driver.request</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="context">{'search_default_to_handle': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No requests waiting</p>
+            <p>Supplies, letters, statements and detail changes the drivers
+               file from their app arrive here.</p>
+        </field>
+    </record>
+
+    <!-- زرٌّ في بطاقة المندوب: من يتصل يسأل عن طلبه، والموظّفُ يفتح
+         بطاقته لا صندوقاً عامّاً يبحث فيه. -->
+    <record id="view_qd_driver_form_requests" model="ir.ui.view">
+        <field name="name">quick.delivery.driver.form.requests</field>
+        <field name="model">quick.delivery.driver</field>
+        <field name="inherit_id" ref="view_quick_delivery_driver_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/div[hasclass('oe_title')]" position="before">
+                <div class="oe_button_box" name="button_box">
+                    <button name="action_qd_open_requests" type="object"
+                            class="oe_stat_button" icon="fa-inbox">
+                        <field name="open_request_count" widget="statinfo"
+                               string="Open requests"/>
+                    </button>
+                </div>
+            </xpath>
+        </field>
+    </record>
+</odoo>

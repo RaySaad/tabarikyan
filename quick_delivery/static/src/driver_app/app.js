@@ -256,6 +256,9 @@
         'خروج': 'Sign out',
         'معي 0 شحنة': 'I have 0 parcels',
 
+        'الرئيسية': 'Home',
+        'التنقل بين الشاشات': 'Switch screens',
+        '{n} تحديث': '{n} updates',
         'تم': 'Done'
     };
 
@@ -321,6 +324,7 @@
         translateStatic();
         var btn = $('langBtn');
         if (btn) { btn.textContent = lang === 'en' ? 'العربية' : 'English'; }
+        renderTabBar();
         langWatchers.forEach(function (fn) {
             try { fn(lang); } catch (error) { }
         });
@@ -447,6 +451,123 @@
     var HIDDEN_MIN_MS = 60000;
 
     function $(id) { return document.getElementById(id); }
+
+    // ==================================================================
+    // التبويبات
+    // ==================================================================
+    /**
+     * شريطٌ سفليّ تُسجَّل فيه الشاشات، لا قائمةٌ مكتوبةٌ هنا.
+     *
+     * فـ«طلباتي» ملفٌّ ثانٍ، و«الأداء» يأتي من وحدةٍ لا يعرفها التوصيل
+     * (مؤشرات المناديب). ولو كُتبت التبويباتُ في هذا الملف لصار تثبيتُ
+     * التوصيل يستلزمها كلَّها. كلُّ وحدةٍ تُسجّل تبويبها، وإزالتُها
+     * تُزيله.
+     *
+     * والتسجيلُ يُقبل قبل الإقلاع وبعده: الملفّاتُ تُحمَّل بترتيب
+     * القالب، ولا يُفترض أن يسبق أحدُها الآخر.
+     */
+    var tabs = [];
+    var currentTab = 'home';
+
+    function tabIcon(svgPath) {
+        return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" '
+            + 'stroke="currentColor" stroke-width="1.9" stroke-linecap="round" '
+            + 'stroke-linejoin="round">' + svgPath + '</svg>';
+    }
+
+    function renderTabBar() {
+        var bar = $('tabBar');
+        if (!bar) { return; }
+        // تبويبٌ واحد لا شريطَ له: شريطٌ بزرٍّ وحيد مساحةٌ مأكولة.
+        bar.classList.toggle('hidden', tabs.length < 2);
+        document.body.classList.toggle('has-tabbar', tabs.length > 1);
+        bar.textContent = '';
+        tabs.forEach(function (tab) {
+            var button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'qd-tab' + (tab.id === currentTab ? ' is-on' : '');
+            button.setAttribute('aria-current', tab.id === currentTab ? 'page' : 'false');
+            button.dataset.tab = tab.id;
+            button.innerHTML = tabIcon(tab.icon);
+            var label = document.createElement('span');
+            label.textContent = t(tab.label);
+            button.appendChild(label);
+            if (tab.badge) {
+                var badge = document.createElement('b');
+                badge.className = 'qd-tab__badge';
+                badge.textContent = tab.badge > 9 ? '9+' : String(tab.badge);
+                badge.setAttribute('aria-label', t('{n} تحديث', { n: tab.badge }));
+                button.appendChild(badge);
+            }
+            button.addEventListener('click', function () { showTab(tab.id); });
+            bar.appendChild(button);
+        });
+    }
+
+    function showTab(id) {
+        var target = null;
+        tabs.forEach(function (tab) { if (tab.id === id) { target = tab; } });
+        if (!target) { return; }
+        currentTab = id;
+        tabs.forEach(function (tab) {
+            if (tab.pane) { tab.pane.classList.toggle('hidden', tab.id !== id); }
+        });
+        var wanted = id === 'home' ? '' : '#' + id;
+        if (window.location.hash !== wanted) {
+            try {
+                window.history.replaceState(null, '',
+                    window.location.pathname + window.location.search + wanted);
+            } catch (e) { }
+        }
+        window.scrollTo(0, 0);
+        renderTabBar();
+        if (typeof target.onShow === 'function') {
+            try { target.onShow(); } catch (error) { }
+        }
+    }
+
+    window.qdTabs = {
+        register: function (spec) {
+            if (!spec || !spec.id || tabs.some(function (tab) {
+                return tab.id === spec.id;
+            })) { return; }
+            tabs.push({
+                id: spec.id, label: spec.label, icon: spec.icon || '',
+                pane: spec.pane || null, onShow: spec.onShow,
+                // الصفرُ ترتيبٌ صحيح (الرئيسية أولاً)، لا "غيرُ محدَّد".
+                order: typeof spec.order === 'number' ? spec.order : 50,
+                badge: 0
+            });
+            tabs.sort(function (a, b) { return a.order - b.order; });
+            if (spec.pane && spec.id !== currentTab) {
+                spec.pane.classList.add('hidden');
+            }
+            renderTabBar();
+            if (window.location.hash === '#' + spec.id && session) {
+                showTab(spec.id);
+            }
+        },
+        show: function (id) { showTab(id); },
+        current: function () { return currentTab; },
+        badge: function (id, count) {
+            tabs.forEach(function (tab) {
+                if (tab.id === id) { tab.badge = Math.max(0, count || 0); }
+            });
+            renderTabBar();
+        }
+    };
+
+    /**
+     * ما تحتاجه الشاشاتُ المضافة من هذا الملف - أربعةُ أشياء لا أكثر.
+     * والجلسةُ تُقرأ من هنا لا من التخزين: نافذةٌ خاصة تحجب التخزين،
+     * فتبقى الجلسةُ في الذاكرة وحدها.
+     */
+    window.qdApp = {
+        token: function () { return session && session.token; },
+        toast: function (message, kind) { toast(message, kind); },
+        isOnline: function () { return navigator.onLine !== false; },
+        expired: function () { endSession(false); }
+    };
 
     // ==================================================================
     // التخزين المحلي - قد يكون محجوباً في نافذة خاصة فلا نسقط لذلك
@@ -963,6 +1084,8 @@
         // الصندوق الصادر لا يُمحى بالخروج: تسليمٌ جرى فعلاً لا
         // يُلغيه ضغطُ "خروج"، ويُرسل بعد الدخول من جديد.
         $('onlineSwitch').checked = false;
+        // الدخولُ التالي يبدأ من شاشة التوصيل، لا من تبويبٍ تركه غيره.
+        if (currentTab !== 'home') { showTab('home'); }
         showLogin();
         if (callServer && token) {
             window.fetch(API_LOGOUT, {
@@ -978,6 +1101,8 @@
         showApp();
         $('driverName').textContent = session.name || t('مندوب التوصيل');
         renderTopBar();
+        var hashTab = window.location.hash.replace('#', '');
+        if (hashTab && hashTab !== currentTab) { showTab(hashTab); }
         startPolling();
         // نداء أول فوراً: المندوب قد يكون "متاح" على الخادم من جهاز آخر
         // أو من جلسة سابقة، وعليه طلب حيّ يجب أن يراه قبل ثماني ثوان.
@@ -1094,6 +1219,11 @@
             var isNew = !hadOrder || order.id !== data.order.id;
             order = data.order;
             remaining = order.remaining_seconds;
+            if (isNew && currentTab !== 'home') {
+                // طلبٌ جديد وهو يتصفّح طلباته: يُعاد إلى شاشة التوصيل
+                // فوراً - وإلا رنّ الجرسُ والطلبُ في تبويبٍ لا يراه.
+                showTab('home');
+            }
             if (isNew) {
                 // "رآه" فقط إن كان ينظر إلى الشاشة الآن.
                 orderSeen = document.visibilityState === 'visible';
@@ -2144,6 +2274,17 @@
         $('orderBox').addEventListener('pointerdown', function () {
             orderSeen = true;
             stopAlertLoop();
+        });
+
+        window.qdTabs.register({
+            id: 'home', label: 'الرئيسية', order: 0, pane: $('tabHome'),
+            icon: '<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'
+        });
+        // رابطُ الإشعار يفتح التبويبَ المقصود: "قُبل طلبك" تُفتح على
+        // «طلباتي» لا على شاشة التوصيل.
+        window.addEventListener('hashchange', function () {
+            var id = window.location.hash.replace('#', '') || 'home';
+            if (id !== currentTab) { showTab(id); }
         });
 
         applyLang(storedLang() || 'ar');

@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 19.0-20260606\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-07 20:54+0000\n"
-"PO-Revision-Date: 2026-12-07 20:54+0000\n"
+"POT-Creation-Date: 2026-12-27 10:00+0000\n"
+"PO-Revision-Date: 2026-12-27 10:00+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: ar\n"
@@ -316,6 +316,12 @@ msgstr "شريحة %(operator)s في عهدتك."
 
 #. module: quick_delivery
 #. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "A Saudi IBAN is SA followed by 22 digits."
+msgstr "الآيبان السعودي يبدأ بـ SA ويليه 22 رقماً."
+
+#. module: quick_delivery
+#. odoo-python
 #: code:addons/quick_delivery/models/store.py:0
 msgid ""
 "A branch code we do not know for account \"%(client)s\": \"%(code)s\". "
@@ -386,6 +392,12 @@ msgstr "أُرسلت رسالة من هذا النوع لهذا الطلب با�
 
 #. module: quick_delivery
 #. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "A mobile number is 10 digits starting with 05."
+msgstr "رقم الجوال 10 أرقام يبدأ بـ 05."
+
+#. module: quick_delivery
+#. odoo-python
 #: code:addons/quick_delivery/models/delivery_order.py:0
 msgid ""
 "A prepaid order with a collection amount of %s - nothing is collected on it."
@@ -405,6 +417,13 @@ msgid ""
 "A return is recorded by scanning the parcel barcode at the warehouse, not by"
 " a tap."
 msgstr "الإرجاع يُسجَّل بمسح باركود الطرف عند المستودع، لا بضغطة."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid ""
+"A statement covers one year at most. For a longer period contact accounting."
+msgstr "الكشف يغطي سنة واحدة على الأكثر. لفترة أطول راجع المحاسبة."
 
 #. module: quick_delivery
 #. odoo-javascript
@@ -455,6 +474,21 @@ msgid "Account and service"
 msgstr "الحساب والخدمة"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__request_type__statement
+msgid "Account statement"
+msgstr "كشف حساب"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_search
+msgid "Account statements"
+msgstr "كشوف الحساب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__message_needaction
+msgid "Action Needed"
+msgstr "إجراء مطلوب"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__active
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__active
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__active
@@ -476,6 +510,26 @@ msgstr "الطلبات الجارية"
 #: code:addons/quick_delivery/static/src/xml/sla_dashboard.xml:0
 msgid "Active orders and fast dispatch (30 minutes)"
 msgstr "الطلبات الجارية والتوزيع السريع (30 دقيقة)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__activity_ids
+msgid "Activities"
+msgstr "الأنشطة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__activity_exception_decoration
+msgid "Activity Exception Decoration"
+msgstr "زخرفة استثناء النشاط"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__activity_state
+msgid "Activity State"
+msgstr "حالة النشاط"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__activity_type_icon
+msgid "Activity Type Icon"
+msgstr "أيقونة نوع النشاط"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__delivered_at
@@ -516,6 +570,11 @@ msgstr "وصف العنوان"
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_order__failure_reason__wrong_address
 msgid "Address or location is wrong"
 msgstr "العنوان أو الموقع غير صحيح"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__letter_addressee
+msgid "Addressed to"
+msgstr "موجَّه إلى"
 
 #. module: quick_delivery
 #: model:ir.actions.act_window,name:quick_delivery.action_quick_delivery_orders
@@ -623,6 +682,7 @@ msgstr "اسم القالب المعتمَد"
 
 #. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver__app_lang__ar
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_language__ar
 msgid "Arabic"
 msgstr "العربية"
 
@@ -679,6 +739,23 @@ msgid "Assignment method"
 msgstr "طريقة الإسناد"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid ""
+"Attach the file before closing this request - the driver is waiting for it."
+msgstr "أرفق الملف قبل إغلاق هذا الطلب - المندوب ينتظره."
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__response_file
+msgid "Attached file"
+msgstr "الملف المرفق"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__message_attachment_count
+msgid "Attachment Count"
+msgstr "عدد المرفقات"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__sequence
 msgid "Attempt order"
 msgstr "ترتيب المحاولة"
@@ -715,6 +792,11 @@ msgstr "بانتظار التحويل"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__bags_count
 msgid "Bags"
 msgstr "عدد الأكياس"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_purpose__bank
+msgid "Bank"
+msgstr "بنك"
 
 #. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_service_level__dispatch_mode__batched
@@ -940,6 +1022,17 @@ msgid "Cancelled"
 msgstr "ملغي"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__state__cancelled
+msgid "Cancelled by the driver"
+msgstr "ألغاه المندوب"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Cancelled by the driver from the app."
+msgstr "ألغاه المندوب من التطبيق."
+
+#. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_order__failure_reason__cancelled_by_merchant
 msgid "Cancelled by the merchant"
 msgstr "ملغي من قبل التاجر"
@@ -995,6 +1088,36 @@ msgstr "القنوات"
 
 #. module: quick_delivery
 #. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Choose the detail to change."
+msgstr "اختر البيان المطلوب تغييره."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Choose the item you need."
+msgstr "اختر ما تحتاجه."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Choose the language of the letter."
+msgstr "اختر لغة الخطاب."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Choose the purpose of the letter."
+msgstr "اختر غرض الخطاب."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Choose the statement period."
+msgstr "اختر فترة الكشف."
+
+#. module: quick_delivery
+#. odoo-python
 #: code:addons/quick_delivery/controllers/main.py:0
 msgid "Choose the warehouse."
 msgstr "اختر المستودع."
@@ -1027,6 +1150,7 @@ msgstr "إقفال الحمولة"
 
 #. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_load__state__done
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_search
 msgid "Closed"
 msgstr "مُقفَلة"
 
@@ -1123,6 +1247,16 @@ msgid "Company / Merchant"
 msgstr "الشركة / السوبرماركت"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__complaint_kind__complaint
+msgid "Complaint"
+msgstr "شكوى"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__request_type__complaint
+msgid "Complaint or suggestion"
+msgstr "شكوى أو اقتراح"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__delivery_fee
 msgid "Computed delivery fee (SAR)"
 msgstr "رسم التوصيل المحتسب (SAR)"
@@ -1180,6 +1314,29 @@ msgid "Created at"
 msgstr "وقت الإنشاء"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_issue__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_operator__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_throttle__create_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__create_uid
+msgid "Created by"
+msgstr "أنشئ بواسطة"
+
+#. module: quick_delivery
 #: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver__is_sandbox
 msgid ""
 "Created by the simulator to test integrations with partners. It does not "
@@ -1198,6 +1355,29 @@ msgstr "أنشأه المحاكي لاختبار الربط. ليس شخصاً: 
 #: model:ir.model.fields,help:quick_delivery.field_quick_delivery_order__is_sandbox
 msgid "Created from a sandbox customer - it reaches no real driver."
 msgstr "أُنشئ من عميل بيئة تجريبية - لا يصل مندوباً حقيقياً."
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_issue__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_operator__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_throttle__create_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__create_date
+msgid "Created on"
+msgstr "أنشئ في"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__current_lat
@@ -1469,6 +1649,12 @@ msgid "Delivery shipment"
 msgstr "شحنة توصيل"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Describe the item you need."
+msgstr "صِف ما تحتاجه."
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__url
 msgid "Destination"
 msgstr "الوجهة"
@@ -1477,6 +1663,22 @@ msgstr "الوجهة"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
 msgid "Destination city"
 msgstr "مدينة الوجهة"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_search
+msgid "Detail changes"
+msgstr "تغيير البيانات"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__update_field
+msgid "Detail to change"
+msgstr "البيان المطلوب تغييره"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__description
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_form
+msgid "Details"
+msgstr "التفاصيل"
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
@@ -1574,6 +1776,32 @@ msgid "Dispatch is limited to the delivery team."
 msgstr "التوزيع محصور بفريق التوصيل."
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_home__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_config__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_issue__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_operator__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_throttle__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__display_name
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__display_name
+msgid "Display Name"
+msgstr "اسم العرض"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__store_arrival_distance
 msgid "Distance from the branch (m)"
 msgstr "بُعده عن الفرع (م)"
@@ -1596,6 +1824,11 @@ msgid "District"
 msgstr "الحي"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__state__done
+msgid "Done"
+msgstr "مُنجز"
+
+#. module: quick_delivery
 #. odoo-python
 #: code:addons/quick_delivery/wizard/load_scan_wizard.py:0
 msgid "Done %(count)s: %(names)s"
@@ -1603,6 +1836,7 @@ msgstr "تمّ %(count)s: %(names)s"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__driver_id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__driver_id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__driver_id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__driver_id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__driver_id
@@ -1610,6 +1844,7 @@ msgstr "تمّ %(count)s: %(names)s"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__driver_id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__driver_id
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_issue__driver_id
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_search
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_line_search
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_search
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_search
@@ -1636,6 +1871,14 @@ msgstr "إشعارات المندوبين"
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_drivers
 msgid "Driver Records"
 msgstr "بطاقات المندوبين"
+
+#. module: quick_delivery
+#: model:ir.actions.act_window,name:quick_delivery.action_qd_driver_requests
+#: model:ir.ui.menu,name:quick_delivery.menu_qd_driver_requests
+#: model:ir.ui.menu,name:quick_delivery.menu_qd_requests_app
+#: model:res.groups,name:quick_delivery.group_qd_request_officer
+msgid "Driver Requests"
+msgstr "طلبات المناديب"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__accepted_at
@@ -1680,6 +1923,7 @@ msgstr "إقرار المندوب"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__phone
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__driver_phone
 msgid "Driver mobile"
 msgstr "جوال المندوب"
 
@@ -1708,6 +1952,16 @@ msgstr "صادر إشعارات المندوبين"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
 msgid "Driver orders"
 msgstr "طلبات المندوب"
+
+#. module: quick_delivery
+#: model:ir.model,name:quick_delivery.model_quick_delivery_driver_request
+msgid "Driver request"
+msgstr "طلب مندوب"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_push__kind__request
+msgid "Driver request update"
+msgstr "تحديث على طلب مندوب"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__driver_status
@@ -1757,6 +2011,16 @@ msgid "Earnings today (SAR)"
 msgstr "أرباح اليوم (SAR)"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_purpose__embassy
+msgid "Embassy"
+msgstr "سفارة"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__update_field__emergency_contact
+msgid "Emergency contact"
+msgstr "جهة اتصال للطوارئ"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
 msgid "End device sessions"
 msgstr "إنهاء جلسات الأجهزة"
@@ -1773,6 +2037,7 @@ msgstr "رمز المسار"
 
 #. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver__app_lang__en
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_language__en
 msgid "English"
 msgstr "الإنجليزية"
 
@@ -1787,6 +2052,12 @@ msgstr "اكتب رقماً للتجربة أولاً."
 #: code:addons/quick_delivery/models/sim.py:0
 msgid "Enter the SIM serial number before closing the delivery."
 msgstr "أدخل الرقم التسلسلي للشريحة قبل إغلاق التسليم."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Enter the new value."
+msgstr "أدخل القيمة الجديدة."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__custody_at
@@ -1929,6 +2200,32 @@ msgid "Fees this month:"
 msgstr "رسوم الشهر:"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__response_filename
+msgid "File name"
+msgstr "اسم الملف"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Filed from the driver app."
+msgstr "رُفع من تطبيق المندوب."
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__message_follower_ids
+msgid "Followers"
+msgstr "المتابعون"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__message_partner_ids
+msgid "Followers (Partners)"
+msgstr "المتابعون (جهات الاتصال)"
+
+#. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver_request__activity_type_icon
+msgid "Font awesome icon e.g. fa-tasks"
+msgstr "أيقونة Font Awesome مثل fa-tasks"
+
+#. module: quick_delivery
 #: model:ir.model.fields,help:quick_delivery.field_quick_delivery_channel__message_template
 msgid ""
 "For SMS: the full text. For WhatsApp: the order of the variables in the "
@@ -2044,6 +2341,16 @@ msgid "Goods origin"
 msgstr "مصدر البضاعة"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_purpose__government
+msgid "Government body"
+msgstr "جهة حكومية"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__has_message
+msgid "Has Message"
+msgstr "به رسالة"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__has_pin
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_list
 msgid "Has a PIN"
@@ -2085,6 +2392,11 @@ msgid "Headers (JSON)"
 msgstr "الترويسات (JSON)"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__supply_item__helmet
+msgid "Helmet"
+msgstr "خوذة"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
 msgid "His loads"
 msgstr "حمولاته"
@@ -2103,6 +2415,57 @@ msgid "Home"
 msgstr "الرئيسية"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__update_field__address
+msgid "Home address"
+msgstr "عنوان السكن"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_purpose__rental
+msgid "Housing rental"
+msgstr "إيجار سكن"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__update_field__iban
+msgid "IBAN"
+msgstr "الآيبان"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_home__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_config__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_issue__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_operator__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_throttle__id
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__id
+#: model:ir.model.fields,field_description:quick_delivery.field_res_partner__id
+msgid "ID"
+msgstr "المعرّف"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__activity_exception_icon
+msgid "Icon"
+msgstr "الأيقونة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver_request__activity_exception_icon
+msgid "Icon to indicate an exception activity."
+msgstr "أيقونة تدل على نشاطٍ استثنائي."
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_throttle__ident
 msgid "Identifier"
 msgstr "المُعرّف"
@@ -2112,6 +2475,16 @@ msgstr "المُعرّف"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_form
 msgid "Identity"
 msgstr "الهوية"
+
+#. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver_request__message_needaction
+msgid "If checked, new messages require your attention."
+msgstr "إن كان محدداً، فثمة رسائل جديدة تحتاج انتباهك."
+
+#. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver_request__message_has_error
+msgid "If checked, some messages have a delivery error."
+msgstr "إن كان محدداً، فبعض الرسائل تعذّر تسليمها."
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_search
@@ -2137,6 +2510,7 @@ msgid "In his custody"
 msgstr "في عهدته"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__state__in_progress
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_list
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
 msgid "In progress"
@@ -2236,6 +2610,11 @@ msgid ""
 msgstr "إصدارات الواجهة تُسحب بعد مدة - يُغيَّر هنا بلا تعديل كود."
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__request_type__letter
+msgid "Introduction letter"
+msgstr "خطاب تعريف"
+
+#. module: quick_delivery
 #. odoo-python
 #: code:addons/quick_delivery/controllers/main.py:0
 #: code:addons/quick_delivery/models/intake.py:0
@@ -2247,6 +2626,22 @@ msgstr "بيانات غير صالحة"
 #: code:addons/quick_delivery/models/messaging.py:0
 msgid "Invalid mobile number: %s"
 msgstr "رقم جوال غير صالح: %s"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__message_is_follower
+msgid "Is Follower"
+msgstr "متابِع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__is_whatsapp
+msgid "Is Whatsapp"
+msgstr "عبر واتساب"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Is it a complaint or a suggestion?"
+msgstr "هل هي شكوى أم اقتراح؟"
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_issue_form
@@ -2265,6 +2660,11 @@ msgstr "صرف شرائح لمندوب"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__issued_at
 msgid "Issue date"
 msgstr "تاريخ الصرف"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__supply_item
+msgid "Item"
+msgstr "الصنف"
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_broker_form
@@ -2298,6 +2698,57 @@ msgstr "بصمة المفتاح"
 #: model:ir.model.fields,field_description:quick_delivery.field_res_users__api_key_index
 msgid "Key prefix"
 msgstr "بادئة المفتاح"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__complaint_kind
+msgid "Kind"
+msgstr "النوع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_issue__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_operator__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_throttle__write_uid
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__write_uid
+msgid "Last Updated by"
+msgstr "آخر تحديث بواسطة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_line__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push_subscription__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_service_level__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_issue__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_sim_operator__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_throttle__write_date
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_webhook__write_date
+msgid "Last Updated on"
+msgstr "آخر تحديث في"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__last_error
@@ -2364,6 +2815,21 @@ msgstr "اتركه فارغاً ليخدم كل الشركات. وتحديدُ �
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_driver_form
 msgid "Leave it empty to serve everyone"
 msgstr "اتركه فارغاً ليخدم الجميع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__letter_language
+msgid "Letter language"
+msgstr "لغة الخطاب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__letter_purpose
+msgid "Letter purpose"
+msgstr "غرض الخطاب"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_search
+msgid "Letters"
+msgstr "الخطابات"
 
 #. module: quick_delivery
 #. odoo-javascript
@@ -2536,6 +3002,11 @@ msgid "Mapping failures"
 msgstr "تعذّر تحويله"
 
 #. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_form
+msgid "Mark as done"
+msgstr "تم الإنجاز"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_form
 msgid "Mark as lost"
 msgstr "تعليم مفقودة"
@@ -2623,6 +3094,11 @@ msgid "Merchants"
 msgstr "التجّار"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__message_has_error
+msgid "Message Delivery error"
+msgstr "خطأ في تسليم الرسائل"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__wa_phone_uid
 msgid "Message id (manual override)"
 msgstr "معرّف الرقم (تجاوز يدوي)"
@@ -2632,6 +3108,11 @@ msgstr "معرّف الرقم (تجاوز يدوي)"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_channel_form
 msgid "Message text"
 msgstr "نص الرسالة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__message_ids
+msgid "Messages"
+msgstr "الرسائل"
 
 #. module: quick_delivery
 #: model:ir.ui.menu,name:quick_delivery.menu_quick_messages_section
@@ -2654,6 +3135,11 @@ msgid "Mobile"
 msgstr "الجوال"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__update_field__phone
+msgid "Mobile number"
+msgstr "رقم الجوال"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
 msgid "Money"
 msgstr "المال"
@@ -2663,6 +3149,17 @@ msgstr "المال"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_search
 msgid "Month"
 msgstr "الشهر"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__my_activity_date_deadline
+msgid "My Activity Deadline"
+msgstr "موعد نشاطي النهائي"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "My requests"
+msgstr "طلباتي"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__name
@@ -2681,6 +3178,11 @@ msgid ""
 "National address: four letters and four digits (like RRRD2929). Paste it "
 "into any maps app and it lands on the building itself."
 msgstr "العنوان الوطني: أربعة أحرف وأربعة أرقام (مثل RRRD2929). يُلصق في أي تطبيق خرائط فيصل إلى المبنى بعينه."
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_search
+msgid "Needs action"
+msgstr "تحتاج إجراء"
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_search
@@ -2704,6 +3206,11 @@ msgid "Net (SAR)"
 msgstr "الصافي (SAR)"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__state__new
+msgid "New"
+msgstr "جديد"
+
+#. module: quick_delivery
 #. odoo-python
 #: code:addons/quick_delivery/models/delivery_order.py:0
 msgid "New API key for %s"
@@ -2719,6 +3226,31 @@ msgstr "طلب توصيل جديد"
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_push__kind__new_order
 msgid "New order"
 msgstr "طلب جديد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__new_value
+msgid "New value"
+msgstr "القيمة الجديدة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__activity_calendar_event_id
+msgid "Next Activity Calendar Event"
+msgstr "حدث التقويم للنشاط التالي"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__activity_date_deadline
+msgid "Next Activity Deadline"
+msgstr "الموعد النهائي للنشاط التالي"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__activity_summary
+msgid "Next Activity Summary"
+msgstr "ملخص النشاط التالي"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__activity_type_id
+msgid "Next Activity Type"
+msgstr "نوع النشاط التالي"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__next_attempt_at
@@ -2822,6 +3354,11 @@ msgid "No registered device"
 msgstr "بلا جهاز مسجَّل"
 
 #. module: quick_delivery
+#: model_terms:ir.actions.act_window,help:quick_delivery.action_qd_driver_requests
+msgid "No requests waiting"
+msgstr "لا طلبات بانتظارك"
+
+#. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_decline__kind__timeout
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_decline_search
 msgid "No response"
@@ -2870,6 +3407,13 @@ msgid "Nothing has arrived yet"
 msgstr "لم يصل شيء بعد"
 
 #. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_form
+msgid ""
+"Nothing is changed automatically. Check the new value\n"
+"                        with the driver, then update their record yourself."
+msgstr "لا يتغيّر شيءٌ تلقائياً. تحقّق من القيمة الجديدة مع المندوب، ثم حدّث سجلّه بنفسك."
+
+#. module: quick_delivery
 #. odoo-python
 #: code:addons/quick_delivery/wizard/load_scan_wizard.py:0
 msgid "Nothing was scanned."
@@ -2893,6 +3437,26 @@ msgstr "تجربة إشعار"
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_webhook__state__sent
 msgid "Notified"
 msgstr "تم الإرسال"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__message_needaction_counter
+msgid "Number of Actions"
+msgstr "عدد الإجراءات"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__message_has_error_counter
+msgid "Number of errors"
+msgstr "عدد الأخطاء"
+
+#. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver_request__message_needaction_counter
+msgid "Number of messages requiring action"
+msgstr "عدد الرسائل التي تتطلب إجراءً"
+
+#. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver_request__message_has_error_counter
+msgid "Number of messages with delivery error"
+msgstr "عدد الرسائل التي تعذّر تسليمها"
 
 #. module: quick_delivery
 #. odoo-python
@@ -2979,6 +3543,18 @@ msgid ""
 msgstr "رقم في كل سطر. يُقبل اللصق من ملف المشغّل أو المسح بالماسح. الموجود مسبقاً يُنقل إلى عهدة المندوب، والجديد يُسجَّل ثم يُصرف."
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Only a new request can be started."
+msgstr "لا تبدأ المعالجة إلا لطلبٍ جديد."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Only a request nobody has picked up yet can be cancelled."
+msgstr "لا يُلغى إلا طلبٌ لم يبدأ أحدٌ معالجته بعد."
+
+#. module: quick_delivery
 #. odoo-javascript
 #: code:addons/quick_delivery/static/src/xml/quick_delivery_home.xml:0
 msgid ""
@@ -2990,6 +3566,12 @@ msgstr "افتح «إدارة السوبرماركتات» أدناه وأضف �
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_partner_form_qcommerce
 msgid "Open inbox"
 msgstr "عرض الوارد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__open_request_count
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_form_requests
+msgid "Open requests"
+msgstr "طلبات مفتوحة"
 
 #. module: quick_delivery
 #: model_terms:ir.actions.act_window,help:quick_delivery.action_qd_loads
@@ -3184,6 +3766,13 @@ msgid ""
 msgstr "العثيم لم يرسل اسم العميل أو جواله (payload.customer.fullName / mobileNumber)."
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__letter_purpose__other
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__supply_item__other
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__update_field__other
+msgid "Other"
+msgstr "أخرى"
+
+#. module: quick_delivery
 #. odoo-python
 #: code:addons/quick_delivery/models/intake.py:0
 msgid "Our own format"
@@ -3331,6 +3920,11 @@ msgid "Payment method"
 msgstr "طريقة الدفع"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__supply_item__phone_holder
+msgid "Phone holder"
+msgstr "حامل جوال"
+
+#. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_order__pod_method__photo
 msgid "Photo at the door"
 msgstr "صورة عند الباب"
@@ -3436,15 +4030,30 @@ msgid "Pushed"
 msgstr "أُرسل"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__quantity
+msgid "Quantity"
+msgstr "الكمية"
+
+#. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_message__state__pending
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_webhook__state__pending
 msgid "Queued to send"
 msgstr "بانتظار الإرسال"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__supply_item__raincoat
+msgid "Raincoat"
+msgstr "معطف مطر"
+
+#. module: quick_delivery
 #: model:ir.model,name:quick_delivery.model_quick_delivery_throttle
 msgid "Rate limit counter"
 msgstr "عدّاد معدّل الطلبات"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__rating_ids
+msgid "Ratings"
+msgstr "التقييمات"
 
 #. module: quick_delivery
 #: model:ir.model,name:quick_delivery.model_quick_delivery_inbox
@@ -3538,6 +4147,16 @@ msgid "Registered branch"
 msgstr "الفرع المسجَّل"
 
 #. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_form
+msgid "Reject"
+msgstr "رفض"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__state__rejected
+msgid "Rejected"
+msgstr "مرفوض"
+
+#. module: quick_delivery
 #. odoo-python
 #: code:addons/quick_delivery/wizard/load_scan_wizard.py:0
 msgid "Rejected %(count)s:"
@@ -3555,6 +4174,22 @@ msgid "Remaining"
 msgstr "المتبقي"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__responded_at
+msgid "Replied at"
+msgstr "وقت الرد"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__responded_by
+msgid "Replied by"
+msgstr "ردّ عليه"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__response_note
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_form
+msgid "Reply to the driver"
+msgstr "الرد على المندوب"
+
+#. module: quick_delivery
 #. odoo-python
 #: code:addons/quick_delivery/models/intake.py:0
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_form
@@ -3566,6 +4201,21 @@ msgstr "إعادة المعالجة"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_inbox_list
 msgid "Reprocess selected"
 msgstr "إعادة معالجة المحدَّد"
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_form
+msgid "Request"
+msgstr "الطلب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__name
+msgid "Request number"
+msgstr "رقم الطلب"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver__request_ids
+msgid "Requests"
+msgstr "الطلبات"
 
 #. module: quick_delivery
 #. odoo-python
@@ -3587,6 +4237,11 @@ msgstr "إعادة إرسال المحدَّد"
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__response_code
 msgid "Response code"
 msgstr "رمز الاستجابة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__activity_user_id
+msgid "Responsible User"
+msgstr "المستخدم المسؤول"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load_scan__result
@@ -3695,6 +4350,11 @@ msgstr "الشرائح"
 #: model:ir.ui.menu,name:quick_delivery.menu_qd_sims
 msgid "SIM Log"
 msgstr "سجل الشرائح"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__request_type__sim
+msgid "SIM cards"
+msgstr "شرائح اتصال"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__sim_id
@@ -4117,12 +4777,28 @@ msgid "Signing secret"
 msgstr "سرّ المصادقة"
 
 #. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_form
+msgid "Start handling"
+msgstr "ابدأ المعالجة"
+
+#. module: quick_delivery
 #. odoo-javascript
 #: code:addons/quick_delivery/static/src/xml/sla_dashboard.xml:0
 msgid "State"
 msgstr "الحالة"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__period_from
+msgid "Statement from"
+msgstr "الكشف من"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__period_to
+msgid "Statement to"
+msgstr "الكشف إلى"
+
+#. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__state
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_inbox__state
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__state
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__state
@@ -4139,6 +4815,15 @@ msgstr "الحالة"
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_webhook_search
 msgid "Status"
 msgstr "الحالة"
+
+#. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver_request__activity_state
+msgid ""
+"Status based on activities\n"
+"Overdue: Due date is already passed\n"
+"Today: Activity date is today\n"
+"Planned: Future activities."
+msgstr "الحالة بحسب الأنشطة\nمتأخر: فات موعد الاستحقاق\nاليوم: موعد النشاط اليوم\nمخطط: أنشطة قادمة."
 
 #. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_load_line__outcome__open
@@ -4176,9 +4861,26 @@ msgid "Street"
 msgstr "الشارع"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__submitted_at
+msgid "Submitted at"
+msgstr "وقت التقديم"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_store_form
 msgid "Such as: RYD-NKH"
 msgstr "مثل: RYD-NKH"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__complaint_kind__suggestion
+msgid "Suggestion"
+msgstr "اقتراح"
+
+#. module: quick_delivery
+#: model_terms:ir.actions.act_window,help:quick_delivery.action_qd_driver_requests
+msgid ""
+"Supplies, letters, statements and detail changes the drivers\n"
+"               file from their app arrive here."
+msgstr "تصل هنا المستلزمات والخطابات وكشوف الحساب وتغييرات البيانات التي يرفعها المناديب من تطبيقهم."
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__self_claimed
@@ -4412,6 +5114,17 @@ msgid "The driver commission as it stood when the order was assigned to them."
 msgstr "عمولة المندوب كما كانت وقت إسناد الطلب إليه."
 
 #. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_form
+msgid ""
+"The driver gets a notification, and the reply and file appear in their app."
+msgstr "يصل المندوبَ إشعار، ويظهر الرد والملف في تطبيقه."
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_form
+msgid "The driver reads this in the app."
+msgstr "يقرأ المندوب هذا في التطبيق."
+
+#. module: quick_delivery
 #: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_store__load_mode__by_driver
 msgid "The driver scans and claims"
 msgstr "المندوب يمسح ويأخذ بنفسه"
@@ -4466,6 +5179,7 @@ msgstr "رمز الدخول يجب أن يكون من أربعة إلى ستة �
 
 #. module: quick_delivery
 #: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver__phone
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver_request__driver_phone
 msgid ""
 "The login number for the app. Any format is accepted (05x or +9665x or "
 "009665x) - the comparison is on the last nine digits."
@@ -4591,6 +5305,18 @@ msgid ""
 msgstr "صورة إثبات التسليم صغيرة جداً (%d بايت) - يُرجى تصوير الطلب عند الباب."
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "The quantity must be a whole number."
+msgstr "الكمية يجب أن تكون رقماً صحيحاً."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "The quantity must be between 1 and %(max)s."
+msgstr "الكمية يجب أن تكون بين 1 و%(max)s."
+
+#. module: quick_delivery
 #: model:ir.model.fields,help:quick_delivery.field_res_partner__qd_intake_code
 #: model:ir.model.fields,help:quick_delivery.field_res_users__qd_intake_code
 msgid ""
@@ -4634,6 +5360,18 @@ msgid ""
 "provider. Sending under an unapproved name is refused by the network, not by"
 " the code."
 msgstr "اسم المُرسِل المعتمد لدى هيئة الاتصالات عبر مزوّدك. الإرسال باسم غير معتمد يُرفض من الشبكة لا من الكود."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "The statement cannot end in the future."
+msgstr "لا يمكن أن ينتهي الكشف في المستقبل."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "The statement start is after its end."
+msgstr "بداية الكشف بعد نهايته."
 
 #. module: quick_delivery
 #: model:ir.model.fields,help:quick_delivery.field_quick_delivery_order__delivery_fee
@@ -4724,6 +5462,11 @@ msgstr "لا رمزَ مختصراً لهذا العنوان. أكثرُ ما\n 
 #: code:addons/quick_delivery/models/delivery_driver.py:0
 msgid "There is no unsettled cash custody on %s."
 msgstr "لا توجد عهدة تحصيل غير مسوّاة على %s."
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__supply_item__thermal_bag
+msgid "Thermal delivery bag"
+msgstr "شنطة توصيل حرارية"
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_sim_form
@@ -4836,6 +5579,12 @@ msgid ""
 "This reference belongs to another merchant under the same broker - were it "
 "repeated, a parcel would be attributed to the wrong owner."
 msgstr "هذا المعرّف مُستعمل لتاجرٍ آخر عند نفس الوسيط - ولو تكرّر لنُسبت شحنةٌ لغير أهلها."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "This request is already closed."
+msgstr "هذا الطلب مغلق بالفعل."
 
 #. module: quick_delivery
 #: model:ir.model.constraint,message:quick_delivery.constraint_quick_delivery_sim_serial_uniq
@@ -4955,16 +5704,28 @@ msgstr "يُطفأ إن أُغلقت خطوة بلا موقع صالح - فيظ�
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_channel__kind
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_decline__kind
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__request_type
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_message__kind
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_push__kind
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_search
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_decline_search
 msgid "Type"
 msgstr "النوع"
 
 #. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver_request__activity_exception_decoration
+msgid "Type of the exception activity on record."
+msgstr "نوع النشاط الاستثنائي في السجل."
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_load__missing_count
 msgid "Unaccounted"
 msgstr "غير محسوب"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__supply_item__uniform
+msgid "Uniform"
+msgstr "زيّ العمل"
 
 #. module: quick_delivery
 #. odoo-python
@@ -5011,6 +5772,12 @@ msgstr "طريقة دفع غير معروفة: %s"
 
 #. module: quick_delivery
 #. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Unknown request type."
+msgstr "نوع طلب غير معروف."
+
+#. module: quick_delivery
+#. odoo-python
 #: code:addons/quick_delivery/models/service_level.py:0
 msgid "Unknown service class: %(sent)s. Served: %(served)s."
 msgstr "صنف خدمة غير معروف: %(sent)s. المخدوم: %(served)s."
@@ -5042,6 +5809,11 @@ msgstr "عهدة غير مسوّاة"
 #: code:addons/quick_delivery/models/messaging.py:0
 msgid "Unspecified"
 msgstr "غير محدَّد"
+
+#. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__request_type__data_update
+msgid "Update my details"
+msgstr "تحديث بياناتي"
 
 #. module: quick_delivery
 #: model_terms:ir.actions.act_window,help:quick_delivery.action_qd_sims
@@ -5169,6 +5941,16 @@ msgid "Webhook target"
 msgstr "وجهة الإبلاغ"
 
 #. module: quick_delivery
+#: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_driver_request__website_message_ids
+msgid "Website Messages"
+msgstr "رسائل الموقع"
+
+#. module: quick_delivery
+#: model:ir.model.fields,help:quick_delivery.field_quick_delivery_driver_request__website_message_ids
+msgid "Website communication history"
+msgstr "سجل التواصل عبر الموقع"
+
+#. module: quick_delivery
 #. odoo-javascript
 #: code:addons/quick_delivery/static/src/xml/quick_delivery_home.xml:0
 msgid "Welcome"
@@ -5238,6 +6020,11 @@ msgid ""
 msgstr "ما قرأه الماسح بالحرف. يُحفظ كما وصل لا مُطبَّعاً: حين يختلف عن رقمنا يكون الاختلاف نفسه هو الجواب - ملصق التاجر يحمل رقمه لا رقمنا."
 
 #. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_form
+msgid "What they asked for"
+msgstr "ما طلبه"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_channel_form
 msgid "WhatsApp"
 msgstr "واتساب"
@@ -5258,6 +6045,12 @@ msgid ""
 "Where they took it from. By it we know which merchant is billed, and by its "
 "coordinates a scan from far away is refused."
 msgstr "من أين أخذ. وبه نعرف أيَّ تاجرٍ يُحاسَب، وبإحداثياته يُمنع المسحُ من بعيد."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Who is the letter addressed to?"
+msgstr "إلى من يوجَّه الخطاب؟"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_store__load_mode
@@ -5287,14 +6080,47 @@ msgid "Withdrawn by the ops room"
 msgstr "سُحب من غرفة العمليات"
 
 #. module: quick_delivery
+#: model:ir.model.fields.selection,name:quick_delivery.selection__quick_delivery_driver_request__request_type__supplies
+msgid "Work supplies"
+msgstr "مستلزمات العمل"
+
+#. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qcommerce_client_kanban
 msgid "Working"
 msgstr "يعمل"
 
 #. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Write a few words so we understand it."
+msgstr "اكتب بضع كلمات لنفهم ما تقصد."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid ""
+"Write the reason in \"Reply to the driver\" before rejecting - they will "
+"read it in the app."
+msgstr "اكتب السبب في \"الرد على المندوب\" قبل الرفض - سيقرؤه في التطبيق."
+
+#. module: quick_delivery
+#: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_driver_request_form
+msgid ""
+"Write the reason in Reply to the driver first - they read it in the app."
+msgstr "اكتب السبب في الرد على المندوب أولاً - يقرؤه في التطبيق."
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__otp_attempts
 msgid "Wrong code attempts"
 msgstr "محاولات الرمز الخاطئة"
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid ""
+"You already have %(count)s open requests of this type. Wait for a reply "
+"before filing another."
+msgstr "لديك %(count)s طلبات مفتوحة من هذا النوع. انتظر الرد قبل رفع طلب آخر."
 
 #. module: quick_delivery
 #. odoo-python
@@ -5355,6 +6181,24 @@ msgid ""
 "Your account is an instant-delivery driver, not a warehouse driver. Check "
 "with the ops room to have your account kind changed."
 msgstr "حسابك مندوبُ توصيلٍ فوري، لا مندوبَ مستودع. راجع غرفة العمليات ليُحوَّل نوعُ حسابك."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Your request %(name)s is being handled."
+msgstr "طلبك %(name)s قيد المعالجة الآن."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Your request %(name)s is done."
+msgstr "أُنجز طلبك %(name)s."
+
+#. module: quick_delivery
+#. odoo-python
+#: code:addons/quick_delivery/models/driver_request.py:0
+msgid "Your request %(name)s was declined."
+msgstr "رُفض طلبك %(name)s."
 
 #. module: quick_delivery
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_qd_load_form

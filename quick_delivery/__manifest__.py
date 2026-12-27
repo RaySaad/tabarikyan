@@ -4,7 +4,7 @@
     # بالعدد، وتسليمُ شرائح. و'30 دقيقة' صارت صنفَ خدمةٍ من
     # أصنافٍ لا قاعدةً للكل.
     'name': 'التوصيل',
-    'version': '19.0.43.1.1',
+    'version': '19.0.44.0.0',
     'author': 'Tabarikyan',
     'category': 'Operations/Logistics',
     'summary': 'توصيلٌ فوري من الفروع، وخطوطُ سير المستودعات، وحمولاتٌ بالعدد، وتسليمُ شرائح - بتطبيق مندوبٍ وAPI للتجّار',
@@ -27,6 +27,7 @@
         'views/intake_views.xml',
         'views/messaging_views.xml',
         'views/ops_views.xml',
+        'views/driver_request_views.xml',
         'views/menus.xml',
         'views/driver_app_template.xml',
         'views/tracking_page_template.xml',

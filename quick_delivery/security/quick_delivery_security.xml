@@ -22,6 +22,17 @@
              يملك حساباً في أودو ولا قاعدة سجلات تحميه لأنه لا يقرأ
              النماذج أصلاً. -->
 
+        <!-- طلبات المناديب وحدها: المحاسب يُرفق كشف الحساب، والموارد
+             البشرية تُصدر الخطاب - ولا يلزم أحدَهما أن يرى غرفة العمليات
+             ولا خريطتها ولا طلبات العملاء. ولا تُورَث من غرفة
+             العمليات: لها تطبيقٌ مستقلّ في الشاشة الرئيسية، ومن ورثها
+             من غرفة العمليات رأى أيقونتين لصندوقٍ واحد. -->
+        <record id="group_qd_request_officer" model="res.groups">
+            <field name="name">Driver Requests</field>
+            <field name="privilege_id" ref="res_groups_privilege_quick_delivery"/>
+            <field name="implied_ids" eval="[(4, ref('base.group_user'))]"/>
+        </record>
+
         <!-- غرفة العمليات: كل الطلبات، التوزيع، الداش بورد. -->
         <record id="group_qd_dispatcher" model="res.groups">
             <field name="name">Dispatch Room</field>

@@ -28,6 +28,8 @@
                  بانقطاع نطاق خارجي. رقم النسخة لتجاوز ذاكرة المتصفح. -->
             <link rel="stylesheet"
                   t-attf-href="/quick_delivery/static/src/driver_app/app.css?v={{ asset_version }}"/>
+            <link rel="stylesheet"
+                  t-attf-href="/quick_delivery/static/src/driver_app/requests.css?v={{ asset_version }}"/>
         </head>
         <body>
             <!-- ================= شاشة الدخول ================= -->
@@ -119,6 +121,9 @@
                     الموقع، وإلا لن يصلك تنبيه والشاشة مطفأة
                 </div>
 
+                <!-- التبويبات: الرئيسيةُ ما كان التطبيقَ كلَّه، وكلُّ وحدةٍ
+                     تُسجّل تبويبها بجانبه (app.js: qdTabs). -->
+                <div id="tabHome" class="qd-tabpane">
                 <div class="qd-wallet">
                     <div>
                         <span>عهدة التحصيل</span>
@@ -456,12 +461,22 @@
                         </div>
                     </div>
                 </div>
+                </div>
+
+                <!-- «طلباتي»: تُرسم من requests.js. -->
+                <section id="tabRequests" class="qd-tabpane qr hidden"
+                         aria-labelledby="qrTitle"></section>
+
+                <nav id="tabBar" class="qd-tabbar hidden"
+                     aria-label="التنقل بين الشاشات"></nav>
             </div>
 
             <div id="toast" class="qd-toast hidden"></div>
 
             <script type="text/javascript"
                     t-attf-src="/quick_delivery/static/src/driver_app/app.js?v={{ asset_version }}"></script>
+            <script type="text/javascript"
+                    t-attf-src="/quick_delivery/static/src/driver_app/requests.js?v={{ asset_version }}"></script>
         </body>
         </html>
     </template>

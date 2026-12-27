@@ -52,6 +52,10 @@
               parent="menu_quick_drivers_section"
               action="action_quick_delivery_drivers" sequence="1"
               groups="quick_delivery.group_qd_dispatcher"/>
+    <menuitem id="menu_qd_driver_requests" name="Driver Requests"
+              parent="menu_quick_drivers_section"
+              action="action_qd_driver_requests" sequence="1"
+              groups="quick_delivery.group_qd_dispatcher"/>
     <menuitem id="menu_qd_custody" name="Driver Custody"
               parent="menu_quick_drivers_section"
               action="action_qd_custody" sequence="2"
@@ -140,4 +144,12 @@
               action="action_qd_sim_operators" sequence="2"
               groups="quick_delivery.group_qd_manager"/>
 
+
+    <!-- ================= Driver Requests (للمحاسبة والموارد البشرية) =================
+         تطبيقٌ مستقلّ لمن يُجيب الطلبات ولا يعمل في غرفة العمليات: جذرُ
+         "التوصيل" يفتح لوحةَ غرفة العمليات، ومن لا يملكها يُردّ بخطأ صلاحية. -->
+    <menuitem id="menu_qd_requests_app" name="Driver Requests"
+              sequence="11" action="action_qd_driver_requests"
+              web_icon="quick_delivery,static/description/icon.png"
+              groups="quick_delivery.group_qd_request_officer"/>
 </odoo>

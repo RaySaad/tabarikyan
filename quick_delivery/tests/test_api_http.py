@@ -889,6 +889,8 @@ class TestNoExternalLibraries(HttpCase):
             'quick_delivery/static/src/js/sla_dashboard.js',
             'quick_delivery/static/src/js/quick_delivery_home.js',
             'quick_delivery/static/src/driver_app/app.js',
+            'quick_delivery/static/src/driver_app/requests.js',
+            'quick_delivery/static/src/driver_app/requests.css',
             'quick_delivery/static/src/driver_app/track.js',
             'quick_delivery/static/src/driver_app/sw.js',
             'quick_delivery/static/src/driver_app/app.css',

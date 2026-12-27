@@ -293,6 +293,7 @@ class QuickDeliveryPush(models.Model):
     url = fields.Char(string='Destination')
     kind = fields.Selection([
         ('new_order', 'New order'),
+        ('request', 'Driver request update'),
         ('test', 'Test'),
     ], string='Type', required=True, default='new_order')
 
@@ -411,7 +412,10 @@ class QuickDeliveryPush(models.Model):
             'title': self.title,
             'body': self.body,
             'url': self.url or '/driver',
-            'tag': 'qd-order',
+            # وسمٌ لكلّ ردٍّ على طلب لا وسمٌ واحد: الوسمُ المشترك يستبدل
+            # الإشعارَ السابق، فيضيع "قُبل طلبك" تحت طلب توصيلٍ جديد.
+            'tag': ('qd-request-%s' % self.id) if self.kind == 'request'
+            else 'qd-order',
             'order_id': self.order_id.id or 0,
         }
 
