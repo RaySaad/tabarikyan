@@ -469,6 +469,13 @@
     // مندوبُ المنصّات لا ينتظر طلباً: نداءٌ كلَّ دقيقتين يكفي ليعرف أن
     // غرفة العمليات أعادته مندوبَ توصيل، ولا يستنزف بطاريته وباقته.
     var PLATFORM_POLL_MS = 120000;
+    // المنتظرُ بلا عمل: نداءٌ كلَّ نصف دقيقة بدل ثماني ثوانٍ - والإشعارُ
+    // يوقظه فوراً حين يُسند إليه طلب. والخادمُ يحدّد المدّة (يُضبط بلا
+    // تحديثٍ للتطبيق). وهذا ما يجعل خمسمئة مندوبٍ نصفَ الحمل.
+    var idlePollMs = 30000;
+    // هل وصل اشتراكُ الإشعارات إلى الخادم؟ بلاه لا تُطال المدّة: طلبٌ
+    // يُسند إليه لن يوقظه شيء، فيضيع نصفُ مهلة القبول قبل أن يراه.
+    var pushActive = false;
 
     function $(id) { return document.getElementById(id); }
 
@@ -1091,8 +1098,9 @@
                 // يُكرّر، وجوالٌ انتقل إلى مندوب آخر ينتقل معه تسجيله.
                 return callApi(API_PUSH_SUB, subscription.toJSON());
             })
-            .then(function () { pushSyncing = false; })
+            .then(function () { pushSyncing = false; pushActive = true; })
             .catch(function () {
+                pushActive = false;
                 // لا رسالة للمندوب: التنبيه داخل التطبيق يعمل على كل
                 // حال، وهذه طبقةٌ فوقه لا بديلٌ عنه.
                 pushSyncing = false;
@@ -1324,9 +1332,26 @@
                     && Date.now() - lastSyncAt < PLATFORM_POLL_MS) {
                 return;
             }
+            if (isIdle() && Date.now() - lastSyncAt < idlePollMs) {
+                return;
+            }
             sync(null);
         }, POLL_MS);
         tickTimer = window.setInterval(tickCountdown, 1000);
+    }
+
+    /**
+     * لا عملَ في يده يتغيّر كلَّ ثوانٍ: لا طلبَ ولا حمولةَ ولا عدّ.
+     *
+     * - خارج الوردية: لا يُسند إليه شيءٌ أصلاً، فالمدّةُ الطويلة آمنة.
+     * - في الوردية بلا طلب: آمنةٌ إن كان الإشعارُ يصله فقط.
+     */
+    function isIdle() {
+        if (order || parcels.length || blindLoad.name || load.name) {
+            return false;
+        }
+        if (outbox.length) { return false; }
+        return !isOnline || pushActive;
     }
 
     function stopPolling() {
@@ -1377,6 +1402,8 @@
         $('walletOrders').textContent = wallet.today_orders || 0;
         $('walletEarnings').textContent = formatMoney(wallet.today_earnings);
 
+        var idle = Number(data.poll_idle_seconds);
+        if (idle >= 8 && idle <= 300) { idlePollMs = idle * 1000; }
         parcels = data.parcels || [];
         applyKind(data.driver_kind || 'instant', data.work);
         load = data.load || {};
@@ -2440,6 +2467,15 @@
             flushOutbox();
         });
         window.addEventListener('offline', function () { setNetworkBar(true); });
+        // إشعارٌ وصل والتطبيقُ مفتوح: يُسأل الخادمُ الآن، لا عند النداء
+        // التالي بعد نصف دقيقة.
+        if (navigator.serviceWorker && navigator.serviceWorker.addEventListener) {
+            navigator.serviceWorker.addEventListener('message', function (event) {
+                if (event.data && event.data.type === 'qd-push' && session) {
+                    sync(null);
+                }
+            });
+        }
         document.addEventListener('visibilitychange', function () {
             if (document.visibilityState !== 'visible' || !session) { return; }
             // العودة من الخلفية: المتصفح يُوقف المؤقّتات، فنُحدّث فوراً

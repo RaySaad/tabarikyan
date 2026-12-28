@@ -241,6 +241,28 @@ class TestPlatformCourierApi(HttpCase):
         self.assertEqual(state.json()['driver_status'], 'online')
         self.assertTrue(state.json()['work']['sims'])
 
+    def test_the_idle_poll_interval_comes_from_the_server(self):
+        token = self._login('0557770102')['token']
+        state = self._post(STATE_URL, {}, token).json()
+        self.assertEqual(state['poll_idle_seconds'], 30)
+        Param = self.env['ir.config_parameter'].sudo()
+        for raw, expected in (('45', 45), ('2', 8), ('9999', 120),
+                              ('كثير', 30)):
+            Param.set_param('quick_delivery.driver_idle_poll_seconds', raw)
+            self.env.cr.flush()
+            state = self._post(STATE_URL, {}, token).json()
+            self.assertEqual(state['poll_idle_seconds'], expected, raw)
+
+    def test_an_open_app_is_woken_by_a_push(self):
+        """المنتظرُ يتّصل كل نصف دقيقة: الإشعارُ يوقظ التطبيقَ المفتوح."""
+        sw = self.url_open('/driver/sw.js').text
+        self.assertIn("type: 'qd-push'", sw)
+        script = self.url_open(
+            '/quick_delivery/static/src/driver_app/app.js').text
+        self.assertIn("event.data.type === 'qd-push'", script)
+        self.assertIn('return !isOnline || pushActive;', script,
+                      'بلا إشعارٍ يصله لا تُطال المدّة وهو في الوردية')
+
     def test_api_replies_are_never_cached(self):
         token = self._login('0557770102')['token']
         response = self._post(STATE_URL, {}, token)

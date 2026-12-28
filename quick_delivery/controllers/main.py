@@ -227,6 +227,24 @@ def _session_driver():
     return driver
 
 
+DEFAULT_IDLE_POLL_SECONDS = 30
+
+
+def _idle_poll_seconds():
+    """مدّةُ نداء المنتظر بلا عمل، من الإعدادات وبين حدّين.
+
+    أقلُّ من ثمانٍ لا معنى له (هو نداءُ من معه طلب)، وأكثرُ من دقيقتين
+    يجعل موقعه على الخريطة قديماً يُسنَد به طلبٌ من حيٍّ غادره.
+    """
+    raw = request.env['ir.config_parameter'].sudo().get_param(
+        'quick_delivery.driver_idle_poll_seconds')
+    try:
+        value = int(raw) if raw else DEFAULT_IDLE_POLL_SECONDS
+    except (TypeError, ValueError):
+        value = DEFAULT_IDLE_POLL_SECONDS
+    return max(8, min(120, value))
+
+
 def _delivery_driver():
     """مندوبُ الجلسة إن كان يعمل في توصيل الشركة - وإلا رُفض.
 
@@ -1548,6 +1566,8 @@ class QuickCommerceController(http.Controller):
             # عنده كذبٌ يجعله يقف ساعةً ينتظر ما لن يأتي.
             'driver_kind': driver.driver_kind,
             'work': driver._qd_work_payload(),
+            # كم ينتظر التطبيقُ بين نداءين وهو بلا عمل - والإشعارُ يوقظه.
+            'poll_idle_seconds': _idle_poll_seconds(),
             # القائمة لمندوب المستودع ولو حمل طرفاً واحداً: حمولتُه
             # قائمةٌ بطبعها. ومندوب الفوري لا يراها إلا إن اجتمع
             # عليه أكثر من طرف.

@@ -67,7 +67,18 @@ self.addEventListener('push', function (event) {
     };
     // waitUntil إلزامي: بدونه قد يُنهي المتصفح العامل قبل أن يظهر
     // الإشعار، فتُحسب الرسالة "صامتة" ويعاقب الموقع بحجب الدفع.
-    event.waitUntil(self.registration.showNotification(title, options));
+    // والتطبيقُ المفتوح يُبلَّغ ليسأل الخادمَ فوراً: المنتظرُ بلا طلب لا
+    // يتّصل إلا كلَّ نصف دقيقة، والإشعارُ هو ما يوقظه.
+    var wake = self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+        .then(function (clientList) {
+            clientList.forEach(function (client) {
+                if (client.url.indexOf('/driver') !== -1) {
+                    client.postMessage({ type: 'qd-push', tag: options.tag });
+                }
+            });
+        }).catch(function () { /* الإشعارُ نفسه ظهر على كل حال */ });
+    event.waitUntil(Promise.all([
+        self.registration.showNotification(title, options), wake]));
 });
 
 /* ضغط الإشعار يفتح التطبيق - أو يعيد تنشيط نافذته إن كانت مفتوحة
