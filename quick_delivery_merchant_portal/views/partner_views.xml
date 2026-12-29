@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_partner_form_qd_merchant_portal" model="ir.ui.view">
+        <field name="name">res.partner.form.qd.merchant.portal</field>
+        <field name="model">res.partner</field>
+        <field name="inherit_id" ref="quick_delivery.view_partner_form_qcommerce"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='qd_dedicated_driver_ids']/.." position="before">
+                <group string="لوحة التاجر" invisible="not is_qcommerce_client">
+                    <group>
+                        <field name="qd_portal_user_count"/>
+                        <button name="action_qd_portal_invite" type="object" class="btn-primary" string="دعوة إلى لوحة التاجر"/>
+                    </group>
+                    <group>
+                        <div class="text-muted" colspan="2">يدخل التاجر من /merchant بإيميل جهة الاتصال وكلمة مرور يختارها من رسالة الدعوة. يرى طلبات شركته وحدها. ومستخدم البوابة لا يحتاج رخصة.</div>
+                    </group>
+                </group>
+            </xpath>
+        </field>
+    </record>
+</odoo>

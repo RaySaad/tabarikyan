@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_qd_order_event_dispatcher,quick.delivery.order.event.dispatcher,model_quick_delivery_order_event,quick_delivery.group_qd_dispatcher,1,0,0,0
+access_qd_order_event_manager,quick.delivery.order.event.manager,model_quick_delivery_order_event,quick_delivery.group_qd_manager,1,0,0,1

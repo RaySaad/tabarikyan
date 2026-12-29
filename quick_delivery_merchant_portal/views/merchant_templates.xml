@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- لوحة التاجر: هيكلٌ بلا بيانات، والأرقام كلها من /merchant/api.
+         والنصوص في merchant.js بالعربية والإنجليزية: الصفحة تُبدَّل
+         لغتُها بزرّ دون إعادة تحميل. -->
+    <template id="merchant_dashboard" name="Merchant dashboard">&lt;!DOCTYPE html&gt;
+        <html t-att-lang="ui_lang" t-att-dir="'rtl' if ui_lang == 'ar' else 'ltr'">
+        <head>
+            <meta charset="utf-8"/>
+            <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+            <meta name="theme-color" content="#0f172a"/>
+            <meta name="robots" content="noindex, nofollow"/>
+            <meta name="referrer" content="no-referrer"/>
+            <title t-esc="merchant.name"/>
+            <link rel="icon" type="image/png" href="/quick_delivery/static/src/driver_app/icon-192.png"/>
+            <link rel="stylesheet" href="/quick_delivery_merchant_portal/static/src/merchant.css?v=1.0.2"/>
+        </head>
+        <body>
+            <div id="md-app" t-att-data-lang="ui_lang" t-att-data-preview="preview_id or ''">
+                <header class="md-head">
+                    <div class="md-head__who">
+                        <div class="md-head__merchant" t-esc="merchant.name"/>
+                        <div class="md-head__user" t-esc="user_name"/>
+                    </div>
+                    <div class="md-head__actions">
+                        <button type="button" class="md-btn md-btn--ghost" id="mdLang">English</button>
+                        <a class="md-btn md-btn--ghost" href="/web/session/logout?redirect=/web/login" data-t="خروج">خروج</a>
+                    </div>
+                </header>
+                <div class="md-preview" t-if="preview_id" data-t="معاينة: هذا ما يراه التاجر">معاينة: هذا ما يراه التاجر</div>
+
+                <main class="md-wrap">
+                    <section class="md-periods" id="mdPeriods">
+                        <button type="button" data-period="today" class="is-on" data-t="اليوم">اليوم</button>
+                        <button type="button" data-period="yesterday" data-t="أمس">أمس</button>
+                        <button type="button" data-period="7d" data-t="آخر 7 أيام">آخر 7 أيام</button>
+                        <button type="button" data-period="month" data-t="هذا الشهر">هذا الشهر</button>
+                        <button type="button" data-period="custom" data-t="فترة محددة">فترة محددة</button>
+                        <span class="md-custom" id="mdCustom" hidden="hidden">
+                            <input type="date" id="mdFrom"/>
+                            <input type="date" id="mdTo"/>
+                            <button type="button" class="md-btn" id="mdApply" data-t="عرض">عرض</button>
+                        </span>
+                    </section>
+
+                    <section class="md-live" id="mdLive">
+                        <span class="md-live__dot"/>
+                        <span id="mdLiveText"/>
+                    </section>
+
+                    <section class="md-cards" id="mdCards"/>
+                    <section class="md-money" id="mdMoney"/>
+
+                    <section class="md-panel">
+                        <div class="md-filters">
+                            <input type="search" id="mdSearch" data-tp="ابحث برقم الطلب أو اسم العميل أو جواله" placeholder="ابحث برقم الطلب أو اسم العميل أو جواله"/>
+                            <select id="mdState">
+                                <option value="" data-t="كل الحالات">كل الحالات</option>
+                                <option value="active" data-t="قيد التوصيل">قيد التوصيل</option>
+                                <option value="delivered" data-t="تم التسليم">تم التسليم</option>
+                                <option value="failed" data-t="فشل التوصيل">فشل التوصيل</option>
+                                <option value="cancelled" data-t="ملغي">ملغي</option>
+                            </select>
+                            <select id="mdBranch">
+                                <option value="" data-t="كل الفروع">كل الفروع</option>
+                            </select>
+                            <button type="button" class="md-btn" id="mdExport" data-t="تصدير Excel">تصدير Excel</button>
+                        </div>
+                        <div class="md-table-wrap">
+                            <table class="md-table">
+                                <thead>
+                                    <tr>
+                                        <th data-t="رقم طلبك">رقم طلبك</th>
+                                        <th data-t="رقم التتبع">رقم التتبع</th>
+                                        <th data-t="الوقت">الوقت</th>
+                                        <th data-t="الفرع">الفرع</th>
+                                        <th data-t="العميل">العميل</th>
+                                        <th data-t="الحالة">الحالة</th>
+                                        <th data-t="المندوب">المندوب</th>
+                                        <th data-t="التحصيل">التحصيل</th>
+                                        <th data-t="المدة">المدة</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="mdRows"/>
+                            </table>
+                        </div>
+                        <div class="md-empty" id="mdEmpty" hidden="hidden" data-t="لا توجد طلبات في هذه الفترة">لا توجد طلبات في هذه الفترة</div>
+                        <div class="md-pager">
+                            <button type="button" class="md-btn md-btn--ghost" id="mdPrev">‹</button>
+                            <span id="mdPage"/>
+                            <button type="button" class="md-btn md-btn--ghost" id="mdNext">›</button>
+                        </div>
+                    </section>
+                </main>
+
+                <div class="md-drawer" id="mdDrawer" hidden="hidden">
+                    <div class="md-drawer__back" id="mdDrawerBack"/>
+                    <aside class="md-drawer__panel" role="dialog" aria-modal="true">
+                        <button type="button" class="md-drawer__close" id="mdClose" aria-label="close">×</button>
+                        <div id="mdDetail"/>
+                    </aside>
+                </div>
+                <div class="md-toast" id="mdToast" hidden="hidden"/>
+            </div>
+            <script src="/quick_delivery_merchant_portal/static/src/merchant.js?v=1.0.2"/>
+        </body>
+        </html>
+    </template>
+
+    <template id="merchant_denied" name="Merchant dashboard - no access">&lt;!DOCTYPE html&gt;
+        <html lang="ar" dir="rtl">
+        <head>
+            <meta charset="utf-8"/>
+            <meta name="viewport" content="width=device-width, initial-scale=1"/>
+            <meta name="robots" content="noindex, nofollow"/>
+            <title>لوحة التاجر</title>
+            <link rel="stylesheet" href="/quick_delivery_merchant_portal/static/src/merchant.css?v=1.0.2"/>
+        </head>
+        <body>
+            <main class="md-denied">
+                <h1>لوحة التاجر</h1>
+                <p>هذا الحساب غير مرتبط بتاجر توصيل. تواصل مع طباري كيان لربطه.</p>
+                <p dir="ltr">This account is not linked to a delivery merchant. Please contact Tabari Kayan.</p>
+                <a class="md-btn" href="/web/session/logout?redirect=/web/login">خروج · Log out</a>
+            </main>
+        </body>
+        </html>
+    </template>
+
+    <!-- بطاقةٌ في /my لمن وصلها من رابطٍ آخر: الدخول نفسه يوجّهه إلى
+         اللوحة، وهذه للعائد إليها من صفحة البوابة. -->
+    <template id="portal_my_home_merchant" inherit_id="portal.portal_my_home" name="Merchant dashboard entry">
+        <xpath expr="//div[@id='portal_common_category']" position="inside">
+            <t t-if="request.env['res.partner'].sudo()._qd_portal_merchant(request.env.user)">
+                <t t-call="portal.portal_docs_entry">
+                    <t t-set="title">لوحة الشحنات</t>
+                    <t t-set="text">تابع طلبات التوصيل وأرقامها ومبالغ التحصيل</t>
+                    <t t-set="url" t-value="'/merchant'"/>
+                    <t t-set="config_card" t-value="True"/>
+                </t>
+            </t>
+        </xpath>
+    </template>
+</odoo>
