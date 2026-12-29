@@ -294,7 +294,9 @@ class ResPartner(models.Model):
                 groupby=['client_id'], aggregates=['__count'])}
 
         active = by_client([('state', 'in', Order.OPEN_STATES)])
+        # المنتظرُ ردَّ عميله ليس متأخراً: مهلتُه أيامٌ لا دقائق.
         late = by_client([('state', 'in', Order.OPEN_STATES),
+                          ('qd_awaiting_customer', '=', False),
                           ('sla_deadline', '<', now)])
         done = by_client([('state', '=', 'delivered'),
                           ('delivered_at', '>=', day_start)])

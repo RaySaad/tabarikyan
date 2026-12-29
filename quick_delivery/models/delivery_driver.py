@@ -406,12 +406,17 @@ class QuickDeliveryDriver(models.Model):
     # دورة حياة المندوب
     # ------------------------------------------------------------------
     def _qd_has_open_order(self):
-        """هل على المندوب طلب حيّ الآن؟"""
+        """هل على المندوب طلب حيّ الآن؟
+
+        طلبٌ ينتظر ردّ عميله لا يُحسب: يبقى معه أياماً، ولو شغله
+        لخرج من الأسطول طوالها.
+        """
         self.ensure_one()
         Order = self.env['quick.delivery.order'].sudo()
         return bool(Order.search_count([
             ('driver_id', '=', self.id),
             ('state', 'in', Order.OPEN_STATES),
+            ('qd_awaiting_customer', '=', False),
         ]))
 
     def _qd_refresh_status(self):

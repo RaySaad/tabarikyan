@@ -43,11 +43,17 @@
                         <t t-esc="d['state_label']"/>
                     </div>
                     <div id="tkTimerWrap"
-                         t-att-style="'' if d['is_open'] else 'display:none'">
+                         t-att-style="'' if d['is_open'] and not d.get('awaiting_customer') else 'display:none'">
                         <div class="tk-status__timer" id="tkTimer">--:--</div>
                         <div class="tk-status__hint" id="tkHint">
                             الوقت المتبقي المتوقّع للتسليم
                         </div>
+                    </div>
+                    <!-- لم يُوصَل إليه: لا عدّادَ يتأخّر عليه، بل
+                         دعوةٌ ليتّصل بمندوبه قبل أن يُلغى طلبه. -->
+                    <div id="tkAwait" class="tk-status__hint"
+                         t-att-style="'' if d.get('awaiting_customer') else 'display:none'">
+                        حاول المندوب الاتصال بك ولم يتمكّن من الوصول إليك - اتصل به لتحديد وقت التسليم.
                     </div>
                     <div t-if="d['failure_reason']" class="tk-status__hint">
                         <t t-esc="d['failure_reason']"/>

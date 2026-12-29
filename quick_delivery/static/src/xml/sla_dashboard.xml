@@ -107,9 +107,15 @@
                                                     </t>
                                                 </select>
                                             </td>
-                                            <td><span class="badge bg-info text-dark"><t t-esc="ord.state"/></span></td>
+                                            <td>
+                                                <span class="badge bg-info text-dark"><t t-esc="ord.state"/></span>
+                                                <div t-if="ord.awaiting_customer" t-att-class="ord.followup_missed ? 'small text-danger fw-bold' : 'small text-warning'">
+                                                    <t t-esc="ord.followup_label"/>
+                                                </div>
+                                            </td>
                                             <td class="fw-bold">
-                                                <span t-att-class="ord.remaining_minutes &lt; 10 ? 'text-danger' : 'text-success'">
+                                                <span t-if="ord.awaiting_customer" class="text-muted">-</span>
+                                                <span t-else="" t-att-class="ord.remaining_minutes &lt; 10 ? 'text-danger' : 'text-success'">
                                                     <t t-esc="ord.remaining_minutes"/> min
                                                 </span>
                                             </td>

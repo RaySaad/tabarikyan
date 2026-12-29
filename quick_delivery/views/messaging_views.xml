@@ -53,6 +53,8 @@
                             <field name="wa_account_label"/>
                             <field name="wa_template_name"
                                    placeholder="delivery_otp_ar"/>
+                            <field name="wa_no_answer_template_name"
+                                   placeholder="delivery_no_answer_ar"/>
                             <field name="wa_language"/>
                             <field name="graph_version"/>
                             <field name="wa_phone_uid"
@@ -81,6 +83,19 @@
                                 <code>{merchant}</code> <code>{order}</code>
                                 <code>{tracking_url}</code>
                                 <code>{cod_amount}</code>
+                            </div>
+                        </page>
+                        <page string="Customer not answering">
+                            <field name="no_answer_template"/>
+                            <div class="alert alert-info" role="alert">
+                                Sent <b>once a day</b> while the driver keeps
+                                calling a customer who does not answer - for
+                                merchants with calling days set on their card.
+                                Empty = not sent on this channel. On top of the
+                                variables of the code message:
+                                <code>{driver_phone}</code> and
+                                <code>{until}</code> (the last calling day).
+                                For WhatsApp it needs its own approved template.
                             </div>
                         </page>
                         <page string="Body and headers"

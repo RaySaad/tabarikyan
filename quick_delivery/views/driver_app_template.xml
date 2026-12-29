@@ -254,6 +254,15 @@
                          تُظهر ما معه، ويفتح منها ما يُسلّمه الآن.
                          ومندوب الفوري لا يراها - طرفٌ واحد لا قائمة
                          له. -->
+                    <!-- عملاءُ لم يردّوا: تبقى طلباتُهم معه أياماً ولا
+                         تشغله. قائمةٌ مستقلّة فوق كل شيء، لأن نسيانها
+                         يُغلق طلب العميل عليه. -->
+                    <div id="followBox" class="qd-card qd-follow qd-delivery-only hidden">
+                        <h3 class="qd-pod__title" id="followTitle">بانتظار رد العميل</h3>
+                        <p class="qd-pod__hint">اتصل بكل عميل مرة على الأقل كل يوم. إن ردّ، اضغط «ردّ العميل» وأكمل التسليم.</p>
+                        <div id="followList" class="qd-follow__list"/>
+                    </div>
+
                     <div id="parcelBox" class="qd-card qd-parcels qd-delivery-only hidden">
                         <h3 class="qd-pod__title" id="parcelsTitle">معي 0 شحنة</h3>
                         <div id="parcelList" class="qd-parcels__list"/>
@@ -479,6 +488,7 @@
                                 <option value="customer_refused">العميل رفض استلام الطلب</option>
                                 <option value="store_delayed">تأخر تجهيز الطلب في الفرع</option>
                             </select>
+                            <p id="failHint" class="qd-follow__note hidden"/>
                             <input id="failNotes" class="qd-field" type="text"
                                    placeholder="ملاحظات إضافية (اختياري)"/>
                             <button id="failSubmit" class="qd-btn qd-btn--danger"

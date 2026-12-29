@@ -47,6 +47,7 @@ class QuickDeliveryHome(models.AbstractModel):
 
         active = grouped([('state', 'in', open_states)])
         late = grouped([('state', 'in', open_states),
+                        ('qd_awaiting_customer', '=', False),
                         ('sla_deadline', '<', now)])
         today = grouped([('state', '=', 'delivered'),
                          ('delivered_at', '>=', day_start)])
@@ -83,6 +84,7 @@ class QuickDeliveryHome(models.AbstractModel):
         live = [('is_sandbox', '=', False)]
         all_active = Order.search_count([('state', 'in', open_states)] + live)
         all_late = Order.search_count([('state', 'in', open_states),
+                                       ('qd_awaiting_customer', '=', False),
                                        ('sla_deadline', '<', now)] + live)
         delivered_today = Order.search([('state', '=', 'delivered'),
                                         ('delivered_at', '>=', day_start)]

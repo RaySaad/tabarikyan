@@ -296,6 +296,11 @@ def _order_payload(order):
         'sim_operator': order.sim_operator_id.name or '',
         'payment_method': order.payment_method,
         'state': order.state,
+        # مهلةُ "لا يرد" عند هذا التاجر: التطبيق يقول للمندوب قبل
+        # الضغط إن الطلب سيبقى معه أياماً لا أنه سيُغلق.
+        'followup_days': ((order.qd_followup_days
+                           or order.client_id.sudo().qd_no_answer_days)
+                          if order._qd_followup_applies() else 0),
         'remaining_seconds': remaining,
         'accepted': bool(order.accepted_at),
         'accept_seconds_left': order._accept_seconds_left(),
@@ -738,6 +743,7 @@ class QuickCommerceController(http.Controller):
         for order in active_orders:
             remaining_sec = int((order.sla_deadline - now).total_seconds()) \
                 if order.sla_deadline else 0
+            waiting = order.qd_awaiting_customer
             orders_list.append({
                 'id': order.id,
                 'name': order.name,
@@ -754,7 +760,13 @@ class QuickCommerceController(http.Controller):
                 'state': order.state,
                 'cod_amount': order.cod_amount,
                 'remaining_minutes': round(remaining_sec / 60, 1),
-                'is_urgent': remaining_sec < 600,
+                # المنتظرُ ردَّ عميله لا يُعدّ بالدقائق: مهلتُه أيام.
+                # والعاجلُ فيه يومٌ فاته المندوب بلا اتصال.
+                'is_urgent': (order.qd_followup_missed if waiting
+                              else remaining_sec < 600),
+                'awaiting_customer': waiting,
+                'followup_label': order.qd_followup_label or '',
+                'followup_missed': order.qd_followup_missed,
             })
 
         drivers = request.env['quick.delivery.driver'].sudo().search([])
@@ -762,6 +774,7 @@ class QuickCommerceController(http.Controller):
         # استعلام لكل مندوب.
         busy_for = {}
         for order in Order.search([('state', 'in', Order.OPEN_STATES),
+                                   ('qd_awaiting_customer', '=', False),
                                    ('driver_id', '!=', False)]):
             busy_for.setdefault(order.driver_id.id, order.client_id)
         drivers_list = []
@@ -1438,7 +1451,7 @@ class QuickCommerceController(http.Controller):
         driver = _delivery_driver()
         data = _body_json()
         order = _order_of_driver(driver, order_id)
-        self._apply_driver_state(
+        followup = self._apply_driver_state(
             driver, order, data.get('state'), data.get('otp_code'),
             data.get('photo_base64'), data.get('failure_reason'),
             data.get('failure_notes'),
@@ -1449,7 +1462,22 @@ class QuickCommerceController(http.Controller):
             accuracy=_optional_float(data.get('accuracy')),
             fix_age=_optional_float(data.get('fix_age')))
         return _json_response({'status': 'success', 'state': order.state,
+                               'followup': followup or None,
                                'wallet': _wallet_payload(driver)})
+
+    @http.route('/api/v1/driver/order/<int:order_id>/resume', type='http',
+                auth='none', methods=['POST'], csrf=False, save_session=False,
+                readonly=False)
+    @api_endpoint
+    def driver_resume_order(self, order_id, **kwargs):
+        """العميل ردّ: يعود الطلب من قائمة الانتظار إلى شاشة التسليم."""
+        driver = _delivery_driver()
+        order = _order_of_driver(driver, order_id)
+        try:
+            order._qd_resume_followup(driver)
+        except UserError as error:
+            raise BadRequest(str(error), 409, code='not_waiting')
+        return _json_response(self._driver_state(driver, focus_id=order.id))
 
     # ------------------------------------------------------------------
     # منطق مشترك
@@ -1544,10 +1572,13 @@ class QuickCommerceController(http.Controller):
         # كلّها لا واحدة: مندوب المستودع يحمل حمولة. و limit=1 كانت
         # تُعطيه طرفاً واحداً عشوائياً من عشرين، فلا يستطيع إغلاق
         # البقية أصلاً.
+        # المنتظرُ ردَّ عميله في قائمته الخاصة، لا طلباً حالياً: وإلا
+        # صار هو "الطلب" على الشاشة أياماً ويُحجب ما يُسند بعده.
         orders = Order.search([
             ('driver_id', '=', driver.id),
             ('state', 'in', ('driver_assigned', 'arrived_at_store',
                              'picked_up')),
+            ('qd_awaiting_customer', '=', False),
         ], order='id')
         order = orders.browse()
         if focus_id:
@@ -1588,6 +1619,8 @@ class QuickCommerceController(http.Controller):
             'blind_done': [_blind_line_payload(line) for line
                            in blind.line_ids.filtered(
                                lambda rec: rec.outcome != 'open')[-20:]],
+            'followups': [rec._qd_followup_payload()
+                          for rec in driver._qd_followup_orders()],
         }
         if order:
             payload['order'] = _order_payload(order)
@@ -1622,6 +1655,11 @@ class QuickCommerceController(http.Controller):
                                         sim_serial=sim_serial,
                                         recipient_id=recipient_id)
         elif new_state == 'failed':
+            # "لا يرد" عند تاجرٍ يُمهِل: محاولةٌ تُسجَّل لا إغلاق.
+            if (failure_reason == 'customer_no_answer'
+                    and order._qd_followup_applies()):
+                return order._qd_log_no_answer(driver, lat=lat, lng=lng,
+                                               note=failure_notes)
             order.action_mark_failed(failure_reason=failure_reason,
                                      failure_notes=failure_notes)
         elif new_state in ('arrived_at_store', 'picked_up'):

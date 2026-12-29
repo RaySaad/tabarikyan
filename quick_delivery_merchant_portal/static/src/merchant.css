@@ -127,3 +127,12 @@ a { color: var(--blue); }
     .md-table .c-time { grid-area: time; color: var(--muted); font-size: .85rem; text-align: end; }
     .md-table .c-trk, .md-table .c-driver, .md-table .c-min { display: none; }
 }
+
+/* العميل لم يردّ: محاولاتٌ بين المراحل بنقطةٍ عنبرية مجوّفة - حدثٌ لا مرحلة. */
+.md-tl li.is-attempt .md-tl__dot { background: #fff; border: 3px solid var(--amber); }
+.md-tl li.is-attempt .md-tl__label { color: var(--amber); }
+.md-note {
+    margin: 10px 0 0; padding: 8px 12px; border-radius: 8px;
+    background: var(--amber-soft); color: var(--amber);
+    font-size: .85rem; line-height: 1.6;
+}

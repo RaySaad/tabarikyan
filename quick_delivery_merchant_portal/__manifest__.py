@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 {
     'name': 'التوصيل: لوحة التاجر',
-    'version': '19.0.1.0.0',
+    'version': '19.0.1.1.0',
     'author': 'Tabarikyan',
     'category': 'Operations/Logistics',
     'summary': 'لوحةٌ يتابع منها التاجر شحناته وأرقامه ومبالغ التحصيل - بمستخدم بوابةٍ مجاني',

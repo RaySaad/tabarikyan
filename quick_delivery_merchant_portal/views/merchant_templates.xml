@@ -13,7 +13,7 @@
             <meta name="referrer" content="no-referrer"/>
             <title t-esc="merchant.name"/>
             <link rel="icon" type="image/png" href="/quick_delivery/static/src/driver_app/icon-192.png"/>
-            <link rel="stylesheet" href="/quick_delivery_merchant_portal/static/src/merchant.css?v=1.0.2"/>
+            <link rel="stylesheet" href="/quick_delivery_merchant_portal/static/src/merchant.css?v=1.1.0"/>
         </head>
         <body>
             <div id="md-app" t-att-data-lang="ui_lang" t-att-data-preview="preview_id or ''">
@@ -57,6 +57,7 @@
                             <select id="mdState">
                                 <option value="" data-t="كل الحالات">كل الحالات</option>
                                 <option value="active" data-t="قيد التوصيل">قيد التوصيل</option>
+                                <option value="awaiting" data-t="بانتظار رد العميل">بانتظار رد العميل</option>
                                 <option value="delivered" data-t="تم التسليم">تم التسليم</option>
                                 <option value="failed" data-t="فشل التوصيل">فشل التوصيل</option>
                                 <option value="cancelled" data-t="ملغي">ملغي</option>
@@ -102,7 +103,7 @@
                 </div>
                 <div class="md-toast" id="mdToast" hidden="hidden"/>
             </div>
-            <script src="/quick_delivery_merchant_portal/static/src/merchant.js?v=1.0.2"/>
+            <script src="/quick_delivery_merchant_portal/static/src/merchant.js?v=1.1.0"/>
         </body>
         </html>
     </template>
@@ -114,7 +115,7 @@
             <meta name="viewport" content="width=device-width, initial-scale=1"/>
             <meta name="robots" content="noindex, nofollow"/>
             <title>لوحة التاجر</title>
-            <link rel="stylesheet" href="/quick_delivery_merchant_portal/static/src/merchant.css?v=1.0.2"/>
+            <link rel="stylesheet" href="/quick_delivery_merchant_portal/static/src/merchant.css?v=1.1.0"/>
         </head>
         <body>
             <main class="md-denied">

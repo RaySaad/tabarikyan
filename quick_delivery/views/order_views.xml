@@ -5,8 +5,10 @@
         <field name="name">quick.delivery.order.list</field>
         <field name="model">quick.delivery.order</field>
         <field name="arch" type="xml">
-            <list decoration-danger="state in ('searching_driver', 'failed') or needs_attention" decoration-success="state == 'delivered'">
+            <list decoration-danger="state in ('searching_driver', 'failed') or needs_attention or qd_followup_missed" decoration-warning="qd_awaiting_customer and not qd_followup_missed" decoration-success="state == 'delivered'">
                 <field name="needs_attention" column_invisible="1"/>
+                <field name="qd_awaiting_customer" column_invisible="1"/>
+                <field name="qd_followup_missed" column_invisible="1"/>
                 <field name="name"/>
                 <field name="merchant_order_id"/>
                 <field name="client_id"/>
@@ -53,6 +55,19 @@
                             string="Auto-assign to the nearest driver" type="object"
                             class="btn-primary"
                             invisible="state != 'searching_driver' or is_warehouse"/>
+                    <!-- قرارا المشرف في المتابعة: إغلاقٌ الآن، أو قبولُ
+                         يومٍ فاته المندوب فتمضي المهلة إلى نهايتها. -->
+                    <button name="action_qd_followup_fail"
+                            string="Close: the customer does not answer"
+                            type="object" class="btn-danger"
+                            groups="quick_delivery.group_qd_dispatcher"
+                            invisible="not qd_awaiting_customer"
+                            confirm="Close this order as failed now - customer not answering?"/>
+                    <button name="action_qd_followup_accept_gap"
+                            string="Accept the skipped day"
+                            type="object"
+                            groups="quick_delivery.group_qd_dispatcher"
+                            invisible="not qd_followup_missed"/>
                     <field name="state" widget="statusbar"
                            statusbar_visible="searching_driver,driver_assigned,arrived_at_store,picked_up,delivered,failed"/>
                 </header>
@@ -67,6 +82,8 @@
                         <h1><field name="name"/></h1>
                     </div>
                     <field name="needs_attention" invisible="1"/>
+                    <field name="qd_awaiting_customer" invisible="1"/>
+                    <field name="qd_followup_missed" invisible="1"/>
                     <field name="is_sandbox" invisible="1"/>
                     <field name="is_warehouse" invisible="1"/>
                     <div class="alert alert-danger" role="alert"
@@ -75,6 +92,21 @@
                         acceptance.</b> The automatic rotation has stopped -
                         assign it by hand from the ops room, or review the drop
                         log.
+                    </div>
+                    <div class="alert alert-warning" role="alert"
+                         invisible="not qd_awaiting_customer or qd_followup_missed">
+                        <b><field name="qd_followup_label" readonly="1"/></b>
+                        - the order stays with its driver, who calls again
+                        every day. It closes as failed by itself when calling
+                        ends (<field name="qd_followup_until" readonly="1"/>)
+                        with no answer.
+                    </div>
+                    <div class="alert alert-danger" role="alert"
+                         invisible="not qd_followup_missed">
+                        <b>A calling day passed with no attempt by the
+                        driver.</b> The order will not close by itself: close
+                        it now, or accept the skipped day and let calling run
+                        to its end.
                     </div>
                     <group>
                         <group string="Account and service">
@@ -234,6 +266,29 @@
                                 <field name="failure_notes"/>
                             </group>
                         </page>
+                        <page string="Contact attempts" name="qd_followup"
+                              invisible="not qd_contact_attempt_ids">
+                            <group>
+                                <group>
+                                    <field name="qd_followup_days"/>
+                                    <field name="qd_followup_until"/>
+                                </group>
+                                <group>
+                                    <field name="qd_contact_attempt_count"/>
+                                    <field name="qd_followup_reminded_on"/>
+                                </group>
+                            </group>
+                            <field name="qd_contact_attempt_ids" readonly="1">
+                                <list>
+                                    <field name="day_no"/>
+                                    <field name="at"/>
+                                    <field name="driver_id"/>
+                                    <field name="note"/>
+                                    <field name="lat" optional="hide"/>
+                                    <field name="lng" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
                         <page string="Load" name="qd_load"
                               invisible="not load_line_ids">
                             <field name="load_line_ids" readonly="1">
@@ -286,6 +341,12 @@
                         domain="[('state', '=', 'searching_driver')]"/>
                 <filter name="filter_attention" string="Needs the dispatch room"
                         domain="[('needs_attention', '=', True)]"/>
+                <filter name="filter_awaiting_customer"
+                        string="Awaiting the customer"
+                        domain="[('qd_awaiting_customer', '=', True)]"/>
+                <filter name="filter_followup_missed"
+                        string="Calling day skipped"
+                        domain="[('qd_followup_missed', '=', True)]"/>
                 <filter name="filter_in_custody" string="In driver custody"
                         domain="[('in_driver_custody', '=', True)]"/>
                 <separator/>

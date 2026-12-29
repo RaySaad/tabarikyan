@@ -96,6 +96,28 @@
         'رُدّ الطلب - سيُسنَد لمندوب آخر':
             'Order declined - it will go to another driver',
         'سُجِّل تعذّر التسليم': 'Delivery failure recorded',
+        'بانتظار رد العميل': 'Waiting for the customer to answer',
+        'بانتظار رد العميل ({n})': 'Waiting for the customer to answer ({n})',
+        'اتصل بكل عميل مرة على الأقل كل يوم. إن ردّ، اضغط «ردّ العميل» وأكمل التسليم.':
+            'Call each customer at least once a day. If they answer, tap '
+            + '"Customer answered" and finish the delivery.',
+        'اليوم {day} من {days}': 'Day {day} of {days}',
+        'المحاولات: {n}': 'Attempts: {n}',
+        'لم تتصل به اليوم': 'Not called today',
+        'اتصلت اليوم': 'Called today',
+        'لم يرد': 'No answer',
+        'ردّ العميل - أكمل التسليم': 'Customer answered - deliver',
+        'سُجّلت المحاولة - اليوم {day} من {days}. الطلب في «بانتظار رد العميل»':
+            'Attempt recorded - day {day} of {days}. The order is in '
+            + '"Waiting for the customer"',
+        'عاد الطلب إلى شاشة التسليم': 'The order is back on the delivery screen',
+        'لن يُغلق الطلب: يبقى معك {days} أيام تعاود فيها الاتصال بالعميل كل يوم، ويمكنك أخذ طلبات أخرى.':
+            'The order will not close: it stays with you for {days} days to '
+            + 'call the customer again each day, and you can take other orders.',
+        'تسجيل محاولة - سأعاود الاتصال': 'Record the attempt - I will call again',
+        'السلام عليكم، مندوب التوصيل - حاولت الاتصال بك لتسليم طلبك رقم {ref}. متى يناسبك؟':
+            'Hello, this is the delivery driver - I tried to call you to '
+            + 'deliver your order {ref}. When suits you?',
         'تجاوز الوقت المستهدف': 'Past the target time',
         'الوقت المتبقي للتسليم': 'Time left to deliver',
         '{n} ثانية': '{n} sec',
@@ -434,6 +456,8 @@
     // بعد أول من يقرؤها - تعمل بالرفع لا بالترتيب.
     var focusId = null;
     var parcels = [];
+    // طلباتٌ لم يردّ عملاؤها: معه أياماً، ولا تشغله.
+    var followups = [];
     var driverKind = 'instant';
     // أنواعُ عمله وقد تجتمع: طرودٌ وشرائح، أو منصّاتٌ وشرائح...
     var work = { instant: true, parcels: false, sims: false, platforms: false };
@@ -1405,6 +1429,8 @@
         var idle = Number(data.poll_idle_seconds);
         if (idle >= 8 && idle <= 300) { idlePollMs = idle * 1000; }
         parcels = data.parcels || [];
+        followups = data.followups || [];
+        renderFollowups();
         applyKind(data.driver_kind || 'instant', data.work);
         load = data.load || {};
         var hadLoad = blindLoad.name;
@@ -1831,6 +1857,133 @@
             .then(function () { busy = false; });
     }
 
+    /**
+     * عملاءُ لم يردّوا. كل سطرٍ: اتصال، واتساب، "لم يرد" (محاولةٌ
+     * تُسجَّل)، و"ردّ العميل" (يعود الطلب إلى شاشة التسليم).
+     *
+     * و"لم تتصل به اليوم" بالأحمر: يومٌ يمضي بلا محاولة يرفع الطلب
+     * إلى المشرف بدل أن يمضي.
+     */
+    function renderFollowups() {
+        var box = $('followBox');
+        if (!followups.length) {
+            box.classList.add('hidden');
+            return;
+        }
+        box.classList.remove('hidden');
+        $('followTitle').textContent = t('بانتظار رد العميل ({n})',
+                                         { n: followups.length });
+        var list = $('followList');
+        list.textContent = '';
+        followups.forEach(function (item) {
+            var row = document.createElement('div');
+            row.className = 'qd-follow__row';
+            var name = document.createElement('div');
+            name.className = 'qd-follow__name';
+            name.textContent = item.customer_name || '-';
+            // سطران لا سطر: رقمُ الطلب اللاتيني وسط جملةٍ عربية يقلب
+            // ترتيبها، فيُقرأ "١ من ٣" مقلوباً. ورقمُ الطلب في عزلةٍ
+            // (bdi) تحفظ اتجاهه.
+            var meta = document.createElement('div');
+            meta.className = 'qd-follow__meta';
+            var ref = document.createElement('bdi');
+            ref.textContent = item.merchant_order_id || item.tracking_number;
+            meta.appendChild(ref);
+            if (item.client_name) {
+                meta.appendChild(document.createTextNode(
+                    ' · ' + item.client_name));
+            }
+            var progress = document.createElement('div');
+            progress.className = 'qd-follow__meta';
+            progress.textContent = t('اليوم {day} من {days}',
+                                     { day: item.day, days: item.days })
+                + ' · ' + t('المحاولات: {n}', { n: item.attempts });
+            var badge = document.createElement('span');
+            badge.className = 'qd-follow__badge'
+                + (item.tried_today ? '' : ' is-due');
+            badge.textContent = item.tried_today ? t('اتصلت اليوم')
+                : t('لم تتصل به اليوم');
+
+            var actions = document.createElement('div');
+            actions.className = 'qd-follow__actions';
+            var call = document.createElement('a');
+            call.className = 'qd-btn qd-btn--nav';
+            call.href = 'tel:' + (item.customer_phone || '');
+            call.textContent = t('اتصال');
+            actions.appendChild(call);
+            var wa = waNumber(item.customer_phone);
+            if (wa) {
+                var waLink = document.createElement('a');
+                waLink.className = 'qd-btn qd-btn--wa';
+                waLink.target = '_blank';
+                waLink.rel = 'noopener';
+                waLink.href = 'https://wa.me/' + wa + '?text='
+                    + encodeURIComponent(t(
+                        'السلام عليكم، مندوب التوصيل - حاولت الاتصال بك لتسليم طلبك رقم {ref}. متى يناسبك؟',
+                        { ref: item.merchant_order_id || '' }));
+                waLink.textContent = t('واتساب');
+                actions.appendChild(waLink);
+            }
+            var again = document.createElement('button');
+            again.type = 'button';
+            again.className = 'qd-btn qd-btn--danger-ghost';
+            again.textContent = t('لم يرد');
+            again.addEventListener('click', function () {
+                if (busy) { return; }
+                submitStatus({ state: 'failed',
+                               failure_reason: 'customer_no_answer' },
+                             again, item.id);
+            });
+            actions.appendChild(again);
+            var resume = document.createElement('button');
+            resume.type = 'button';
+            resume.className = 'qd-btn qd-btn--primary';
+            resume.textContent = t('ردّ العميل - أكمل التسليم');
+            resume.addEventListener('click', function () {
+                resumeFollowup(item, resume);
+            });
+            actions.appendChild(resume);
+
+            row.appendChild(name);
+            row.appendChild(meta);
+            row.appendChild(progress);
+            row.appendChild(badge);
+            row.appendChild(actions);
+            list.appendChild(row);
+        });
+    }
+
+    function resumeFollowup(item, button) {
+        if (busy) { return; }
+        busy = true;
+        button.disabled = true;
+        callApi('/api/v1/driver/order/' + item.id + '/resume', {})
+            .then(function () {
+                focusId = item.id;
+                toast(t('عاد الطلب إلى شاشة التسليم'), 'ok');
+                return sync(null);
+            })
+            .catch(handleApiError)
+            .then(function () {
+                busy = false;
+                button.disabled = false;
+            });
+    }
+
+    /** "لا يرد" عند تاجرٍ يُمهِل: يُقال للمندوب قبل الضغط ماذا سيحدث. */
+    function renderFailHint() {
+        var days = order ? (order.followup_days || 0) : 0;
+        var deferred = days > 0
+            && $('failReason').value === 'customer_no_answer';
+        $('failHint').classList.toggle('hidden', !deferred);
+        $('failHint').textContent = deferred ? t(
+            'لن يُغلق الطلب: يبقى معك {days} أيام تعاود فيها الاتصال بالعميل كل يوم، ويمكنك أخذ طلبات أخرى.',
+            { days: days }) : '';
+        $('failSubmit').textContent = deferred
+            ? t('تسجيل محاولة - سأعاود الاتصال')
+            : t('تأكيد تعذّر التسليم');
+    }
+
     function renderParcels() {
         var box = $('parcelBox');
         var showList = parcels.length > 1
@@ -1960,6 +2113,7 @@
         $('acceptBox').classList.toggle('hidden', !pending);
         $('stepBtn').classList.toggle('hidden', pending);
         $('failToggle').classList.toggle('hidden', pending);
+        renderFailHint();
         // الردّ متاحٌ حتى يصل الفرع، لا قبل القبول وحده: الخادم
         // يقبله طالما الحالة "أُسند"، وإخفاؤه بعد القبول كان يترك
         // من انفجر إطاره بـ"تعذّر التسليم" وحدها - فيُغلق الطلب
@@ -2301,7 +2455,7 @@
         }, $('failSubmit'));
     }
 
-    function submitStatus(body, button) {
+    function submitStatus(body, button, targetId) {
         // الموقع يُرفق بكل تغيير حالة: الخادم كان يعرف آخر نبضة
         // استطلاع (كل ثماني ثوان) لا موقع لحظة الضغط - والفرق بينهما
         // هو ما يُحتجّ به. و pos_at وقتُ القراءة مطلقاً: fix_age
@@ -2312,24 +2466,33 @@
             body.accuracy = position.accuracy;
             body.pos_at = position.at;
         }
-        var orderId = order.id;
+        // targetId: طلبٌ من قائمة "بانتظار رد العميل" لا الطلب المعروض.
+        var orderId = targetId || order.id;
+        var isCurrent = !!order && order.id === orderId;
         busy = true;
         var label = button.textContent;
         button.disabled = true;
         button.textContent = t('جاري الإرسال...');
         callApi('/api/v1/driver/order/' + orderId + '/status',
                 withFixAge(body))
-            .then(function () {
-                $('otpInput').value = '';
-                $('photoInput').value = '';
-                photoPayload = null;
-                $('photoLabel').classList.remove('is-set');
-                $('photoLabelText').textContent = t('صوّر الطلب عند الباب');
-                $('failBox').classList.add('hidden');
-                $('failNotes').value = '';
-                $('simSerial').value = '';
-                $('simRecipient').value = '';
-                if (body.state === 'delivered') {
+            .then(function (result) {
+                // حقولُ الطلب المعروض لا تُمسح لأجل سطرٍ من قائمة الانتظار.
+                if (isCurrent) {
+                    $('otpInput').value = '';
+                    $('photoInput').value = '';
+                    photoPayload = null;
+                    $('photoLabel').classList.remove('is-set');
+                    $('photoLabelText').textContent = t('صوّر الطلب عند الباب');
+                    $('failBox').classList.add('hidden');
+                    $('failNotes').value = '';
+                    $('simSerial').value = '';
+                    $('simRecipient').value = '';
+                }
+                var followup = result && result.followup;
+                if (followup) {
+                    toast(t('سُجّلت المحاولة - اليوم {day} من {days}. الطلب في «بانتظار رد العميل»',
+                            { day: followup.day, days: followup.days }), 'ok');
+                } else if (body.state === 'delivered') {
                     toast(t('تم تسليم الطلب - أحسنت'), 'ok');
                 } else if (body.state === 'failed') {
                     toast(t('سُجِّل تعذّر التسليم'), 'ok');
@@ -2458,6 +2621,7 @@
             $('failBox').classList.toggle('hidden');
         });
         $('failSubmit').addEventListener('click', submitFailure);
+        $('failReason').addEventListener('change', renderFailHint);
         $('photoInput').addEventListener('change', onPhotoChosen);
 
         window.addEventListener('online', function () {

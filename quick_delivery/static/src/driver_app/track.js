@@ -17,11 +17,14 @@
 
     function $(id) { return document.getElementById(id); }
 
+    // المندوب لم يصل إليه: لا عدّادَ يتأخّر، بل دعوةٌ ليتّصل.
+    var awaiting = false;
+
     function pad(value) { return String(value).padStart(2, '0'); }
 
     function renderTimer() {
         var box = $('tkTimer');
-        if (!box || !isOpen) { return; }
+        if (!box || !isOpen || awaiting) { return; }
         var late = remaining <= 0;
         var minutes = Math.floor(Math.abs(remaining) / 60);
         var seconds = Math.abs(remaining) % 60;
@@ -43,6 +46,7 @@
 
     function apply(data) {
         isOpen = !!data.is_open;
+        awaiting = !!data.awaiting_customer;
         remaining = data.remaining_seconds || 0;
         root.setAttribute('data-open', isOpen ? '1' : '0');
 
@@ -84,7 +88,11 @@
         }
 
         var timerWrap = $('tkTimerWrap');
-        if (timerWrap) { timerWrap.style.display = isOpen ? '' : 'none'; }
+        if (timerWrap) {
+            timerWrap.style.display = isOpen && !awaiting ? '' : 'none';
+        }
+        var awaitBox = $('tkAwait');
+        if (awaitBox) { awaitBox.style.display = awaiting ? '' : 'none'; }
 
         var status = $('tkStatus');
         if (status && data.is_delivered) {

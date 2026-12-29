@@ -49,6 +49,10 @@
                                  مثل وسيطٍ له رسائله وصفحة تتبّعه. -->
                             <field name="qd_sms_customer"
                                    widget="boolean_toggle"/>
+                            <!-- صفرٌ = "لا يرد" يُغلق الطلب فوراً كما
+                                 كان. وغيرُه أيامٌ يعاود فيها المندوب
+                                 الاتصال قبل الإغلاق. -->
+                            <field name="qd_no_answer_days"/>
                             <field name="qd_is_sandbox"
                                    widget="boolean_toggle"/>
                         </group>

@@ -213,3 +213,38 @@ class TestMerchantPortal(HttpCase):
         wizard = self.env['portal.wizard'].browse(action['res_id'])
         self.assertIn(self.merchant, wizard.partner_ids)
         self.assertEqual(self.merchant.qd_portal_user_count, 1)
+
+    # ------------------------------------------------ العميل لا يرد
+    def _waiting_order(self):
+        self.merchant.qd_no_answer_days = 3
+        order = self.env['quick.delivery.order'].create(dict(
+            ORDER_BASE, client_id=self.merchant.id,
+            merchant_order_id='MP-WAIT', driver_id=self.driver.id,
+            state='driver_assigned'))
+        order.write({'state': 'picked_up'})
+        order._qd_log_no_answer(self.driver)
+        self.env.cr.execute(
+            "UPDATE quick_delivery_order SET sla_deadline = "
+            "now() at time zone 'utc' - interval '1 hour' WHERE id = %s",
+            (order.id,))
+        self.env.cr.flush()
+        return order
+
+    def test_a_waiting_order_shows_its_day_and_is_not_late(self):
+        order = self._waiting_order()
+        self.authenticate('mp_merchant', 'mp_merchant')
+        rows = {row['order_id']: row for row in self._json(
+            '/merchant/api/orders?period=today')['orders']}
+        row = rows['MP-WAIT']
+        self.assertTrue(row['awaiting'])
+        self.assertEqual((row['followup_day'], row['followup_days']), (1, 3))
+        self.assertFalse(row['late'], 'عميلٌ لم يردّ يُعدّ تأخيراً علينا')
+        summary = self._json('/merchant/api/summary?period=today')
+        self.assertEqual(summary['awaiting_now'], 1)
+        self.assertEqual(summary['late_now'], 0)
+        only = self._json('/merchant/api/orders?period=today&state=awaiting')
+        self.assertEqual([r['order_id'] for r in only['orders']],
+                         ['MP-WAIT'])
+        detail = self._json('/merchant/api/order/%d' % order.id)
+        self.assertEqual(len(detail['contact_attempts']), 1)
+        self.assertTrue(detail['followup_last_day'])

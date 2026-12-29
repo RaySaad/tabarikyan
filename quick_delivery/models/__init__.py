@@ -13,6 +13,7 @@ from . import warehouse
 from . import home
 from . import intake
 from . import messaging
+from . import followup
 from . import webhook_outbox
 from . import webpush
 from . import driver_request

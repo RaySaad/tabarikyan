@@ -31,6 +31,9 @@ OPEN_STATES = ('searching_driver', 'driver_assigned', 'arrived_at_store',
                'picked_up')
 STATE_FILTERS = {
     'active': [('state', 'in', OPEN_STATES)],
+    # عملاءُ لم يردّوا والمندوبُ يعاود الاتصال بهم - لتاجرٍ ضبط لهم مهلة.
+    'awaiting': [('state', 'in', OPEN_STATES),
+                 ('qd_awaiting_customer', '=', True)],
     'delivered': [('state', '=', 'delivered')],
     'failed': [('state', '=', 'failed')],
     'cancelled': [('state', '=', 'cancelled')],
@@ -38,7 +41,9 @@ STATE_FILTERS = {
 LIST_FIELDS = ['name', 'merchant_order_id', 'create_date', 'store_name',
                'customer_name', 'customer_phone', 'state', 'driver_id',
                'payment_method', 'cod_amount', 'delivery_fee',
-               'delivered_at', 'sla_deadline', 'is_sandbox']
+               'delivered_at', 'sla_deadline', 'is_sandbox',
+               'qd_awaiting_customer', 'qd_followup_day', 'qd_followup_days',
+               'qd_contact_attempt_count']
 
 # عناوين ملف Excel باللغتين: الملف يُفتح خارج الصفحة فلا يمرّ بمترجمها.
 EXPORT_COLUMNS = [
@@ -65,6 +70,8 @@ STATE_LABELS = {
     'failed': ('فشل التوصيل', 'Delivery failed'),
     'cancelled': ('ملغي', 'Cancelled'),
 }
+AWAITING_LABEL = ('بانتظار رد العميل (اليوم %(day)s من %(days)s)',
+                  'Waiting for the customer (day %(day)s of %(days)s)')
 PAYMENT_LABELS = {'COD': ('الدفع عند الاستلام', 'Cash on delivery'),
                   'PREPAID': ('مدفوع مسبقاً', 'Prepaid')}
 
@@ -253,9 +260,14 @@ class MerchantDashboard(http.Controller):
 
         active_now = Order.search_count([('client_id', '=', merchant.id),
                                          ('state', 'in', OPEN_STATES)])
+        # المنتظرُ ردَّ عميله ليس متأخراً: مهلتُه أيامٌ لا دقائق.
         late_now = Order.search_count([
             ('client_id', '=', merchant.id), ('state', 'in', OPEN_STATES),
+            ('qd_awaiting_customer', '=', False),
             ('sla_deadline', '<', fields.Datetime.now())])
+        awaiting_now = Order.search_count([
+            ('client_id', '=', merchant.id), ('state', 'in', OPEN_STATES),
+            ('qd_awaiting_customer', '=', True)])
         branches = sorted(filter(None, (name for (name,) in Order._read_group(
             [('client_id', '=', merchant.id)], groupby=['store_name']))))
         return self._qd_json({
@@ -268,6 +280,7 @@ class MerchantDashboard(http.Controller):
             'in_progress': sum(counts.get(state, 0) for state in OPEN_STATES),
             'active_now': active_now,
             'late_now': late_now,
+            'awaiting_now': awaiting_now,
             'avg_minutes': round(avg_seconds / 60.0, 1) if avg_seconds else None,
             'on_time_rate': round(100.0 * on_time / timed, 1) if timed else None,
             'cod_collected': round(cod_collected, 2),
@@ -285,9 +298,11 @@ class MerchantDashboard(http.Controller):
         if rec['delivered_at'] and rec['create_date']:
             minutes = round((rec['delivered_at'] - rec['create_date'])
                             .total_seconds() / 60.0)
+        awaiting = bool(rec['qd_awaiting_customer']
+                        and rec['state'] in OPEN_STATES)
         late = bool(rec['sla_deadline'] and (
             (rec['delivered_at'] and rec['delivered_at'] > rec['sla_deadline'])
-            or (rec['state'] in OPEN_STATES
+            or (rec['state'] in OPEN_STATES and not awaiting
                 and rec['sla_deadline'] < fields.Datetime.now())))
         return {
             'id': rec['id'],
@@ -306,6 +321,10 @@ class MerchantDashboard(http.Controller):
             'minutes': minutes,
             'late': late,
             'sandbox': bool(rec['is_sandbox']),
+            'awaiting': awaiting,
+            'followup_day': rec['qd_followup_day'] if awaiting else 0,
+            'followup_days': rec['qd_followup_days'] if awaiting else 0,
+            'attempts': rec['qd_contact_attempt_count'],
         }
 
     @http.route('/merchant/api/orders', type='http', auth='user',
@@ -378,6 +397,13 @@ class MerchantDashboard(http.Controller):
             'failure_reason': order.failure_reason or '',
             'failure_notes': order.failure_notes or '',
             'cod_settled': bool(order.is_cod_settled),
+            # محاولاتُ الاتصال التي لم يُردّ عليها: تُعرض في المراحل
+            # بأوقاتها، فيرى التاجر أن المندوب حاول ومتى.
+            'contact_attempts': [{'at': self._qd_iso(attempt.at),
+                                  'day': attempt.day_no}
+                                 for attempt in order.qd_contact_attempt_ids],
+            'followup_last_day': (order._qd_followup_until_text()
+                                  if row['awaiting'] else ''),
         })
         return self._qd_json(row)
 
@@ -437,8 +463,10 @@ class MerchantDashboard(http.Controller):
                 'store_name': row['branch'],
                 'customer_name': row['customer'],
                 'customer_phone': row['phone'],
-                'state': STATE_LABELS.get(row['state'],
-                                          (row['state'],) * 2)[pick - 1],
+                'state': (AWAITING_LABEL[pick - 1] % {
+                    'day': row['followup_day'], 'days': row['followup_days']}
+                    if row['awaiting'] else STATE_LABELS.get(
+                        row['state'], (row['state'],) * 2)[pick - 1]),
                 'driver': row['driver'],
                 'payment_method': PAYMENT_LABELS.get(
                     row['payment'], (row['payment'],) * 2)[pick - 1],

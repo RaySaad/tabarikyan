@@ -294,6 +294,7 @@ class QuickDeliveryPush(models.Model):
     kind = fields.Selection([
         ('new_order', 'New order'),
         ('request', 'Driver request update'),
+        ('followup', 'Customers to call again'),
         ('test', 'Test'),
     ], string='Type', required=True, default='new_order')
 
@@ -414,7 +415,10 @@ class QuickDeliveryPush(models.Model):
             'url': self.url or '/driver',
             # وسمٌ لكلّ ردٍّ على طلب لا وسمٌ واحد: الوسمُ المشترك يستبدل
             # الإشعارَ السابق، فيضيع "قُبل طلبك" تحت طلب توصيلٍ جديد.
+            # وتذكيرُ "عملاء ينتظرون اتصالك" وسمُه له: لو شارك وسمَ الطلب
+            # لمحا إشعارَ طلبٍ جديد لم يُفتح بعد.
             'tag': ('qd-request-%s' % self.id) if self.kind == 'request'
+            else 'qd-followup' if self.kind == 'followup'
             else 'qd-order',
             'order_id': self.order_id.id or 0,
         }

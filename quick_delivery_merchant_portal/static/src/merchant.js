@@ -56,7 +56,15 @@
         'تأخر الفرع في تجهيز الطلب': 'The branch was late preparing the order',
         'ألغاه التاجر': 'Cancelled by the merchant',
         'فتح التتبع الحي': 'Open live tracking', 'تأخر عن الموعد': 'Past the target time',
-        'تعذّر فتح الطلب': 'Could not open the order', 'اتصال': 'Call'
+        'تعذّر فتح الطلب': 'Could not open the order', 'اتصال': 'Call',
+        'بانتظار رد العميل': 'Waiting for the customer',
+        'اليوم {day} من {days}': 'day {day} of {days}',
+        'محاولة اتصال - لم يرد العميل': 'Call attempt - no answer',
+        'محاولات الاتصال': 'Call attempts',
+        'آخر يوم للمحاولة': 'Last calling day',
+        'المندوب يعاود الاتصال بالعميل كل يوم، ويُلغى الطلب إن لم يرد حتى نهاية المهلة.':
+            'The driver calls the customer again every day; the order is cancelled '
+            + 'if there is no answer by the end of the calling days.'
     };
     var STATES = {
         searching_driver: 'جاري البحث عن مندوب', driver_assigned: 'تم تعيين مندوب',
@@ -78,6 +86,20 @@
 
     function $(id) { return document.getElementById(id); }
     function t(text) { return lang === 'en' ? (EN[text] || text) : text; }
+    function tf(text, values) {
+        return t(text).replace(/\{(\w+)\}/g, function (m, key) {
+            return values[key] === undefined ? m : values[key];
+        });
+    }
+    /** الحالة كما تُقرأ: "في الطريق" لا تصدق على عميلٍ لم يردّ منذ يومين. */
+    function stateText(o) {
+        if (o.awaiting) {
+            return t('بانتظار رد العميل') + ' · '
+                + tf('اليوم {day} من {days}', { day: number(o.followup_day),
+                                                 days: number(o.followup_days) });
+        }
+        return t(STATES[o.state] || o.state);
+    }
     function esc(value) {
         return String(value === null || value === undefined ? '' : value)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -103,6 +125,7 @@
         if (state === 'delivered') { return late ? 'is-done is-late' : 'is-done'; }
         if (state === 'failed') { return 'is-failed'; }
         if (state === 'cancelled') { return 'is-cancelled'; }
+        if (state === 'awaiting') { return 'is-open is-late'; }
         return late ? 'is-open is-late' : 'is-open';
     }
 
@@ -152,7 +175,10 @@
         $('mdCards').innerHTML = [
             card('إجمالي الطلبات', number(s.total)),
             card('قيد التوصيل الآن', number(s.active_now),
-                s.late_now ? esc(number(s.late_now) + ' ' + t('متأخر')) : '', s.late_now ? 'warn' : 'info'),
+                [s.late_now ? esc(number(s.late_now) + ' ' + t('متأخر')) : '',
+                 s.awaiting_now ? esc(number(s.awaiting_now) + ' ' + t('بانتظار رد العميل')) : '']
+                    .filter(Boolean).join(' · '),
+                (s.late_now || s.awaiting_now) ? 'warn' : 'info'),
             card('تم التسليم', number(s.counts.delivered), '', 'ok'),
             card('فشل أو ملغي', number(lost), '', lost ? 'bad' : ''),
             card('متوسط مدة التوصيل', s.avg_minutes === null ? '—'
@@ -183,8 +209,8 @@
                 + '<td class="c-time">' + esc(when(o.created, isToday(o.created))) + '</td>'
                 + '<td class="c-branch">' + esc(o.branch) + '</td>'
                 + '<td class="c-cust">' + esc(o.customer) + '<div class="md-sub" dir="ltr">' + esc(o.phone) + '</div></td>'
-                + '<td class="c-state"><span class="md-badge ' + stateClass(o.state, o.late) + '">'
-                + esc(t(STATES[o.state] || o.state)) + '</span></td>'
+                + '<td class="c-state"><span class="md-badge ' + stateClass(o.awaiting ? 'awaiting' : o.state, o.late) + '">'
+                + esc(stateText(o)) + '</span></td>'
                 + '<td class="c-driver">' + esc(o.driver || '—') + '</td>'
                 + '<td class="c-cod">' + (o.cod ? esc(money(o.cod)) : '') + '</td>'
                 + '<td class="c-min">' + (o.minutes === null ? '—' : esc(number(o.minutes) + ' ' + t('دقيقة'))) + '</td>'
@@ -208,10 +234,23 @@
     function renderDetail() {
         var o = cache.detail;
         if (!o) { return; }
-        var timeline = o.events.map(function (e, i) {
-            var last = i === o.events.length - 1;
-            return '<li class="' + (last ? stateClass(o.state, false) + ' is-last' : 'is-past') + '">'
-                + '<span class="md-tl__dot"></span><span class="md-tl__label">' + esc(t(STATES[e.state] || e.state))
+        // المحاولاتُ بين المراحل بأوقاتها: "في الطريق" ثم ثلاثُ محاولاتٍ
+        // ثم "فشل" تقول ما جرى، والمراحلُ وحدها لا تقوله.
+        var steps = o.events.map(function (e) {
+            return { at: e.at, label: t(STATES[e.state] || e.state), attempt: false };
+        }).concat((o.contact_attempts || []).map(function (a) {
+            return { at: a.at, label: t('محاولة اتصال - لم يرد العميل'), attempt: true };
+        })).sort(function (a, b) { return (a.at || '') < (b.at || '') ? -1 : (a.at || '') > (b.at || '') ? 1 : 0; });
+        var timeline = steps.map(function (e, i) {
+            var last = i === steps.length - 1;
+            var cls = e.attempt ? 'is-attempt' : '';
+            if (last) {
+                cls += ' ' + stateClass(o.awaiting ? 'awaiting' : o.state, false) + ' is-last';
+            } else if (!e.attempt) {
+                cls += ' is-past';
+            }
+            return '<li class="' + cls.trim() + '">'
+                + '<span class="md-tl__dot"></span><span class="md-tl__label">' + esc(e.label)
                 + '</span><span class="md-tl__time">' + esc(when(e.at)) + '</span></li>';
         }).join('');
         var phone = o.phone ? '<a href="tel:' + esc(o.phone) + '" dir="ltr">' + esc(o.phone) + '</a>' : '';
@@ -221,9 +260,10 @@
         $('mdDetail').innerHTML =
             '<div class="md-detail__head"><div class="md-detail__ref">' + esc(o.order_id) + '</div>'
             + '<div class="md-sub md-mono">' + esc(o.tracking_number) + '</div>'
-            + '<span class="md-badge ' + stateClass(o.state, o.late) + '">' + esc(t(STATES[o.state] || o.state)) + '</span>'
+            + '<span class="md-badge ' + stateClass(o.awaiting ? 'awaiting' : o.state, o.late) + '">' + esc(stateText(o)) + '</span>'
             + (o.late ? ' <span class="md-tag md-tag--warn">' + esc(t('تأخر عن الموعد')) + '</span>' : '')
             + '</div>'
+            + (o.awaiting ? '<p class="md-note">' + esc(t('المندوب يعاود الاتصال بالعميل كل يوم، ويُلغى الطلب إن لم يرد حتى نهاية المهلة.')) + '</p>' : '')
             + (o.tracking_url && OPEN.indexOf(o.state) !== -1
                 ? '<a class="md-btn md-btn--block" target="_blank" rel="noopener noreferrer" href="' + esc(o.tracking_url) + '">' + esc(t('فتح التتبع الحي')) + '</a>' : '')
             + '<h3>' + esc(t('مراحل الطلب')) + '</h3><ol class="md-tl">' + timeline + '</ol>'
@@ -245,6 +285,8 @@
             + line('إثبات التسليم', o.pod_method ? t(PODS[o.pod_method] || o.pod_method) : '')
             + line('سبب الفشل', o.failure_reason ? t(FAILURES[o.failure_reason] || o.failure_reason) : '')
             + line('ملاحظة', o.failure_notes)
+            + line('محاولات الاتصال', o.attempts ? number(o.attempts) : '')
+            + line('آخر يوم للمحاولة', o.followup_last_day || '')
             + '</div>'
             + (o.has_photo ? '<img class="md-photo" loading="lazy" alt="" src="' + esc(photoUrl) + '"/>' : '');
     }

@@ -1179,7 +1179,7 @@ class TestCustomerMessaging(QuickDeliveryCommon):
         """عميل بلا واتساب أو حاجب لرقمنا موجود دائماً."""
         calls = []
 
-        def fake_send(self_channel, phone, message):
+        def fake_send(self_channel, phone, message, kind='otp'):
             calls.append(self_channel.name)
             if self_channel.kind == 'whatsapp':
                 return False, 400, 'recipient not on whatsapp'
@@ -1201,7 +1201,7 @@ class TestCustomerMessaging(QuickDeliveryCommon):
         self.assertEqual(message.channel_id, self.sms)
 
     def test_failing_everywhere_is_retried_not_dropped(self):
-        def fake_send(self_channel, phone, message):
+        def fake_send(self_channel, phone, message, kind='otp'):
             return False, 500, 'provider down'
 
         order = self._order(merchant_order_id='MSG-DOWN')
@@ -1226,7 +1226,7 @@ class TestCustomerMessaging(QuickDeliveryCommon):
         message.write({'state': 'sent'})
         calls = []
 
-        def fake_send(self_channel, phone, body):
+        def fake_send(self_channel, phone, body, kind='otp'):
             calls.append(1)
             return True, 200, ''
 

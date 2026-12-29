@@ -65,6 +65,17 @@ DEFAULT_SMS_TEMPLATE = (
 )
 
 
+# العميل لم يردّ: نصٌّ يُرسل مرةً في اليوم ما دامت المهلة قائمة. والمتغيّران
+# الخاصّان به: {driver_phone} و{until} (آخر يومٍ في المهلة).
+DEFAULT_NO_ANSWER_TEMPLATE = (
+    'حاول مندوب التوصيل {driver} الاتصال بك لتسليم طلبك من {merchant} '
+    'ولم يتمكّن من الوصول إليك.\n'
+    'للتنسيق اتصل به: {driver_phone}\n'
+    'سنعاود الاتصال بك، وإن تعذّر حتى {until} يُلغى الطلب.\n'
+    'تتبّع: {tracking_url}'
+)
+
+
 def normalize_phone(phone):
     """إلى الصيغة الدولية بلا +: 9665XXXXXXXX.
 
@@ -154,6 +165,18 @@ class QuickDeliveryChannel(models.Model):
              'variables in the approved template, one line per variable. The '
              'variables: {otp} {driver} {merchant} {order} {tracking_url} '
              '{cod_amount}')
+    no_answer_template = fields.Text(
+        string='Customer not answering - message',
+        default=DEFAULT_NO_ANSWER_TEMPLATE,
+        help='Sent once a day while the driver keeps calling a customer who '
+             'does not answer. Empty = not sent on this channel. Adds '
+             '{driver_phone} and {until} (the last calling day) to the '
+             'variables of the code message.')
+    wa_no_answer_template_name = fields.Char(
+        string='Approved template name - customer not answering',
+        help='A second template approved by Meta for this message. Empty = '
+             'this message is not sent by WhatsApp and falls to the next '
+             'channel.')
     test_number = fields.Char(string='Test number')
 
     @api.depends('kind')
@@ -222,22 +245,26 @@ class QuickDeliveryChannel(models.Model):
     # ------------------------------------------------------------------
     # الإرسال
     # ------------------------------------------------------------------
-    def _qd_send(self, phone, message):
+    def _qd_send(self, phone, message, kind='otp'):
         """يُرجع (نجح، رمز الاستجابة، تفصيل)."""
         self.ensure_one()
         number = normalize_phone(phone)
         if not number:
             return False, 0, _('Invalid mobile number: %s') % phone
         if self.kind == 'whatsapp':
-            return self._qd_send_whatsapp(number, message)
+            return self._qd_send_whatsapp(number, message, kind=kind)
         return self._qd_send_sms(number, message)
 
-    def _qd_send_whatsapp(self, number, message):
+    def _qd_send_whatsapp(self, number, message, kind='otp'):
         phone_uid, token = self._qd_wa_credentials()
         if not phone_uid or not token:
             return False, 0, _('The WhatsApp account is not configured (phone '
                                'number id or access token missing).')
-        if not self.wa_template_name:
+        # لكل رسالةٍ قالبُها المعتمد: قالبُ الرمز لا يحمل نصَّ "لم
+        # نصل إليك"، وميتا ترفض ما خالف القالب.
+        template = (self.wa_no_answer_template_name if kind == 'no_answer'
+                    else self.wa_template_name)
+        if not template:
             return False, 0, _('No approved template name.')
 
         # كل سطر في النص متغيّرٌ في القالب، بترتيبه: {{1}} ثم {{2}}...
@@ -250,7 +277,7 @@ class QuickDeliveryChannel(models.Model):
             'to': number,
             'type': 'template',
             'template': {
-                'name': self.wa_template_name,
+                'name': template,
                 'language': {'code': self.wa_language or 'ar'},
                 'components': [{'type': 'body',
                                 'parameters': parameters}],
@@ -352,7 +379,11 @@ class QuickDeliveryMessage(models.Model):
     body = fields.Text(string='Text', required=True)
     kind = fields.Selection([
         ('otp', 'Receipt code'),
+        ('no_answer', 'Customer not answering'),
     ], string='Type', default='otp', required=True, index=True)
+    # رقمُ اليوم في رسالة "لم يردّ": رسالةٌ واحدة لكل يوم، ورمزُ
+    # الاستلام صفرٌ دائماً فيبقى واحداً للطلب كما كان.
+    sequence_no = fields.Integer(string='Day', default=0, required=True)
     channel_id = fields.Many2one('quick.delivery.channel',
                                  string='Channel that succeeded', readonly=True)
     state = fields.Selection([
@@ -368,7 +399,7 @@ class QuickDeliveryMessage(models.Model):
     sent_at = fields.Datetime(string='Sent at')
 
     _one_per_kind = models.Constraint(
-        'unique(order_id, kind)',
+        'unique(order_id, kind, sequence_no)',
         'A message of this type has already been sent for this order.',
     )
 
@@ -407,7 +438,8 @@ class QuickDeliveryMessage(models.Model):
             attempts = record.attempts + 1
             errors = []
             for channel in channels:
-                ok, code, error = channel._qd_send(record.phone, record.body)
+                ok, code, error = channel._qd_send(record.phone, record.body,
+                                                   kind=record.kind)
                 if ok:
                     record.write({'state': 'sent', 'attempts': attempts,
                                   'channel_id': channel.id,
