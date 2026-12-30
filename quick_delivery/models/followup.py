@@ -123,7 +123,7 @@ class QuickDeliveryOrderFollowup(models.Model):
         'quick.delivery.contact.attempt', 'order_id',
         string='Contact attempts', readonly=True)
     qd_contact_attempt_count = fields.Integer(
-        string='Contact attempts', compute='_compute_qd_followup_info')
+        string='Number of contact attempts', compute='_compute_qd_followup_info')
     qd_followup_day = fields.Integer(
         string='Calling day', compute='_compute_qd_followup_info')
     qd_followup_label = fields.Char(

@@ -1399,6 +1399,10 @@ msgstr "إخفاقات متتالية"
 
 #. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__qd_contact_attempt_count
+msgid "Number of contact attempts"
+msgstr "عدد محاولات الاتصال"
+
+#. module: quick_delivery
 #: model:ir.model.fields,field_description:quick_delivery.field_quick_delivery_order__qd_contact_attempt_ids
 #: model_terms:ir.ui.view,arch_db:quick_delivery.view_quick_delivery_order_form
 msgid "Contact attempts"
