@@ -80,7 +80,11 @@ class MerchantHome(Home):
     """التاجر يدخل إلى لوحته مباشرةً لا إلى /my."""
 
     def _login_redirect(self, uid, redirect=None):
-        if not redirect and not is_user_internal(uid):
+        # موديول الموقع يجعل /my وجهةَ الدخول الافتراضية، وقد يسبقنا إليها
+        # بحسب ترتيب التحميل: /my إذن «لا وجهة» ما لم يطلبها الزائر بنفسه.
+        asked = request.params.get('redirect')
+        if (not asked and redirect in (None, '', '/my')
+                and not is_user_internal(uid)):
             user = request.env['res.users'].sudo().browse(uid)
             if request.env['res.partner'].sudo()._qd_portal_merchant(user):
                 redirect = '/merchant'

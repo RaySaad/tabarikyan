@@ -112,6 +112,16 @@ class TestMerchantPortal(HttpCase):
         self.assertTrue(response.headers['Location'].endswith('/merchant'),
                         response.headers['Location'])
 
+    def test_a_redirect_he_asked_for_is_kept(self):
+        page = self.url_open('/web/login').text
+        csrf = re.search(r'name="csrf_token" value="([^"]+)"', page).group(1)
+        response = self.url_open('/web/login', data={
+            'login': 'mp_merchant', 'password': 'mp_merchant',
+            'csrf_token': csrf, 'redirect': '/my'}, allow_redirects=False)
+        self.assertIn(response.status_code, (302, 303))
+        self.assertTrue(response.headers['Location'].endswith('/my'),
+                        response.headers['Location'])
+
     # ----------------------------------------------------------- الأرقام
     def test_the_summary_counts_only_his_orders(self):
         self.authenticate('mp_merchant', 'mp_merchant')
